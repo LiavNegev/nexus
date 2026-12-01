@@ -1,0 +1,184 @@
+# v2 plan
+
+Status: draft by the architect, 2026-12-02. Work packages (WPs) are built on branches,
+reviewed, then merged to `main`.
+
+## 1. Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    B[Browser - Next.js UI]
+    A[Android app - KMP/Compose]
+  end
+  subgraph Server["Homelab (LAN/VPN only)"]
+    W[web: Next.js<br/>UI + REST /api/v1<br/>OpenAPI contract]
+    K[worker: pg-boss jobs]
+    P[docker-proxy<br/>allow-list]
+    G[app-agent]
+    D[(PostgreSQL 17)]
+  end
+  HA[Home Assistant<br/>REST + WebSocket]
+  GO[Google APIs<br/>OAuth, Calendar, Tasks]
+  BK[Israeli banks]
+  BL[Bambu A1 via HA<br/>Bambu Lab integration]
+
+  B -- cookie session --> W
+  A -- bearer token (PKCE login) --> W
+  W --> D
+  K --> D
+  W --> P
+  G --> D
+  W -- server-side only --> HA
+  HA --- BL
+  W --> GO
+  K --> GO
+  K --> BK
+```
+
+Principles: the server is the only thing that talks to Google, Home Assistant and banks;
+clients only ever talk to `/api/v1`, described by `contracts/openapi.yaml`. Every request
+is authorised per user **and** per share in one place (`packages/core/src/authz.ts`).
+
+## 2. Data model changes
+
+```mermaid
+erDiagram
+  user ||--o{ module_instance : owns
+  module_instance ||--o{ share : "shared via"
+  user ||--o{ share : receives
+  user ||--o{ invite : creates
+  user ||--o{ space : owns
+  space ||--o{ space_version : "history"
+  user ||--o{ audit_log : actor
+  module_instance ||--o{ integration_secret : holds
+
+  user { text id PK; text role "admin|member"; text locale "he|en"; text theme }
+  module_instance { uuid id PK; text owner_id FK; text module; text name; jsonb settings }
+  share { uuid id PK; uuid instance_id FK; text grantee_id FK; text permission "view|edit" }
+  invite { uuid id PK; text email; text token_hash; text role; timestamptz expires_at; timestamptz used_at }
+  space { uuid id PK; text owner_id FK; text name; int current_version }
+  space_version { uuid space_id FK; int version; jsonb layout }
+  audit_log { bigint id PK; text actor_id; text action; text target; jsonb meta; inet ip; timestamptz at }
+  integration_secret { uuid instance_id FK; text kind; text value_enc }
+```
+
+- **Module instance** = one shareable thing a user owns: a shopping list, a calendar
+  connection, a Tasks connection, a Home Assistant connection, a printer, a nutrition
+  log, a finance workspace. Existing data tables get an `instance_id` column.
+- **Migration (no data reset):** for every existing user and module that has data, create
+  one instance, then backfill `instance_id` on that user's rows; `NOT NULL` is added only
+  after backfill. The existing user becomes `role = admin`. Tested on a restored copy of
+  the live DB in the dev stack before Stop 3.
+- **System modules** (server stats, containers, app store) are not shareable: admin-only.
+- New tables: `audit_log`, `invite`, `share`, `module_instance`, `space`, `space_version`,
+  `integration_secret` (HA token, Bambu code — encrypted with `APP_ENCRYPTION_KEY`).
+
+## 3. ADRs
+
+**ADR-001 Work outside the live folder.** Live = `~/home-panel` (built in place by
+Compose). Dev = `~/dev/home-panel` + Compose project `home-panel-v2dev` with its own DB
+volume and port 3180. Prevents any accidental live rebuild.
+
+**ADR-002 Evolve, don't rewrite.** Keep Next.js / better-auth / Drizzle / pg-boss. The v1
+code is tested and well-structured; a rewrite would break "existing pages keep working".
+
+**ADR-003 Sharing model = instance + share rows, checked centrally.**
+`authorize(user, instanceId, "view"|"edit")` returns the instance or throws 404 (not 403,
+so ids don't leak). Owner always has edit; admins get no implicit access to other users'
+data. Every route takes the instance id from the URL; list endpoints return own +
+shared instances. Cross-user tests are mandatory per module.
+
+**ADR-004 Invite-only registration, admin bootstrap.** `/setup` keeps creating the first
+user, now as admin. Admins create single-use invite links (token stored hashed, 7-day
+expiry). Sign-up — email or Google — needs a valid invite. `PANEL_ALLOW_SIGNUP` removed.
+
+**ADR-005 Google login through better-auth's Google provider (OIDC, PKCE + state)** with
+a server-level OAuth client from env (`GOOGLE_CLIENT_ID/SECRET`). Behind the flag
+`FEATURE_GOOGLE_LOGIN` until the HTTPS plan is approved; Google only signs in users who
+already exist or hold an invite. Calendar/Tasks connections can use the same env client
+(per-user DB clients from v1 keep working).
+
+**ADR-006 Contract-first OpenAPI 3.1** in `contracts/openapi.yaml`, owned by the
+architect. CI: lint (Redocly CLI), generate TS types (`openapi-typescript`) and check
+they're up to date, and API tests validate responses against the spec. Kotlin client is
+generated from the same file.
+
+**ADR-007 Mobile = Kotlin Multiplatform + Compose Multiplatform, Android target only.**
+Verified 2026-12-02 on kotlinlang.org "Supported platforms": Compose Multiplatform is
+**Stable** on Android and iOS; KMP core Stable on both. So iOS can be added later from
+the same code. `commonMain` must not use Android-only APIs (enforced by module layout).
+
+**ADR-008 Mobile sign-in = system browser + PKCE.** The app opens
+`/oauth/mobile/authorize?code_challenge=…` in Custom Tabs; the user signs in there
+(email/password or Google); the server redirects to `homepanel://auth?code=…`; the app
+exchanges code + verifier at `/api/v1/auth/mobile/token` for a bearer session token
+(better-auth `bearer` plugin). No passwords inside the app.
+
+**ADR-009 Home Assistant is server-side only.** The web process holds one WebSocket per
+HA connection (subscribe_events/state_changed) and relays to clients via Server-Sent
+Events; actions use REST `services`. Rooms come from HA's area registry and can be
+overridden in our `rooms` table. The HA token never reaches a client.
+
+**ADR-010 Bambu through Home Assistant.** With Developer Mode off, direct LAN MQTT
+control is not available; the community "Bambu Lab" HA integration exposes progress,
+temperatures, AMS and camera as entities. We read those. Pause/resume/stop are shown only
+if the matching HA entities exist and are available (capability check). We never change
+printer or HA settings; the integration's installation is the owner's action.
+
+**ADR-011 Custom spaces = versioned JSON layout** (`contracts/layout.schema.json`,
+`schemaVersion: 1`): blocks `{id, type, source:{instanceId, …}, config, grid:{x,y,w,h}}`.
+Every save creates a new `space_version`. Server validates the layout and that each
+block's source instance is readable by the user. Web and Android render the same schema.
+
+**ADR-012 Design tokens in one JSON file** (`contracts/design-tokens.json`, light + dark)
+→ generated CSS variables for web and a Kotlin theme for Android. No visual redesign.
+
+**ADR-013 Per-user locale and theme** stored on `user`; cookie remains the fallback before
+login. ESLint rule forbids physical CSS directions (`left/right`, `ml-/mr-`, `pl-/pr-`).
+
+**ADR-014 Security middleware:** Origin/`Sec-Fetch-Site` check on all non-GET
+`/api/v1` requests (CSRF), security headers (CSP, frame-ancestors none, nosniff,
+Referrer-Policy, Permissions-Policy), in-memory rate limiter (single web instance, so no
+Redis), audit log for sign-in, invites, shares, credential changes, container/app
+actions. CI runs `pnpm audit` + gitleaks + OSV scanner.
+
+**ADR-015 Distribution = GHCR images.** Tag `v*` → GitHub Actions builds `web`, `worker`,
+`agent` images and pushes `ghcr.io/<owner>/home-panel-*:<version>` and `latest`.
+`docker-compose.yml` uses those images; `docker-compose.build.yml` builds locally.
+
+**ADR-016 Dev stack is defanged.** The dev stack's docker-proxy runs with
+`DOCKER_PROXY_READONLY=true` (no start/stop) and the app-agent is disabled (profile), so
+testing v2 can never stop or install containers on the live host.
+
+## 4. Work packages
+
+| WP | Title | Owner | Depends on | Scope (dirs) |
+|---|---|---|---|---|
+| WP0 | Contracts & dev stack: OpenAPI skeleton, layout schema, tokens, DB schema for users/instances/shares/invites/audit/spaces, dev compose, CI skeleton | architect | — | `contracts/`, `packages/db/src/schema`, compose, `.github/` |
+| WP1 | Auth & sharing core: roles, invites, bootstrap, `authz.ts`, instance migration + backfill, refactor existing routes to instances, admin-only system modules, cross-user tests | sonnet | WP0 | `packages/core/src/authz*`, `apps/web/src/app/api/v1/**`, `apps/web/src/lib/**` |
+| WP2 | Security hardening: middleware (CSRF/Origin, headers, rate limit), audit log writes, encrypt better-auth OAuth tokens, CI vuln scan | sonnet | WP1 | `apps/web/src/middleware.ts`, `packages/core/src/audit*`, `.github/workflows/ci.yml` |
+| WP3 | Google: env client, Google login (flag), Tasks CRUD + panel next to calendar | sonnet | WP1 | `packages/core/src/google-*`, `apps/web/src/app/(panel)/calendar/**`, tasks routes |
+| WP4 | Smart home: HA adapter (REST+WS), rooms, SSE, UI | sonnet | WP1 | `packages/core/src/smart-home*`, `apps/web/src/app/(panel)/smart-home/**` |
+| WP5 | Printer via HA, capability-gated controls, `docs/integrations/bambu.md` | sonnet | WP4 | `packages/core/src/printer*`, `(panel)/printer/**` |
+| WP6 | Custom spaces: API, widget registry, renderer, visual editor, "Shared with me" | sonnet | WP1 | `packages/core/src/spaces*`, `(panel)/spaces/**`, `components/widgets/**` |
+| WP7 | i18n & tokens: per-user locale/theme, string audit, logical-CSS lint, tokens→CSS, dark mode | sonnet | WP0 | `apps/web/src/i18n`, `globals.css`, `messages/*` |
+| WP8 | Android app (KMP): generated Ktor client, PKCE auth, offline cache, space renderer, RTL/LTR, debug APK | sonnet | WP1, WP6 schema | `mobile/` |
+| WP9 | Distribution: Dockerfile, compose (GHCR + build), release workflow, clean-machine test | architect | WP2 | `docker/`, compose, `.github/workflows/release.yml` |
+| WP10 | Docs & tutorials | sonnet + architect | all | `docs/`, `README.md` |
+
+Parallel waves (max 3, disjoint scopes): WP0 → WP1 → {WP2, WP3, WP7} → {WP4, WP6, WP8}
+→ {WP5, WP9} → WP10 → final review → ⛔ Stop 3.
+
+## 5. Risks
+| Risk | Mitigation |
+|---|---|
+| Instance migration corrupts or orphans existing data | Additive migration, backfill in a transaction, row-count checks, tested on a restored live copy; rollback = restore pre-deploy dump + previous images |
+| Authorization gap in some route | Single `authorize()` helper, route inventory test that fails if a route lacks it, cross-user tests per module |
+| Google login requires HTTPS + real hostname | Feature flag; `docs/HTTPS_PLAN.md`; implementing needs ⛔ Stop 2 |
+| Google Tasks needs a new scope | User re-consents once on the calendar page (owner action) |
+| HA WebSocket in a Next.js process | One connection per HA instance, reconnect with backoff; SSE to clients |
+| Bambu integration not installed in HA | Capability check shows "not available" + setup guide |
+| Dev stack touching live host | ADR-016 (read-only docker proxy, no agent) |
+| Mobile build heavy on the server | Gradle daemon limits; build only in WP8 |
+| Encryption key loss | Documented backup of `.env` separately from DB backups |

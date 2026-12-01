@@ -40,3 +40,9 @@ Gradle: none installed system-wide — the Android project will use the Gradle w
 - **Decision:** commits use a neutral local identity until the GitHub account is known, then
   are re-authored to the GitHub "noreply" address before the first push so a personal
   e-mail is never published.
+
+## Phase 3 — v2 plan ✅ (local, not pushed)
+- `docs/PLAN.md` (architecture, data model, ADR-001…016, WPs, risks), `docs/HTTPS_PLAN.md`
+  (recommends the existing Tailscale HTTPS name — no infra change; still needs Stop 2).
+- Verified on kotlinlang.org "Supported platforms" (2026-12-02): Compose Multiplatform
+  Stable on Android and iOS → ADR-007.
