@@ -1,0 +1,48 @@
+{
+  "name": "@panel/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./modules": "./src/modules.ts",
+    "./crypto": "./src/crypto.ts",
+    "./notifications": "./src/notifications.ts",
+    "./smart-home": "./src/smart-home.ts",
+    "./docker": "./src/docker.ts",
+    "./docker-allowlist": "./src/docker-allowlist.ts",
+    "./image-updates": "./src/image-updates.ts",
+    "./image-updates-store": "./src/image-updates-store.ts",
+    "./server-metrics": "./src/server-metrics.ts",
+    "./shopping": "./src/shopping.ts",
+    "./shopping-store": "./src/shopping-store.ts",
+    "./shopping-emoji": "./src/shopping-emoji.ts",
+    "./app-icons": "./src/app-icons.ts",
+    "./apps/catalog": "./src/apps/catalog/index.ts",
+    "./apps/fields": "./src/apps/fields.ts",
+    "./apps/render": "./src/apps/render.ts",
+    "./apps/policy": "./src/apps/policy.ts",
+    "./apps/ports": "./src/apps/ports.ts",
+    "./apps/suggest": "./src/apps/suggest.ts",
+    "./apps/store": "./src/apps/store.ts",
+    "./apps/types": "./src/apps/types.ts",
+    "./google-calendar": "./src/google-calendar.ts",
+    "./calendar-store": "./src/calendar-store.ts",
+    "./finance": "./src/finance.ts",
+    "./finance-store": "./src/finance-store.ts",
+    "./nutrition": "./src/nutrition.ts",
+    "./nutrition-foods": "./src/nutrition-foods.ts",
+    "./nutrition-store": "./src/nutrition-store.ts",
+    "./messages/*.json": "./messages/*.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@panel/db": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^5"
+  }
+}

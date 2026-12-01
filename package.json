@@ -1,0 +1,21 @@
+{
+  "name": "home-panel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted home management control panel",
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "dev:worker": "pnpm --filter worker dev",
+    "build": "pnpm --filter web build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "db:generate": "pnpm --filter @panel/db generate",
+    "db:migrate": "pnpm --filter @panel/db migrate"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^5.1.0"
+  }
+}

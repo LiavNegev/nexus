@@ -1,0 +1,756 @@
+{
+  "app": {
+    "name": "פאנל הבית",
+    "tagline": "ניהול הבית במקום אחד"
+  },
+  "nav": {
+    "home": "בית",
+    "main": "ניווט ראשי",
+    "notifications": "התראות",
+    "signOut": "התנתקות",
+    "switchLanguage": "English",
+    "themeLight": "מצב בהיר",
+    "themeDark": "מצב כהה"
+  },
+  "status": {
+    "active": "פעיל",
+    "building": "בבנייה",
+    "planned": "מתוכנן"
+  },
+  "modules": {
+    "server": {
+      "name": "שרת",
+      "description": "קונטיינרים, משאבים ובעיות בשרת הביתי",
+      "features": [
+        "רשימת כל הקונטיינרים עם סטטוס וזמן ריצה",
+        "צריכת CPU, זיכרון ודיסק בזמן אמת ולאורך זמן",
+        "הפעלה, עצירה והפעלה מחדש בלחיצה",
+        "צפייה בלוגים חיים",
+        "התראה כשקונטיינר נופל או נתקע"
+      ]
+    },
+    "shopping": {
+      "name": "קניות",
+      "description": "רשימת קניות ותזכורות למה שעומד להיגמר",
+      "features": [
+        "רשימת קניות מסודרת לפי מחלקות",
+        "מצב חנות לסימון פריטים מהטלפון",
+        "תזכורת לפי מחזור קבוע לכל פריט",
+        "הערכה אוטומטית לפי היסטוריית הקניות"
+      ]
+    },
+    "calendar": {
+      "name": "יומן",
+      "description": "Google Calendar בתוך הפאנל",
+      "features": [
+        "תצוגות חודש, שבוע, יום ואג'נדה",
+        "יצירה, עריכה ומחיקה של אירועים",
+        "סנכרון דו-כיווני עם כל היומנים שלך"
+      ]
+    },
+    "finance": {
+      "name": "כספים",
+      "description": "חשבונות, הוצאות, תקציב והשקעות",
+      "features": [
+        "יתרות ותנועות מהבנק ומכרטיסי האשראי",
+        "קטגוריות ותקציב חודשי",
+        "זיהוי חיובים קבועים ומנויים",
+        "תיק השקעות ושווי נקי לאורך זמן"
+      ]
+    },
+    "nutrition": {
+      "name": "תזונה",
+      "description": "מעקב אחרי מה שאוכלים: קלוריות, חלבון, פחמימות ושומן",
+      "features": [
+        "רישום ארוחות לפי היום, עם רשימת מזונות נפוצים מוכנה",
+        "יעדים יומיים לקלוריות ולחלבון",
+        "היסטוריה וסטטיסטיקות של 7, 30 ו-90 יום",
+        "המזונות שלך נשמרים לפעם הבאה"
+      ]
+    },
+    "smartHome": {
+      "name": "בית חכם",
+      "description": "מפת הבית ושליטה במכשירים חכמים",
+      "features": [
+        "מפת הבית לפי קומות וחדרים",
+        "חיבור ל-Home Assistant",
+        "שליטה בתאורה, תריסים, מזגנים ושואב אבק"
+      ]
+    },
+    "printer": {
+      "name": "מדפסת תלת-ממד",
+      "description": "מעקב ושליטה בהדפסות",
+      "features": [
+        "סטטוס הדפסה וטמפרטורות",
+        "תור הדפסות והיסטוריה"
+      ]
+    },
+    "apps": {
+      "name": "אפליקציות",
+      "description": "חנות להתקנה וניהול של אפליקציות Docker",
+      "features": [
+        "קטלוג אפליקציות שנבדקו, בהתקנה בלחיצה",
+        "המלצות לפי מה שכבר רץ אצלך",
+        "הפעלה, עצירה, עדכון והסרה",
+        "אימוץ ה-stacks הקיימים (בהמשך)"
+      ]
+    }
+  },
+  "placeholder": {
+    "building": "המודול הזה בבנייה ויהיה זמין באחד השלבים הקרובים.",
+    "planned": "המודול הזה מתוכנן לעתיד. השלד שלו כבר קיים במערכת.",
+    "whatsComing": "מה יהיה כאן"
+  },
+  "dashboard": {
+    "greeting": "שלום, {name}",
+    "modules": "מודולים",
+    "system": "מערכת",
+    "worker": "שירות הרקע",
+    "workerOk": "פעיל, נראה לאחרונה {time}",
+    "workerStale": "לא מגיב מאז {time}",
+    "workerNever": "עדיין לא דיווח",
+    "unread": "{count, plural, =0 {אין התראות חדשות} one {התראה חדשה אחת} other {# התראות חדשות}}",
+    "viewAll": "לכל ההתראות"
+  },
+  "notifications": {
+    "title": "התראות",
+    "empty": "אין התראות.",
+    "markAllRead": "סימון הכול כנקרא",
+    "markRead": "סימון כנקרא",
+    "kinds": {
+      "system": {
+        "welcome": "ברוך הבא לפאנל הבית. כאן יופיעו התראות מכל המודולים."
+      },
+      "server": {
+        "containerExited": "הקונטיינר {name} נפל (קוד יציאה {code})",
+        "containerOom": "הקונטיינר {name} נהרג כי נגמר לו הזיכרון",
+        "containerRestartLoop": "הקונטיינר {name} מופעל מחדש שוב ושוב ({count} פעמים ב-10 דקות)",
+        "containerUnhealthy": "בדיקת התקינות של {name} נכשלת",
+        "diskNotMounted": "הדיסק {label} לא היה מחובר כשהפאנל עלה, ולכן הפאנל ואולי גם קונטיינרים אחרים רואים במקומו תיקייה ריקה בדיסק המערכת. צריך להפעיל מחדש את הקונטיינרים שמשתמשים בו.",
+        "diskFull": "הדיסק {label} מלא ב-{pct}%",
+        "imageUpdates": "{count, plural, one {יש גרסה חדשה ל-{names}} other {יש גרסאות חדשות ל-# קונטיינרים: {names}}}"
+      },
+      "shopping": {
+        "itemsDue": "{count, plural, one {כדאי לבדוק אם נגמר: {names}} other {# פריטים כדאי לבדוק: {names}}}"
+      },
+      "finance": {
+        "syncFailed": "הסנכרון של {name} נכשל"
+      },
+      "apps": {
+        "installDone": "{name} הותקנה ופועלת",
+        "updateDone": "{name} עודכנה",
+        "uninstallDone": "{name} הוסרה",
+        "jobFailed": "{action, select, install {ההתקנה} update {העדכון} uninstall {ההסרה} start {ההפעלה} stop {העצירה} restart {ההפעלה מחדש} other {הפעולה}} של {name} נכשלה"
+      }
+    }
+  },
+  "auth": {
+    "email": "אימייל",
+    "password": "סיסמה",
+    "name": "שם",
+    "signIn": "התחברות",
+    "signingIn": "מתחבר...",
+    "signInTitle": "התחברות לפאנל",
+    "invalid": "אימייל או סיסמה שגויים.",
+    "setupTitle": "הגדרה ראשונית",
+    "setupIntro": "יוצרים את המשתמש הראשון. אחרי זה ההרשמה נסגרת.",
+    "createAccount": "יצירת משתמש",
+    "creating": "יוצר...",
+    "passwordHint": "לפחות 8 תווים",
+    "setupFailed": "יצירת המשתמש נכשלה. בדוק את הפרטים ונסה שוב.",
+    "setupClosed": "כבר קיים משתמש במערכת."
+  },
+  "offline": {
+    "title": "אין חיבור",
+    "body": "הפאנל לא זמין כרגע. בדוק שאתה מחובר לרשת הביתית או ל-VPN."
+  },
+  "server": {
+    "updated": "עודכן {time}",
+    "waiting": "ממתין לדגימה ראשונה משירות הרקע…",
+    "stale": "הנתונים לא מתעדכנים. שירות הרקע לא דיווח מאז {time}.",
+    "dockerDown": "אין גישה ל-Docker. רשימת הקונטיינרים לא זמינה.",
+    "cpu": "מעבד",
+    "memory": "זיכרון",
+    "temperature": "טמפרטורה",
+    "uptime": "זמן פעולה",
+    "load": "עומס {value}",
+    "cores": "{count} ליבות",
+    "ofTotal": "מתוך {total}",
+    "disks": "דיסקים",
+    "diskNotMounted": "לא מחובר: מוצגת תיקייה בדיסק המערכת. צריך להפעיל מחדש את הקונטיינרים שמשתמשים בו.",
+    "sort": { "label": "סידור", "stack": "לפי Stack", "cpu": "מעבד", "memory": "זיכרון", "name": "שם" },
+    "breakdown": {
+      "hint": "לחיצה על נקודה בגרף מראה מי השתמש במעבד ובזיכרון באותו רגע.",
+      "title": "מי השתמש במה: {when}",
+      "close": "סגירה",
+      "loading": "טוען…",
+      "failed": "הטעינה נכשלה.",
+      "empty": "אין דגימות של קונטיינרים בזמן הזה.",
+      "total": "סה״כ {value}",
+      "rest": "{count, plural, one {קונטיינר נוסף} other {# קונטיינרים נוספים}}",
+      "outside": "מחוץ ל-Docker (מערכת, aaPanel, Tailscale)"
+    },
+    "diskRoot": "מערכת",
+    "free": "{size} פנויים",
+    "history": "היסטוריה",
+    "range": {
+      "1h": "שעה",
+      "24h": "24 שעות",
+      "7d": "7 ימים"
+    },
+    "noHistory": "עדיין אין מספיק נתונים לגרף.",
+    "containers": "קונטיינרים",
+    "summary": "{running} רצים מתוך {total}",
+    "standalone": "ללא stack",
+    "state": {
+      "running": "רץ",
+      "exited": "עצור",
+      "restarting": "מופעל מחדש",
+      "paused": "מושהה",
+      "created": "נוצר",
+      "removing": "נמחק",
+      "dead": "מת"
+    },
+    "health": {
+      "healthy": "תקין",
+      "unhealthy": "לא תקין",
+      "starting": "בבדיקה"
+    },
+    "exitCode": "קוד יציאה {code}",
+    "startedAgo": "הופעל {time}",
+    "stoppedAgo": "נעצר {time}",
+    "restarts": "הפעלות מחדש",
+    "actions": {
+      "start": "הפעלה",
+      "stop": "עצירה",
+      "restart": "הפעלה מחדש",
+      "cancel": "ביטול",
+      "confirmStop": "לעצור את {name}?",
+      "confirmRestart": "להפעיל מחדש את {name}?",
+      "confirmStopBody": "הקונטיינר יפסיק לרוץ עד שתפעיל אותו שוב.",
+      "confirmRestartBody": "השירות לא יהיה זמין לכמה שניות.",
+      "failed": "הפעולה נכשלה.",
+      "protected": "חלק מהפאנל עצמו, לא ניתן לשליטה מכאן"
+    },
+    "details": "פרטים",
+    "image": "אימג'",
+    "ports": "פורטים",
+    "restartPolicy": "מדיניות הפעלה מחדש",
+    "stack": "Stack",
+    "status": "מצב",
+    "back": "חזרה לשרת",
+    "logs": "לוגים",
+    "logsFilter": "סינון שורות…",
+    "logsFollow": "מעקב חי",
+    "logsEmpty": "אין שורות להצגה.",
+    "logsCount": "{shown} מתוך {total} שורות",
+    "logsError": "טעינת הלוגים נכשלה.",
+    "updateAvailable": "עדכון זמין",
+    "updateAvailableTitle": "יש גרסה חדשה לאימג' של הקונטיינר",
+    "updateInStore": "הקונטיינר הותקן מהחנות, אז מעדכנים אותו משם בלחיצה.",
+    "updateByHand": "הקונטיינר הותקן ידנית, אז מעדכנים אותו בשרת עצמו: <code>docker compose pull</code> ואז <code>docker compose up -d</code> בתיקייה שלו.",
+    "openInStore": "לעדכון בחנות"
+  },
+  "shopping": {
+    "tabs": {
+      "list": "רשימה",
+      "catalog": "קטלוג",
+      "sections": "מחלקות"
+    },
+    "storeMode": "מצב חנות",
+    "exitStoreMode": "יציאה ממצב חנות",
+    "addPlaceholder": "מה צריך לקנות?",
+    "quantityPlaceholder": "כמות",
+    "add": "הוספה",
+    "noSection": "ללא מחלקה",
+    "section": "מחלקה",
+    "emptyList": "הרשימה ריקה. הוסף פריט למעלה, או בחר מהקטלוג.",
+    "emptyStore": "אין מה לקנות כרגע.",
+    "remove": "הסרה מהרשימה",
+    "finish": "סיום קנייה ({count})",
+    "finishHint": "הפריטים המסומנים יירשמו כנקנו ויירדו מהרשימה.",
+    "remaining": "{needed} נשארו · {inCart} בעגלה",
+    "pendingSync": "{count, plural, one {שינוי אחד ממתין לסנכרון} other {# שינויים ממתינים לסנכרון}}",
+    "error": "הפעולה נכשלה. בדוק את החיבור ונסה שוב.",
+    "nameTaken": "כבר יש פריט בשם הזה.",
+    "suggestions": "כדאי לבדוק",
+    "suggestionsHint": "לפי הקצב שבו אתה קונה אותם, ייתכן שהם עומדים להיגמר.",
+    "lastBought": "נקנה {time}",
+    "addToList": "הוסף לרשימה",
+    "stillHave": "עדיין יש לי",
+    "search": "חיפוש בקטלוג…",
+    "emptyCatalog": "הקטלוג ריק. כל פריט שתוסיף לרשימה יישמר כאן.",
+    "noMatches": "לא נמצאו פריטים.",
+    "onList": "ברשימה",
+    "cycleFixed": "כל {days, plural, one {יום} two {יומיים} other {# ימים}}",
+    "cycleLearned": "בערך כל {days, plural, one {יום} two {יומיים} other {# ימים}} (נלמד)",
+    "cycleNone": "אין מחזור עדיין",
+    "cycleLearning": "לומד ({count} מתוך 3 קניות)",
+    "dueAt": "תזכורת {time}",
+    "neverBought": "עוד לא נקנה",
+    "edit": "עריכה",
+    "editTitle": "עריכת פריט",
+    "name": "שם",
+    "cycleLabel": "מחזור קבוע בימים",
+    "cycleHelp": "השאר ריק כדי שהמערכת תלמד את הקצב מהקניות שלך.",
+    "save": "שמירה",
+    "cancel": "ביטול",
+    "delete": "מחיקה",
+    "deleteConfirm": "למחוק את {name} ואת היסטוריית הקניות שלו?",
+    "sectionsHint": "סדר את המחלקות לפי המסלול שלך בחנות. הרשימה תוצג באותו סדר.",
+    "newSection": "מחלקה חדשה",
+    "moveUp": "העבר למעלה",
+    "moveDown": "העבר למטה",
+    "deleteSectionConfirm": "למחוק את המחלקה {name}? הפריטים שלה יישארו בקטלוג ללא מחלקה.",
+    "widget": "{count, plural, =0 {הרשימה ריקה} one {פריט אחד ברשימה} other {# פריטים ברשימה}}",
+    "widgetDue": "{count, plural, one {פריט אחד כדאי לבדוק} other {# פריטים כדאי לבדוק}}",
+    "openList": "לרשימה",
+    "emoji": "אמוג׳י",
+    "sectionEmoji": "אמוג׳י למחלקה {name}",
+    "itemEmoji": "אמוג׳י עבור {name}"
+  },
+  "calendar": {
+    "views": {
+      "month": "חודש",
+      "week": "שבוע",
+      "day": "יום",
+      "agenda": "אג'נדה"
+    },
+    "view": "תצוגה",
+    "today": "היום",
+    "tomorrow": "מחר",
+    "previous": "הקודם",
+    "next": "הבא",
+    "sync": "סנכרון עכשיו",
+    "newEvent": "אירוע חדש",
+    "editEvent": "עריכת אירוע",
+    "eventDetails": "פרטי אירוע",
+    "more": "עוד {count}",
+    "noEvents": "אין אירועים ב-30 הימים הקרובים.",
+    "allDay": "כל היום",
+    "title": "כותרת",
+    "calendar": "יומן",
+    "start": "התחלה",
+    "end": "סיום",
+    "repeat": "חזרה",
+    "recurrence": {
+      "none": "לא חוזר",
+      "daily": "כל יום",
+      "weekly": "כל שבוע",
+      "monthly": "כל חודש",
+      "yearly": "כל שנה"
+    },
+    "recurringScope": "זה אירוע חוזר. מה לשנות?",
+    "scopeThis": "רק את האירוע הזה",
+    "scopeAll": "את כל הסדרה",
+    "scopeAllHint": "בעריכת סדרה שלמה אפשר לשנות כותרת, מיקום ותיאור. שינוי מועדים נעשה לאירוע בודד.",
+    "location": "מיקום",
+    "description": "תיאור",
+    "save": "שמירה",
+    "cancel": "ביטול",
+    "close": "סגירה",
+    "delete": "מחיקה",
+    "deleteConfirm": "למחוק את האירוע? הוא יימחק גם מ-Google Calendar.",
+    "openInGoogle": "פתיחה ב-Google",
+    "calendars": "יומנים",
+    "lastSync": "סונכרן {time}",
+    "readOnly": "קריאה בלבד",
+    "disconnect": "ניתוק מ-Google",
+    "disconnectConfirm": "לנתק את Google Calendar? האירועים יוסרו מהפאנל ויישארו ב-Google.",
+    "importing": "מייבא את היומנים מ-Google…",
+    "syncProblem": "הסנכרון האחרון נכשל ({error}). הפאנל מנסה שוב לבד.",
+    "reconnect": "לחבר מחדש",
+    "errors": {
+      "dates": "הסיום חייב להיות אחרי ההתחלה.",
+      "needs_auth": "החיבור ל-Google פג. צריך להתחבר מחדש.",
+      "read_only": "היומן הזה לקריאה בלבד.",
+      "not_connected": "אין חיבור ל-Google.",
+      "not_found": "האירוע לא נמצא. ייתכן שנמחק.",
+      "google_error": "Google דחה את הבקשה. נסה שוב בעוד רגע.",
+      "failed": "הפעולה נכשלה.",
+      "network": "אין חיבור לפאנל. בדוק את הרשת ונסה שוב."
+    },
+    "widget": {
+      "title": "היום ומחר",
+      "empty": "אין אירועים היום ומחר.",
+      "notConnected": "היומן עוד לא מחובר ל-Google.",
+      "open": "ליומן"
+    },
+    "connect": {
+      "title": "חיבור ל-Google Calendar",
+      "intro": "הפאנל מתחבר ליומן דרך OAuth Client שאתה יוצר בחשבון Google שלך, כך שהגישה נשארת בשליטתך.",
+      "insecure": "Google מקבל רק כתובות HTTPS. פתח את הפאנל בכתובת ה-HTTPS שלו ונסה שוב מכאן.",
+      "step1": "ב-Google Cloud Console צור פרויקט והפעל את Google Calendar API.",
+      "step2": "הגדר OAuth consent screen מסוג External ופרסם אותו (Publish app), אחרת החיבור יתנתק כל 7 ימים.",
+      "step3": "צור OAuth client ID מסוג Web application.",
+      "step4": "ב-Authorized redirect URIs הוסף בדיוק את הכתובת הזו:",
+      "step5": "הדבק כאן את ה-Client ID ואת ה-Client Secret.",
+      "copy": "העתקה",
+      "copied": "הועתק",
+      "stored": "הפרטים נשמרים מוצפנים בשרת שלך בלבד.",
+      "saveAndConnect": "שמירה והתחברות ל-Google",
+      "saveFailed": "השמירה נכשלה. בדוק שהפרטים הודבקו במלואם.",
+      "back": "חזרה",
+      "authorizeTitle": "נדרש אישור ב-Google",
+      "authorizeBody": "פרטי ה-OAuth שמורים. נשאר לאשר לפאנל גישה ליומן שלך.",
+      "elsewhere": "גוגל מחזיר את החיבור רק לכתובת שבה החיבור הוגדר, והדף פתוח עכשיו בכתובת אחרת. כדי להתחבר, פתח את היומן בכתובת",
+      "openThere": "פתיחת היומן בכתובת הנכונה",
+      "authorize": "התחברות ל-Google",
+      "changeClient": "החלפת פרטי OAuth",
+      "lastError": "שגיאה אחרונה: {error}",
+      "flash": {
+        "denied": "האישור ב-Google בוטל.",
+        "state": "תהליך ההתחברות לא הושלם כראוי. נסה שוב.",
+        "exchange": "Google דחה את ההתחברות. בדוק את ה-Client Secret ואת כתובת ה-redirect.",
+        "no_client": "לא נשמרו פרטי OAuth."
+      }
+    },
+    "color": "צבע",
+    "colorDefault": "צבע היומן",
+    "colors": {
+      "tomato": "עגבנייה",
+      "flamingo": "פלמינגו",
+      "tangerine": "קלמנטינה",
+      "banana": "בננה",
+      "sage": "מרווה",
+      "basil": "בזיליקום",
+      "peacock": "טווס",
+      "blueberry": "אוכמניות",
+      "lavender": "לבנדר",
+      "grape": "ענבים",
+      "graphite": "גרפיט"
+    }
+  },
+  "finance": {
+    "tabs": {
+      "overview": "סקירה",
+      "connections": "חיבורים"
+    },
+    "empty": "עוד לא חיברת בנק או כרטיס אשראי.",
+    "addFirst": "הוספת חיבור ראשון",
+    "accounts": "חשבונות",
+    "noAccounts": "עדיין לא התקבלו חשבונות. הם יופיעו אחרי סנכרון מוצלח.",
+    "kind": {
+      "bank": "חשבון בנק",
+      "card": "כרטיס אשראי",
+      "investment": "תיק השקעות"
+    },
+    "transactions": "תנועות",
+    "account": "חשבון",
+    "allAccounts": "כל החשבונות",
+    "search": "חיפוש…",
+    "loading": "טוען…",
+    "noTransactions": "לא נמצאו תנועות.",
+    "showing": "מוצגות {shown} מתוך {total}",
+    "loadMore": "טען עוד",
+    "pending": "בהמתנה",
+    "installment": "תשלום {number} מתוך {total}",
+    "connectionsIntro": "כל חיבור הוא התחברות לאתר של בנק או חברת אשראי. שירות הרקע נכנס לאתר, קורא את היתרות והתנועות, ושומר אותן כאן. הסנכרון רץ פעמיים ביום ובלחיצה.",
+    "addConnection": "הוספת חיבור",
+    "provider": "מוסד",
+    "providers": {
+      "yahav": "בנק יהב",
+      "visaCal": "Cal",
+      "max": "MAX",
+      "meitav": "מיטב טרייד"
+    },
+    "experimental": "ניסיוני",
+    "experimentalNote": "החיבור הזה עדיין בבדיקה: כרגע הוא רק מנסה להתחבר ומדווח מה האתר ענה, כדי שנוכל לבנות את המשך התהליך.",
+    "label": "שם לחיבור (לא חובה)",
+    "fields": {
+      "username": "שם משתמש",
+      "nationalID": "תעודת זהות",
+      "password": "סיסמה"
+    },
+    "credentialsNote": "הפרטים נשמרים מוצפנים בשרת שלך בלבד, ולא מוצגים שוב אחרי השמירה.",
+    "saveAndSync": "שמירה וסנכרון",
+    "cancel": "ביטול",
+    "syncNow": "סנכרון עכשיו",
+    "updateLogin": "עדכון פרטי התחברות",
+    "autoSync": "סנכרון אוטומטי",
+    "delete": "מחיקה",
+    "deleteConfirm": "למחוק את החיבור {name}? החשבונות והתנועות שהתקבלו דרכו יימחקו מהפאנל.",
+    "lastSuccess": "סנכרון מוצלח אחרון: {time}",
+    "neverSynced": "עוד לא סונכרן בהצלחה",
+    "status": {
+      "idle": "לא סונכרן",
+      "queued": "ממתין בתור",
+      "syncing": "מסנכרן…",
+      "ok": "תקין",
+      "error": "נכשל"
+    },
+    "errors": {
+      "invalid_credentials": "שם המשתמש או הסיסמה שגויים.",
+      "change_password": "האתר דורש להחליף סיסמה. היכנס לאתר, החלף, ועדכן כאן.",
+      "blocked": "החשבון חסום באתר. צריך לפתוח אותו מול המוסד.",
+      "timeout": "האתר לא ענה בזמן. נסה שוב מאוחר יותר.",
+      "otp_required": "האתר ביקש שלב אימות נוסף.",
+      "provider_error": "האתר החזיר שגיאה.",
+      "unknown": "הסנכרון נכשל מסיבה לא ידועה."
+    },
+    "requestErrors": {
+      "network": "אין חיבור לפאנל. בדוק את הרשת ונסה שוב.",
+      "failed": "הפעולה נכשלה."
+    },
+    "netWorth": {
+      "title": "שווי נקי",
+      "net": "שווי נקי",
+      "assets": "נכסים",
+      "liabilities": "התחייבויות",
+      "last30": "ב-30 הימים האחרונים",
+      "range": "טווח זמן",
+      "ranges": {
+        "1m": "חודש",
+        "3m": "3 חודשים",
+        "1y": "שנה",
+        "all": "הכל"
+      },
+      "empty": "היסטוריית השווי תופיע אחרי הסנכרון הבא של חשבון שמדווח יתרה.",
+      "notEnough": "צריך לפחות יומיים של נתונים כדי להציג גרף.",
+      "note": "מחושב מיתרות הבנק ומהחיובים הקרובים בכרטיסי האשראי.",
+      "failed": "לא הצלחתי לטעון את היסטוריית השווי.",
+      "retry": "נסה שוב"
+    },
+    "cashFlow": {
+      "title": "הכנסות מול הוצאות",
+      "income": "הכנסות",
+      "expenses": "הוצאות",
+      "left": "נשאר",
+      "over": "יצא יותר",
+      "range": "טווח זמן",
+      "ranges": {
+        "month": "החודש",
+        "3m": "3 חודשים",
+        "1y": "שנה"
+      },
+      "average": "בממוצע לחודש: הכנסות {income}, הוצאות {expenses}",
+      "cardsThisMonth": "קניות בכרטיסי אשראי החודש: {amount} (יחויבו בבנק בחודש הבא)",
+      "note": "לפי תנועות הבנק. החיוב החודשי של כרטיסי האשראי נכלל בהוצאות.",
+      "empty": "אין עדיין תנועות בבנק.",
+      "month": "חודש",
+      "noMovements": "עוד אין תנועות בבנק החודש.",
+      "monthAria": "הכנסות מול הוצאות החודש: הכנסות {income}, הוצאות {expenses}"
+    }
+  },
+  "emoji": {
+    "automatic": "אוטומטי",
+    "automaticHint": "לפי השם",
+    "paste": "או הדבק אמוג׳י",
+    "use": "שימוש",
+    "close": "סגירה"
+  },
+  "nutrition": {
+    "tabs": {
+      "day": "היום",
+      "history": "היסטוריה",
+      "foods": "המזונות שלי"
+    },
+    "goals": {
+      "title": "יעדים",
+      "set": "להגדיר יעד יומי",
+      "hint": "יעדים יומיים. שדה ריק = בלי יעד.",
+      "calories": "קלוריות",
+      "useMacros": "לפי החלבון, הפחמימות והשומן: {value} קלוריות"
+    },
+    "meals": {
+      "breakfast": "בוקר",
+      "lunch": "צהריים",
+      "dinner": "ערב",
+      "snack": "נשנושים"
+    },
+    "kcal": "{value} קק״ל",
+    "kcalUnit": "קלוריות",
+    "gramsShort": "ג׳",
+    "addTo": "הוספה ל{meal}",
+    "add": "הוספה",
+    "mealEmpty": "עוד לא נרשם כלום.",
+    "today": "היום",
+    "yesterday": "אתמול",
+    "previousDay": "היום הקודם",
+    "nextDay": "היום הבא",
+    "backToToday": "חזרה להיום",
+    "eaten": "נאכל היום",
+    "eatenThatDay": "נאכל ביום הזה",
+    "confirmDelete": "ללחוץ שוב למחיקה",
+    "ofGoal": "מתוך {goal}",
+    "left": "נשארו {value}",
+    "over": "{value} מעל היעד",
+    "macros": {
+      "protein": "חלבון",
+      "carbs": "פחמימות",
+      "fat": "שומן"
+    },
+    "macroLine": "ח׳ {protein} · פ׳ {carbs} · ש׳ {fat}",
+    "amountIn": "כמות ({unit})",
+    "meal": "ארוחה",
+    "delete": "מחיקה",
+    "cancel": "ביטול",
+    "save": "שמירה",
+    "close": "סגירה",
+    "errors": {
+      "network": "אין חיבור לשרת. נסה שוב.",
+      "failed": "השמירה נכשלה."
+    },
+    "units": {
+      "g": "גרם",
+      "ml": "מ״ל",
+      "unit": "יחידות",
+      "count": "{count, plural, one {יחידה} other {# יחידות}}",
+      "amount_g": "{value} גרם",
+      "amount_ml": "{value} מ״ל",
+      "per100_g": "ל-100 גרם",
+      "per100_ml": "ל-100 מ״ל"
+    },
+    "search": "חיפוש מזון",
+    "searchPlaceholder": "מה אכלת?",
+    "noResults": "לא נמצא. אפשר להזין ידנית.",
+    "manual": "הזנה ידנית",
+    "builtinNote": "הערכים ברשימה המובנית הם ממוצעים משוערים. למוצר מסוים כדאי להעתיק מהתווית שלו ולשמור במזונות שלי.",
+    "source": {
+      "recent": "אחרונים",
+      "mine": "שלי"
+    },
+    "backToSearch": "חזרה לחיפוש",
+    "saveToMine": "לשמור במזונות שלי",
+    "foodName": "שם",
+    "valuesFor": "הערכים הם",
+    "per100": "ל-100 גרם",
+    "perServing": "למנה אחת",
+    "serving": "מנה",
+    "perUnit": "ליחידה",
+    "foods": {
+      "hint": "מזונות ששמרת עם הערכים שלהם, לרישום מהיר.",
+      "new": "מזון חדש",
+      "empty": "עוד אין מזונות שמורים. אפשר לשמור מזון בזמן הוספה, או ליצור כאן.",
+      "favorite": "מועדף",
+      "edit": "עריכת מזון",
+      "emoji": "אימוג׳י",
+      "countedBy": "נספר לפי",
+      "unitOption": {
+        "g": "גרם",
+        "ml": "מ״ל",
+        "unit": "יחידה"
+      },
+      "unitLabel": "שם היחידה",
+      "unitLabelPlaceholder": "פרוסה, כוס, חטיף",
+      "valuesFor": "ערכים {basis}",
+      "serving": "כמות רגילה ({unit})"
+    },
+    "loading": "טוען…",
+    "stats": {
+      "range": "טווח",
+      "days": "{count} ימים",
+      "empty": "אין עדיין רישומים בטווח הזה.",
+      "avgCalories": "ממוצע קלוריות ליום",
+      "goalIs": "היעד: {value}",
+      "avgProtein": "ממוצע חלבון ליום",
+      "logged": "ימים עם רישום",
+      "loggedValue": "{logged} מתוך {total}",
+      "streak": "{count, plural, =0 {אין רצף כרגע} one {יום אחד ברצף} other {# ימים ברצף}}",
+      "onGoal": "ימים ביעד",
+      "noGoal": "לא הוגדר יעד קלוריות",
+      "onGoalHint": "עד 10% מהיעד",
+      "caloriesWeekly": "קלוריות: היום הממוצע בכל שבוע",
+      "caloriesDaily": "קלוריות לפי יום",
+      "day": "יום",
+      "weekOf": "שבוע מ-{date}",
+      "split": "חלוקה ממוצעת",
+      "byMeal": "לפי ארוחה (ממוצע ליום)",
+      "topFoods": "מה אכלת הכי הרבה",
+      "times": "{count, plural, one {פעם אחת} other {# פעמים}}",
+      "note": "{days, plural, one {הממוצעים לפי יום אחד עם רישום} other {הממוצעים לפי # ימים עם רישום}}, עד {today}. היום עצמו נכנס לממוצע רק כשהוא נגמר."
+    }
+  },
+  "apps": {
+    "title": "חנות אפליקציות",
+    "subtitle": "אפליקציות שנבדקו ומותקנות בלחיצה על השרת שלך. כל אחת רצה בקונטיינר משלה, והנתונים שלה נשמרים תחת /opt/panel-apps.",
+    "tabStore": "חנות",
+    "tabInstalled": "מותקנות ({count})",
+    "dockerDown": "אין חיבור ל-Docker כרגע, ולכן ההמלצות חסרות.",
+    "suggested": "מומלץ בשבילך",
+    "search": "חיפוש אפליקציה",
+    "category": {
+      "all": "הכל",
+      "media": "מדיה",
+      "home": "בית וניטור",
+      "files": "מסמכים וקבצים",
+      "tools": "כלים"
+    },
+    "categoryLabel": "קטגוריה",
+    "noMatches": "לא נמצאו אפליקציות.",
+    "noneInstalled": "עוד לא הותקנו אפליקציות מהחנות.",
+    "popular": "פופולרי",
+    "recommended": "מומלץ",
+    "runningElsewhere": "כבר רץ אצלך",
+    "runningElsewhereHint": "אפליקציה כזו כבר רצה אצלך מחוץ לחנות. התקנה נוספת תרוץ לידה, בפורט אחר.",
+    "working": {
+      "install": "מתקין…",
+      "start": "מפעיל…",
+      "stop": "עוצר…",
+      "restart": "מפעיל מחדש…",
+      "update": "מעדכן…",
+      "uninstall": "מסיר…"
+    },
+    "status": {
+      "installing": "בהתקנה",
+      "running": "פועל",
+      "stopped": "עצור",
+      "failed": "נכשל"
+    },
+    "open": "פתיחה",
+    "openApp": "פתיחת האפליקציה",
+    "back": "לחנות",
+    "memory": "זיכרון",
+    "memoryValue": "כ-{mb} MB",
+    "homepage": "אתר",
+    "firstSteps": "צעדים ראשונים",
+    "install": "התקנה",
+    "retryInstall": "ניסיון התקנה נוסף",
+    "port": "פורט (לא חובה)",
+    "portHint": "ריק = הפורט המומלץ, או הבא שפנוי.",
+    "portFixed": "האפליקציה עובדת רק על פורט {port}, וההתקנה תיכשל אם הוא תפוס.",
+    "password": "הסיסמה שלך לפאנל",
+    "passwordHint": "אישור נוסף, כי התקנה מריצה קוד על השרת.",
+    "manage": "ניהול",
+    "portNamed": "פורט {name}",
+    "updateHint": "עדכון מוריד את הגרסה העדכנית של אותה תמונה ומפעיל מחדש. הנתונים נשמרים.",
+    "updateAvailable": "עדכון זמין",
+    "updateNow": "עדכון לגרסה החדשה",
+    "updateWaiting": "יש גרסה חדשה לאפליקציה. העדכון מוריד אותה ומפעיל מחדש, והנתונים נשמרים.",
+    "action": {
+      "install": "התקנה",
+      "start": "הפעלה",
+      "stop": "עצירה",
+      "restart": "הפעלה מחדש",
+      "update": "עדכון",
+      "uninstall": "הסרה"
+    },
+    "uninstall": "הסרה",
+    "uninstallHint": "עוצר ומוחק את הקונטיינרים. הנתונים נשארים בתיקייה, ואם תתקין שוב הם יחזרו.",
+    "deleteData": "למחוק גם את כל הנתונים (אי אפשר לשחזר)",
+    "typeName": "כדי לאשר מחיקה, הקלד {name}",
+    "uninstallAndDelete": "הסרה ומחיקת הנתונים",
+    "log": "יומן: {action}",
+    "jobStatus": {
+      "queued": "ממתין",
+      "running": "רץ",
+      "done": "הסתיים",
+      "failed": "נכשל"
+    },
+    "waiting": "ממתין שהסוכן יתחיל…",
+    "errors": {
+      "wrong_password": "הסיסמה שגויה.",
+      "too_many_attempts": "יותר מדי ניסיונות שגויים. נסה שוב בעוד 10 דקות.",
+      "invalid_fields": "חלק מהשדות לא תקינים.",
+      "invalid_port": "הפורט צריך להיות מספר בין 1024 ל-65535.",
+      "already_installed": "האפליקציה כבר מותקנת.",
+      "busy": "כבר רצה פעולה על האפליקציה הזו.",
+      "not_installed": "האפליקציה לא מותקנת.",
+      "name_mismatch": "השם שהוקלד לא תואם.",
+      "network": "אין חיבור לפאנל.",
+      "failed": "הפעולה נכשלה.",
+      "invalid_body": "הבקשה לא תקינה.",
+      "unknown_app": "אין אפליקציה כזו."
+    }
+  }
+}

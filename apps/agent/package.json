@@ -1,0 +1,21 @@
+{
+  "name": "agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "App store agent: the only place that creates containers, from the reviewed catalog",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@panel/core": "workspace:*",
+    "@panel/db": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^5"
+  }
+}

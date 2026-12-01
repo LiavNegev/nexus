@@ -1,0 +1,65 @@
+# syntax=docker/dockerfile:1
+# One Dockerfile, three images: `web` (Next.js), `worker` (background jobs + migrations)
+# and `agent` (the app store's installer).
+
+FROM node:24-bookworm-slim AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN npm install -g pnpm@12.18.0
+WORKDIR /repo
+
+# Install dependencies first so this layer is reused when only source changes.
+FROM base AS deps
+# The scraper library would download its own browser; the worker image installs Chromium from the OS instead.
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/web/package.json apps/web/
+COPY apps/worker/package.json apps/worker/
+COPY apps/agent/package.json apps/agent/
+COPY packages/db/package.json packages/db/
+COPY packages/core/package.json packages/core/
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+
+FROM deps AS source
+COPY . .
+
+FROM source AS web-build
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm --filter web build
+
+FROM node:24-bookworm-slim AS web
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+COPY --from=web-build /repo/apps/web/.next/standalone ./
+COPY --from=web-build /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=web-build /repo/apps/web/public ./apps/web/public
+USER node
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]
+
+# Headless browser for the bank and card scrapers, plus Hebrew-capable fonts.
+# Its own stage, before the source is copied, so it is not reinstalled on every deploy.
+FROM deps AS worker-base
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-core ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+ENV CHROMIUM_PATH=/usr/bin/chromium
+
+FROM worker-base AS worker
+ENV NODE_ENV=production
+COPY . .
+WORKDIR /repo/apps/worker
+USER node
+CMD ["node_modules/.bin/tsx", "src/index.ts"]
+
+# The app store agent: node, the docker CLI and its Compose plugin (static binaries
+# from Docker's own image), and the source. No browser, no extra OS packages.
+FROM source AS agent
+COPY --from=docker:26.1-cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker:26.1-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
+ENV NODE_ENV=production
+WORKDIR /repo/apps/agent
+CMD ["node_modules/.bin/tsx", "src/index.ts"]

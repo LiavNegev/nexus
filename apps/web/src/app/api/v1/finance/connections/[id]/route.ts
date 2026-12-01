@@ -1,0 +1,45 @@
+import { validateCredentials } from "@panel/core/finance";
+import { deleteConnection, listConnections, updateConnection } from "@panel/core/finance-store";
+import { getDb } from "@panel/db";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getFinanceState } from "@/lib/finance-api";
+import { withUser } from "@/lib/session";
+
+type Context = { params: Promise<{ id: string }> };
+
+const patchSchema = z.object({
+  label: z.string().trim().min(1).max(60).optional(),
+  autoSync: z.boolean().optional(),
+  credentials: z.record(z.string(), z.unknown()).optional(),
+});
+
+export function PATCH(request: Request, { params }: Context) {
+  return withUser(async (user) => {
+    const id = z.uuid().safeParse((await params).id);
+    const body = patchSchema.safeParse(await request.json().catch(() => undefined));
+    if (!id.success || !body.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+    const db = getDb();
+
+    let credentials;
+    if (body.data.credentials) {
+      const connection = (await listConnections(db, user.id)).find((c) => c.id === id.data);
+      if (!connection) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      credentials = validateCredentials(connection.provider, body.data.credentials);
+      if (!credentials) return NextResponse.json({ error: "invalid_credentials_shape" }, { status: 400 });
+    }
+    const found = await updateConnection(db, user.id, id.data, { label: body.data.label, autoSync: body.data.autoSync, credentials: credentials ?? undefined });
+    if (!found) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    return NextResponse.json(await getFinanceState(user.id));
+  });
+}
+
+/** Removes the login together with the accounts and transactions fetched through it. */
+export function DELETE(_request: Request, { params }: Context) {
+  return withUser(async (user) => {
+    const id = z.uuid().safeParse((await params).id);
+    if (!id.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+    await deleteConnection(getDb(), user.id, id.data);
+    return NextResponse.json(await getFinanceState(user.id));
+  });
+}

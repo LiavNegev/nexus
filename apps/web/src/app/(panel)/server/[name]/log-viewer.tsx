@@ -1,0 +1,130 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Card, Input } from "@/components/ui";
+
+const MAX_LINES = 2000;
+const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
+// Docker prefixes each line with an RFC 3339 timestamp when asked to.
+const TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T[\d:.]+Z?)\s/;
+
+interface LogLine {
+  id: number;
+  time: string | null;
+  text: string;
+}
+
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+function parseLine(raw: string, id: number): LogLine {
+  const clean = raw.replace(ANSI, "").replace(/\r$/, "");
+  const match = TIMESTAMP.exec(clean);
+  if (!match) return { id, time: null, text: clean };
+  const date = new Date(match[1]!);
+  return { id, time: Number.isNaN(date.getTime()) ? null : clock.format(date), text: clean.slice(match[0].length) };
+}
+
+/** Recent log lines of a container, with live follow and a text filter. */
+export function LogViewer({ name }: { name: string }) {
+  const t = useTranslations("server");
+  const [lines, setLines] = useState<LogLine[]>([]);
+  const [follow, setFollow] = useState(true);
+  const [filter, setFilter] = useState("");
+  const [failed, setFailed] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const pinnedToBottom = useRef(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let nextId = 0;
+    let pending = "";
+
+    const run = async () => {
+      setLines([]);
+      setFailed(false);
+      try {
+        const response = await fetch(
+          `/api/v1/server/containers/${encodeURIComponent(name)}/logs?tail=300&follow=${follow}`,
+          { signal: controller.signal, cache: "no-store" },
+        );
+        if (!response.ok || !response.body) throw new Error(String(response.status));
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const parts = (pending + value).split("\n");
+          pending = parts.pop() ?? "";
+          if (parts.length === 0) continue;
+          const parsed = parts.map((part) => parseLine(part, nextId++));
+          setLines((current) => [...current, ...parsed].slice(-MAX_LINES));
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    };
+    void run();
+    return () => controller.abort();
+  }, [name, follow]);
+
+  const visible = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    return needle ? lines.filter((line) => line.text.toLowerCase().includes(needle)) : lines;
+  }, [lines, filter]);
+
+  // Stay at the newest line unless the reader scrolled up to look at something.
+  useEffect(() => {
+    const element = box.current;
+    if (element && pinnedToBottom.current) element.scrollTop = element.scrollHeight;
+  }, [visible]);
+
+  return (
+    <section>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">{t("logs")}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} className="size-4 accent-(--accent)" />
+            {t("logsFollow")}
+          </label>
+          <Input
+            type="search"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder={t("logsFilter")}
+            aria-label={t("logsFilter")}
+            className="h-9 w-48"
+          />
+        </div>
+      </div>
+      <Card className="p-0">
+        <div
+          ref={box}
+          dir="ltr"
+          tabIndex={0}
+          onScroll={(event) => {
+            const el = event.currentTarget;
+            pinnedToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          }}
+          className="h-[28rem] overflow-auto p-3 font-mono text-xs leading-5"
+        >
+          {failed ? (
+            <p className="text-danger">{t("logsError")}</p>
+          ) : visible.length === 0 ? (
+            <p className="text-muted">{t("logsEmpty")}</p>
+          ) : (
+            visible.map((line) => (
+              <div key={line.id} className="break-all whitespace-pre-wrap">
+                {line.time && <span className="text-muted select-none">{line.time} </span>}
+                {line.text}
+              </div>
+            ))
+          )}
+        </div>
+        <div className="border-t border-border px-3 py-1.5 text-xs text-muted">
+          {t("logsCount", { shown: visible.length, total: lines.length })}
+        </div>
+      </Card>
+    </section>
+  );
+}

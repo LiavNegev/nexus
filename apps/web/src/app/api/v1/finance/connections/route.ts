@@ -1,0 +1,25 @@
+import { isProviderId, validateCredentials } from "@panel/core/finance";
+import { createConnection } from "@panel/core/finance-store";
+import { getDb } from "@panel/db";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getFinanceState } from "@/lib/finance-api";
+import { withUser } from "@/lib/session";
+
+const bodySchema = z.object({
+  provider: z.string(),
+  label: z.string().trim().min(1).max(60),
+  credentials: z.record(z.string(), z.unknown()),
+});
+
+/** Adds a login. Credentials are encrypted before they are stored and are never returned. */
+export function POST(request: Request) {
+  return withUser(async (user) => {
+    const body = bodySchema.safeParse(await request.json().catch(() => undefined));
+    if (!body.success || !isProviderId(body.data.provider)) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+    const credentials = validateCredentials(body.data.provider, body.data.credentials);
+    if (!credentials) return NextResponse.json({ error: "invalid_credentials_shape" }, { status: 400 });
+    await createConnection(getDb(), user.id, { provider: body.data.provider, label: body.data.label, credentials });
+    return NextResponse.json(await getFinanceState(user.id));
+  });
+}

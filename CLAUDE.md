@@ -1,0 +1,70 @@
+# CLAUDE.md — project memory for Home Panel
+
+Read this first in every session. Keep it current when stack, structure or rules change.
+
+## What this is
+A self-hosted, LAN/VPN-only "life management" control panel for a homelab: server stats and
+container control, an app store, shopping list, Google Calendar, finances (Israeli banks),
+nutrition. v2 (in progress, see `docs/PLAN.md`) adds multi-user workspaces with sharing,
+Google Tasks, Home Assistant, Bambu printer status, custom spaces, an OpenAPI contract and an
+Android app.
+
+## Stack (verified, not guessed)
+- **Monorepo**: pnpm workspaces (`pnpm@12.18.0`), TypeScript everywhere, Node 24.
+- **apps/web**: Next.js (App Router, `output: standalone`), React, Tailwind CSS v4,
+  next-intl (he/en, cookie-based locale), better-auth (email+password sessions), zod.
+- **apps/worker**: background jobs on pg-boss (cron in Asia/Jerusalem), host metrics,
+  bank scrapers (`israeli-bank-scrapers` + headless Chromium), and `docker-proxy.ts`
+  (an allow-listed Docker API proxy).
+- **apps/agent**: the app store installer; the only other holder of the Docker socket.
+- **packages/db**: Drizzle ORM schema + SQL migrations (`packages/db/drizzle/`), Postgres 17.
+- **packages/core**: domain logic shared by web/worker (stores, Google Calendar client,
+  crypto, module registry) and translation files `packages/core/messages/{he,en}.json`.
+- **Runtime**: Docker Compose. Services: `db`, `migrate` (one-shot), `web` (:3080→3000),
+  `worker`, `docker-proxy`, `app-agent`. One multi-stage `docker/Dockerfile` → 3 images.
+
+## Where things are
+- Live deployment folder on the server: `~/home-panel` (Compose project `home-panel`).
+  **Do not edit or rebuild it.** Development happens in `~/dev/home-panel` (this repo).
+- Dev stack: separate Compose project, own DB volume and ports (see `docs/PLAN.md`).
+- Secrets: `.env` only (never committed). Template: `.env.example`.
+- Encryption of stored secrets: `packages/core/src/crypto.ts` (AES-256-GCM, key from
+  `APP_ENCRYPTION_KEY`, format `v1:iv:tag:ciphertext`).
+
+## Commands
+```bash
+pnpm install --frozen-lockfile   # deps (set PUPPETEER_SKIP_DOWNLOAD=true)
+pnpm test                        # vitest, all packages
+pnpm typecheck                   # tsc in every package
+pnpm lint                        # eslint (web)
+pnpm db:generate                 # create a migration from schema changes
+docker compose -p home-panel-v2dev -f docker-compose.yml -f docker-compose.devstack.yml up -d --build   # dev stack (v2)
+```
+
+## Conventions
+- API routes live under `apps/web/src/app/api/v1/**/route.ts` and wrap handlers in
+  `withUser(...)` (401 when signed out). Request bodies are validated with zod.
+- Every user-visible string comes from `packages/core/messages/*.json`. Hebrew is the
+  default locale and RTL. Use logical CSS (`ms-/me-/ps-/pe-/start/end`), never left/right.
+- Domain logic goes in `packages/core`, not in route handlers.
+- Comments explain *why*, in plain English.
+- Conventional commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`).
+- Branch per work package → architect review → merge to `main`.
+
+## Rules (from the owner — always apply)
+1. The panel is LAN/VPN-only. Never expose it to the internet.
+2. Never modify the live stack or live DB. A copy of the live DB may be restored into the
+   dev stack only, to test migrations; delete the dump afterwards.
+3. Stop and ask before: first push to GitHub; any network/infra change (DNS, reverse proxy,
+   certs, firewall, VPN, router); deploying over the live instance; deleting data; touching
+   the live DB; changing Home Assistant or printer settings; spending money; an error still
+   unresolved after 2 attempts.
+4. Never commit or print secret values, real personal/financial data, or keys.
+5. Migrate existing data; never reset it. Existing pages must keep working.
+6. No paid services. Every new dependency must be well maintained and justified in one line.
+7. Deliver the agreed scope only; anything extra needs an ADR in `docs/PLAN.md`.
+8. Rotate no credentials without asking.
+9. The owner is an IT/infra person, not a developer: docs must teach how things work.
+
+## Key decisions
+See `docs/PLAN.md` (ADRs) and `docs/PROGRESS.md` (log of decisions made autonomously).

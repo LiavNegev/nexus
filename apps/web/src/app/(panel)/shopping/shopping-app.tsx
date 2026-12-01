@@ -1,0 +1,98 @@
+"use client";
+
+import type { ShoppingData } from "@panel/core/shopping-store";
+import { CloudOff, Store, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { CatalogView } from "./catalog-view";
+import { ListView } from "./list-view";
+import { SectionsView } from "./sections-view";
+import { useShopping } from "./use-shopping";
+
+type Tab = "list" | "catalog" | "sections";
+const TABS: Tab[] = ["list", "catalog", "sections"];
+
+/** Keeps the phone screen on while walking the store, where the browser supports it. */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      try {
+        lock = await navigator.wakeLock.request("screen");
+        if (cancelled) void lock.release();
+      } catch {
+        // Refused (battery saver, tab in background): the mode still works.
+      }
+    };
+    const onVisible = () => {
+      if (!document.hidden) void acquire();
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release();
+    };
+  }, [active]);
+}
+
+export function ShoppingApp({ initial }: { initial: ShoppingData }) {
+  const t = useTranslations("shopping");
+  const tModule = useTranslations("modules.shopping");
+  const shopping = useShopping(initial);
+  const [tab, setTab] = useState<Tab>("list");
+  const [storeMode, setStoreMode] = useState(false);
+  useWakeLock(storeMode);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{storeMode ? t("storeMode") : tModule("name")}</h1>
+        <Button variant={storeMode ? "outline" : "primary"} onClick={() => setStoreMode((on) => !on)}>
+          {storeMode ? <X aria-hidden className="size-4" /> : <Store aria-hidden className="size-4" />}
+          {storeMode ? t("exitStoreMode") : t("storeMode")}
+        </Button>
+      </div>
+
+      {shopping.pendingCount > 0 && (
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-warning-soft px-4 py-2.5 text-sm font-medium text-warning">
+          <CloudOff aria-hidden className="size-4 shrink-0" />
+          {t("pendingSync", { count: shopping.pendingCount })}
+        </p>
+      )}
+
+      {!storeMode && (
+        <div className="flex self-start rounded-lg border border-border bg-surface p-0.5" role="tablist">
+          {TABS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              onClick={() => setTab(value)}
+              className={cn(
+                "cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition",
+                tab === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text",
+              )}
+            >
+              {t(`tabs.${value}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {storeMode || tab === "list" ? (
+        <ListView shopping={shopping} storeMode={storeMode} />
+      ) : tab === "catalog" ? (
+        <CatalogView shopping={shopping} />
+      ) : (
+        <SectionsView shopping={shopping} />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  esbuild: true
+  '@parcel/watcher': false
+  '@swc/core': false
+  puppeteer: false

@@ -1,0 +1,18 @@
+# Local development: only the database runs in Docker.
+# The web app and worker run on the host with `pnpm dev` / `pnpm dev:worker`.
+name: home-panel-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: panel
+      POSTGRES_PASSWORD: panel
+      POSTGRES_DB: panel
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - dev-db-data:/var/lib/postgresql/data
+
+volumes:
+  dev-db-data:

@@ -1,0 +1,12 @@
+# Optional. Copy to docker-compose.override.yml on the server to report more disks.
+# Each line mounts a small folder from a disk; the name after /host/disks/ is the
+# label shown in the panel. Only the disk's free space is read, never its files,
+# so an empty folder created for this purpose is enough:
+#
+#   mkdir /srv/data/.panel-probe
+#
+# The override file is kept across deploys, like .env.
+services:
+  worker:
+    volumes:
+      - /srv/data/.panel-probe:/host/disks/data:ro

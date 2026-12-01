@@ -1,0 +1,70 @@
+# ---- dependencies / build output ----
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.turbo/
+.vercel
+
+# ---- secrets: never commit real env files ----
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# ---- keys, certificates, signing material ----
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties
+*.gpg
+id_rsa*
+id_ed25519*
+
+# ---- databases, dumps, backups, uploads, local data ----
+/data/
+/backups/
+/uploads/
+db-data/
+pgdata/
+*.sql.gz
+*.dump
+*.backup
+*.bak
+*.tar.gz
+*.sqlite
+*.db
+
+# ---- logs ----
+*.log
+logs/
+
+# ---- Android / Gradle / Kotlin ----
+.gradle/
+local.properties
+.kotlin/
+*.apk
+*.aab
+!dist/.gitkeep
+captures/
+.idea/
+*.iml
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# ---- private notes (server addresses, infrastructure) ----
+HANDOFF.md

@@ -1,0 +1,155 @@
+name: home-panel
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://panel:${POSTGRES_PASSWORD}@db:5432/panel
+  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+  DOCKER_API_URL: http://docker-proxy:2375
+  # Containers of this stack are shown in the panel but cannot be stopped from it.
+  PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-home-panel}
+  TZ: ${TZ:-Asia/Jerusalem}
+
+x-app-build: &app-build
+  context: .
+  dockerfile: docker/Dockerfile
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: panel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: panel
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [app, agent-db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U panel -d panel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # The only container that touches the Docker socket. It forwards a fixed
+  # allow-list of the Docker API (packages/core/src/docker-allowlist.ts): read
+  # container info, stats and logs, and start/stop/restart. Everything else
+  # (create, delete, exec, images, volumes, ...) is refused.
+  docker-proxy:
+    image: ${COMPOSE_PROJECT_NAME:-home-panel}-worker
+    restart: unless-stopped
+    command: ["node_modules/.bin/tsx", "src/docker-proxy.ts"]
+    # Root is needed to open the socket; in exchange the container gets no
+    # capabilities, a read-only filesystem and no route to the outside world.
+    user: root
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [docker-api]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Applies database migrations, then exits. web and worker wait for it.
+  migrate:
+    build:
+      <<: *app-build
+      target: worker
+    image: ${COMPOSE_PROJECT_NAME:-home-panel}-worker
+    restart: "no"
+    command: ["node_modules/.bin/tsx", "../../packages/db/src/migrate-cli.ts"]
+    environment:
+      <<: *app-env
+      # Sets the password of the app agent's narrow database role (packages/db/src/agent-role.ts).
+      APP_AGENT_DB_PASSWORD: ${APP_AGENT_DB_PASSWORD:-}
+    networks: [app]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      <<: *app-build
+      target: web
+    image: ${COMPOSE_PROJECT_NAME:-home-panel}-web
+    restart: unless-stopped
+    ports:
+      - "${PANEL_BIND:-0.0.0.0}:${PANEL_PORT:-3080}:3000"
+    environment:
+      <<: *app-env
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${PANEL_URL}
+      PANEL_TRUSTED_ORIGINS: ${PANEL_TRUSTED_ORIGINS:-}
+    networks: [app, docker-api]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    image: ${COMPOSE_PROJECT_NAME:-home-panel}-worker
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      # Host metrics, read-only.
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      # Disks to report: one entry per disk under /host/disks, named as it should
+      # appear in the panel. Any small path on the disk works; only its free space
+      # is read. Add more disks in docker-compose.override.yml (see the example file).
+      - /etc/hostname:/host/disks/root:ro
+    networks: [app, docker-api]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # The app store's installer: the only container besides docker-proxy that holds the
+  # Docker socket. It has no port, reaches nothing but the database (with its own narrow
+  # role), and creates containers only from the catalog built into its image
+  # (packages/core/src/apps), after checking the resolved Compose model (policy.ts).
+  app-agent:
+    build:
+      <<: *app-build
+      target: agent
+    image: ${COMPOSE_PROJECT_NAME:-home-panel}-agent
+    restart: unless-stopped
+    user: root
+    cap_drop: [ALL]
+    # Prepare app folders for images that run as another user, and delete app data on request.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DATABASE_URL: postgres://panel_agent:${APP_AGENT_DB_PASSWORD:-}@db:5432/panel
+      PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-home-panel}
+      APPS_ROOT: ${PANEL_APPS_ROOT:-/opt/panel-apps}
+      APPS_CONTAINER_PREFIX: ${PANEL_APPS_CONTAINER_PREFIX:-}
+      AGENT_IMAGE: ${COMPOSE_PROJECT_NAME:-home-panel}-agent
+      APPS_MEDIA_UID: ${PANEL_MEDIA_UID:-1000}
+      APPS_MEDIA_GID: ${PANEL_MEDIA_GID:-1000}
+      TZ: ${TZ:-Asia/Jerusalem}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Same path inside and out: Docker resolves bind paths on the host.
+      - ${PANEL_APPS_ROOT:-/opt/panel-apps}:${PANEL_APPS_ROOT:-/opt/panel-apps}
+    networks: [agent-db]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  app:
+  docker-api:
+    internal: true
+  agent-db:
+    internal: true
+
+volumes:
+  db-data:

@@ -1,0 +1,756 @@
+{
+  "app": {
+    "name": "Home Panel",
+    "tagline": "Run your home from one place"
+  },
+  "nav": {
+    "home": "Home",
+    "main": "Main navigation",
+    "notifications": "Notifications",
+    "signOut": "Sign out",
+    "switchLanguage": "עברית",
+    "themeLight": "Light mode",
+    "themeDark": "Dark mode"
+  },
+  "status": {
+    "active": "Active",
+    "building": "In progress",
+    "planned": "Planned"
+  },
+  "modules": {
+    "server": {
+      "name": "Server",
+      "description": "Containers, resources and problems on the home server",
+      "features": [
+        "Every container with its status and uptime",
+        "Live and historical CPU, memory and disk usage",
+        "Start, stop and restart in one click",
+        "Live log viewer",
+        "Alerts when a container goes down or gets stuck"
+      ]
+    },
+    "shopping": {
+      "name": "Shopping",
+      "description": "Shopping list and reminders for what is running out",
+      "features": [
+        "Shopping list organized by store section",
+        "In-store mode for checking items off on your phone",
+        "Reminders on a fixed cycle per item",
+        "Automatic estimates from purchase history"
+      ]
+    },
+    "calendar": {
+      "name": "Calendar",
+      "description": "Google Calendar inside the panel",
+      "features": [
+        "Month, week, day and agenda views",
+        "Create, edit and delete events",
+        "Two-way sync with all your calendars"
+      ]
+    },
+    "finance": {
+      "name": "Finance",
+      "description": "Accounts, spending, budget and investments",
+      "features": [
+        "Balances and transactions from the bank and credit cards",
+        "Categories and a monthly budget",
+        "Recurring charges and subscriptions",
+        "Investment portfolio and net worth over time"
+      ]
+    },
+    "nutrition": {
+      "name": "Nutrition",
+      "description": "Track what you eat: calories, protein, carbs and fat",
+      "features": [
+        "Log meals by day, with a ready list of common foods",
+        "Daily goals for calories and protein",
+        "History and statistics for 7, 30 and 90 days",
+        "Your foods are saved for next time"
+      ]
+    },
+    "smartHome": {
+      "name": "Smart home",
+      "description": "Home map and smart device control",
+      "features": [
+        "Home map by floors and rooms",
+        "Home Assistant connection",
+        "Control lights, shutters, air conditioning and the vacuum"
+      ]
+    },
+    "printer": {
+      "name": "3D printer",
+      "description": "Track and control prints",
+      "features": [
+        "Print status and temperatures",
+        "Print queue and history"
+      ]
+    },
+    "apps": {
+      "name": "Apps",
+      "description": "A store to install and manage Docker apps",
+      "features": [
+        "Reviewed app catalog, one-click install",
+        "Recommendations based on what you already run",
+        "Start, stop, update and remove",
+        "Adopting your existing stacks (later)"
+      ]
+    }
+  },
+  "placeholder": {
+    "building": "This module is being built and will be available in an upcoming phase.",
+    "planned": "This module is planned for the future. Its skeleton already exists in the system.",
+    "whatsComing": "What will be here"
+  },
+  "dashboard": {
+    "greeting": "Hello, {name}",
+    "modules": "Modules",
+    "system": "System",
+    "worker": "Background service",
+    "workerOk": "Running, last seen {time}",
+    "workerStale": "Not responding since {time}",
+    "workerNever": "Has not reported yet",
+    "unread": "{count, plural, =0 {No new notifications} one {1 new notification} other {# new notifications}}",
+    "viewAll": "All notifications"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications.",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "kinds": {
+      "system": {
+        "welcome": "Welcome to Home Panel. Notifications from every module will appear here."
+      },
+      "server": {
+        "containerExited": "Container {name} crashed (exit code {code})",
+        "containerOom": "Container {name} was killed because it ran out of memory",
+        "containerRestartLoop": "Container {name} keeps restarting ({count} times in 10 minutes)",
+        "containerUnhealthy": "The health check of {name} is failing",
+        "diskNotMounted": "Disk {label} was not mounted when the panel started, so the panel, and maybe other containers, see an empty folder on the system disk instead. Restart the containers that use it.",
+        "diskFull": "Disk {label} is {pct}% full",
+        "imageUpdates": "{count, plural, one {A new version is available for {names}} other {New versions for # containers: {names}}}"
+      },
+      "shopping": {
+        "itemsDue": "{count, plural, one {Worth checking if you are out of: {names}} other {# items worth checking: {names}}}"
+      },
+      "finance": {
+        "syncFailed": "Sync failed for {name}"
+      },
+      "apps": {
+        "installDone": "{name} is installed and running",
+        "updateDone": "{name} was updated",
+        "uninstallDone": "{name} was removed",
+        "jobFailed": "{action, select, install {Installing} update {Updating} uninstall {Removing} start {Starting} stop {Stopping} restart {Restarting} other {The action on}} {name} failed"
+      }
+    }
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "signInTitle": "Sign in to the panel",
+    "invalid": "Wrong email or password.",
+    "setupTitle": "First-time setup",
+    "setupIntro": "Create the first user. Sign-up closes after that.",
+    "createAccount": "Create user",
+    "creating": "Creating...",
+    "passwordHint": "At least 8 characters",
+    "setupFailed": "Could not create the user. Check the details and try again.",
+    "setupClosed": "A user already exists."
+  },
+  "offline": {
+    "title": "No connection",
+    "body": "The panel is not reachable right now. Check that you are on the home network or the VPN."
+  },
+  "server": {
+    "updated": "Updated {time}",
+    "waiting": "Waiting for the first sample from the background service…",
+    "stale": "Data is not updating. The background service has not reported since {time}.",
+    "dockerDown": "Docker is not reachable. The container list is unavailable.",
+    "cpu": "CPU",
+    "memory": "Memory",
+    "temperature": "Temperature",
+    "uptime": "Uptime",
+    "load": "Load {value}",
+    "cores": "{count} cores",
+    "ofTotal": "of {total}",
+    "disks": "Disks",
+    "diskNotMounted": "Not mounted: this shows a folder on the system disk. Restart the containers that use it.",
+    "sort": { "label": "Order", "stack": "By stack", "cpu": "CPU", "memory": "Memory", "name": "Name" },
+    "breakdown": {
+      "hint": "Click or tap a point on a chart to see who used the CPU and memory at that moment.",
+      "title": "Who used what: {when}",
+      "close": "Close",
+      "loading": "Loading…",
+      "failed": "Loading failed.",
+      "empty": "No container samples at that time.",
+      "total": "Total {value}",
+      "rest": "{count, plural, one {1 more container} other {# more containers}}",
+      "outside": "Outside Docker (system, aaPanel, Tailscale)"
+    },
+    "diskRoot": "System",
+    "free": "{size} free",
+    "history": "History",
+    "range": {
+      "1h": "1 hour",
+      "24h": "24 hours",
+      "7d": "7 days"
+    },
+    "noHistory": "Not enough data for a chart yet.",
+    "containers": "Containers",
+    "summary": "{running} of {total} running",
+    "standalone": "No stack",
+    "state": {
+      "running": "Running",
+      "exited": "Stopped",
+      "restarting": "Restarting",
+      "paused": "Paused",
+      "created": "Created",
+      "removing": "Removing",
+      "dead": "Dead"
+    },
+    "health": {
+      "healthy": "Healthy",
+      "unhealthy": "Unhealthy",
+      "starting": "Checking"
+    },
+    "exitCode": "Exit code {code}",
+    "startedAgo": "Started {time}",
+    "stoppedAgo": "Stopped {time}",
+    "restarts": "Restarts",
+    "actions": {
+      "start": "Start",
+      "stop": "Stop",
+      "restart": "Restart",
+      "cancel": "Cancel",
+      "confirmStop": "Stop {name}?",
+      "confirmRestart": "Restart {name}?",
+      "confirmStopBody": "The container stays off until you start it again.",
+      "confirmRestartBody": "The service will be unavailable for a few seconds.",
+      "failed": "The action failed.",
+      "protected": "Part of the panel itself, cannot be controlled from here"
+    },
+    "details": "Details",
+    "image": "Image",
+    "ports": "Ports",
+    "restartPolicy": "Restart policy",
+    "stack": "Stack",
+    "status": "Status",
+    "back": "Back to server",
+    "logs": "Logs",
+    "logsFilter": "Filter lines…",
+    "logsFollow": "Live follow",
+    "logsEmpty": "No lines to show.",
+    "logsCount": "{shown} of {total} lines",
+    "updateAvailable": "Update available",
+    "updateAvailableTitle": "A newer image is available for this container",
+    "updateInStore": "The store installed it, so update it there with one click.",
+    "updateByHand": "It was installed by hand, so update it on the server: <code>docker compose pull</code>, then <code>docker compose up -d</code> in its folder.",
+    "openInStore": "Update in the store",
+    "logsError": "Could not load logs."
+  },
+  "shopping": {
+    "tabs": {
+      "list": "List",
+      "catalog": "Catalog",
+      "sections": "Sections"
+    },
+    "storeMode": "Store mode",
+    "exitStoreMode": "Exit store mode",
+    "addPlaceholder": "What do you need?",
+    "quantityPlaceholder": "Qty",
+    "add": "Add",
+    "noSection": "No section",
+    "section": "Section",
+    "emptyList": "The list is empty. Add an item above, or pick from the catalog.",
+    "emptyStore": "Nothing to buy right now.",
+    "remove": "Remove from list",
+    "finish": "Finish shopping ({count})",
+    "finishHint": "Checked items are recorded as bought and leave the list.",
+    "remaining": "{needed} left · {inCart} in cart",
+    "pendingSync": "{count, plural, one {1 change waiting to sync} other {# changes waiting to sync}}",
+    "error": "That did not work. Check your connection and try again.",
+    "nameTaken": "An item with this name already exists.",
+    "suggestions": "Worth checking",
+    "suggestionsHint": "Based on how often you buy them, these may be running out.",
+    "lastBought": "Bought {time}",
+    "addToList": "Add to list",
+    "stillHave": "Still have it",
+    "search": "Search the catalog…",
+    "emptyCatalog": "The catalog is empty. Every item you add to the list is saved here.",
+    "noMatches": "No items found.",
+    "onList": "On the list",
+    "cycleFixed": "Every {days, plural, one {day} other {# days}}",
+    "cycleLearned": "About every {days, plural, one {day} other {# days}} (learned)",
+    "cycleNone": "No cycle yet",
+    "cycleLearning": "Learning ({count} of 3 purchases)",
+    "dueAt": "Reminder {time}",
+    "neverBought": "Not bought yet",
+    "edit": "Edit",
+    "editTitle": "Edit item",
+    "name": "Name",
+    "cycleLabel": "Fixed cycle in days",
+    "cycleHelp": "Leave empty to let the system learn the pace from your purchases.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteConfirm": "Delete {name} and its purchase history?",
+    "sectionsHint": "Order the sections the way you walk the store. The list follows the same order.",
+    "newSection": "New section",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "deleteSectionConfirm": "Delete the section {name}? Its items stay in the catalog without a section.",
+    "widget": "{count, plural, =0 {The list is empty} one {1 item on the list} other {# items on the list}}",
+    "widgetDue": "{count, plural, one {1 item worth checking} other {# items worth checking}}",
+    "openList": "Open list",
+    "emoji": "Emoji",
+    "sectionEmoji": "Emoji for the {name} section",
+    "itemEmoji": "Emoji for {name}"
+  },
+  "calendar": {
+    "views": {
+      "month": "Month",
+      "week": "Week",
+      "day": "Day",
+      "agenda": "Agenda"
+    },
+    "view": "View",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "previous": "Previous",
+    "next": "Next",
+    "sync": "Sync now",
+    "newEvent": "New event",
+    "editEvent": "Edit event",
+    "eventDetails": "Event details",
+    "more": "{count} more",
+    "noEvents": "No events in the next 30 days.",
+    "allDay": "All day",
+    "title": "Title",
+    "calendar": "Calendar",
+    "start": "Start",
+    "end": "End",
+    "repeat": "Repeat",
+    "recurrence": {
+      "none": "Does not repeat",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month",
+      "yearly": "Every year"
+    },
+    "recurringScope": "This is a repeating event. What should change?",
+    "scopeThis": "Only this event",
+    "scopeAll": "The whole series",
+    "scopeAllHint": "For a whole series you can change the title, location and description. Times are changed per event.",
+    "location": "Location",
+    "description": "Description",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this event? It is deleted from Google Calendar too.",
+    "openInGoogle": "Open in Google",
+    "calendars": "Calendars",
+    "lastSync": "Synced {time}",
+    "readOnly": "Read only",
+    "disconnect": "Disconnect from Google",
+    "disconnectConfirm": "Disconnect Google Calendar? Events are removed from the panel and stay in Google.",
+    "importing": "Importing your calendars from Google…",
+    "syncProblem": "The last sync failed ({error}). The panel keeps retrying.",
+    "reconnect": "Connect again",
+    "errors": {
+      "dates": "The end must be after the start.",
+      "needs_auth": "The Google connection expired. Connect again.",
+      "read_only": "This calendar is read only.",
+      "not_connected": "Not connected to Google.",
+      "not_found": "Event not found. It may have been deleted.",
+      "google_error": "Google rejected the request. Try again in a moment.",
+      "failed": "That did not work.",
+      "network": "The panel is not reachable. Check the network and try again."
+    },
+    "widget": {
+      "title": "Today and tomorrow",
+      "empty": "Nothing today or tomorrow.",
+      "notConnected": "The calendar is not connected to Google yet.",
+      "open": "Open calendar"
+    },
+    "connect": {
+      "title": "Connect Google Calendar",
+      "intro": "The panel connects through an OAuth client you create in your own Google account, so access stays under your control.",
+      "insecure": "Google only accepts HTTPS addresses. Open the panel at its HTTPS address and try again from there.",
+      "step1": "In Google Cloud Console, create a project and enable the Google Calendar API.",
+      "step2": "Set up an External OAuth consent screen and publish it (Publish app), or the connection drops every 7 days.",
+      "step3": "Create an OAuth client ID of type Web application.",
+      "step4": "Under Authorized redirect URIs add exactly this address:",
+      "step5": "Paste the Client ID and Client Secret here.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "stored": "These are stored encrypted, on your server only.",
+      "saveAndConnect": "Save and connect to Google",
+      "saveFailed": "Could not save. Check that both values were pasted in full.",
+      "back": "Back",
+      "authorizeTitle": "Google approval needed",
+      "authorizeBody": "The OAuth details are saved. What is left is approving the panel's access to your calendar.",
+      "elsewhere": "Google returns only to the address the connection was set up with, and this page is open at another one. To connect, open the calendar at",
+      "openThere": "Open the calendar at the right address",
+      "authorize": "Connect to Google",
+      "changeClient": "Change OAuth details",
+      "lastError": "Last error: {error}",
+      "flash": {
+        "denied": "The approval at Google was cancelled.",
+        "state": "The sign-in did not complete properly. Try again.",
+        "exchange": "Google rejected the connection. Check the Client Secret and the redirect address.",
+        "no_client": "No OAuth details are saved."
+      }
+    },
+    "color": "Color",
+    "colorDefault": "Calendar color",
+    "colors": {
+      "tomato": "Tomato",
+      "flamingo": "Flamingo",
+      "tangerine": "Tangerine",
+      "banana": "Banana",
+      "sage": "Sage",
+      "basil": "Basil",
+      "peacock": "Peacock",
+      "blueberry": "Blueberry",
+      "lavender": "Lavender",
+      "grape": "Grape",
+      "graphite": "Graphite"
+    }
+  },
+  "finance": {
+    "tabs": {
+      "overview": "Overview",
+      "connections": "Connections"
+    },
+    "empty": "No bank or credit card is connected yet.",
+    "addFirst": "Add the first connection",
+    "accounts": "Accounts",
+    "noAccounts": "No accounts received yet. They appear after a successful sync.",
+    "kind": {
+      "bank": "Bank account",
+      "card": "Credit card",
+      "investment": "Investment account"
+    },
+    "transactions": "Transactions",
+    "account": "Account",
+    "allAccounts": "All accounts",
+    "search": "Search…",
+    "loading": "Loading…",
+    "noTransactions": "No transactions found.",
+    "showing": "Showing {shown} of {total}",
+    "loadMore": "Load more",
+    "pending": "Pending",
+    "installment": "Payment {number} of {total}",
+    "connectionsIntro": "Each connection is a login to a bank's or card company's website. The background service signs in, reads balances and transactions, and stores them here. Sync runs twice a day and on demand.",
+    "addConnection": "Add connection",
+    "provider": "Institution",
+    "providers": {
+      "yahav": "Bank Yahav",
+      "visaCal": "Cal",
+      "max": "MAX",
+      "meitav": "Meitav Trade"
+    },
+    "experimental": "experimental",
+    "experimentalNote": "This connection is still being explored: for now it only attempts to sign in and reports what the site answered, so the rest can be built.",
+    "label": "Name for this connection (optional)",
+    "fields": {
+      "username": "Username",
+      "nationalID": "National ID",
+      "password": "Password"
+    },
+    "credentialsNote": "These are stored encrypted, on your server only, and are not shown again after saving.",
+    "saveAndSync": "Save and sync",
+    "cancel": "Cancel",
+    "syncNow": "Sync now",
+    "updateLogin": "Update login details",
+    "autoSync": "Automatic sync",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the connection {name}? The accounts and transactions received through it are removed from the panel.",
+    "lastSuccess": "Last successful sync: {time}",
+    "neverSynced": "Never synced successfully",
+    "status": {
+      "idle": "Not synced",
+      "queued": "Queued",
+      "syncing": "Syncing…",
+      "ok": "OK",
+      "error": "Failed"
+    },
+    "errors": {
+      "invalid_credentials": "Wrong username or password.",
+      "change_password": "The site requires a password change. Change it there, then update it here.",
+      "blocked": "The account is blocked on the site. It has to be unblocked with the institution.",
+      "timeout": "The site did not answer in time. Try again later.",
+      "otp_required": "The site asked for an extra verification step.",
+      "provider_error": "The site returned an error.",
+      "unknown": "The sync failed for an unknown reason."
+    },
+    "requestErrors": {
+      "network": "The panel is not reachable. Check the network and try again.",
+      "failed": "That did not work."
+    },
+    "netWorth": {
+      "title": "Net worth",
+      "net": "Net worth",
+      "assets": "Assets",
+      "liabilities": "Liabilities",
+      "last30": "in the last 30 days",
+      "range": "Time range",
+      "ranges": {
+        "1m": "1 month",
+        "3m": "3 months",
+        "1y": "1 year",
+        "all": "All"
+      },
+      "empty": "Net worth history will appear after the next sync of an account that reports a balance.",
+      "notEnough": "At least two days of data are needed for a chart.",
+      "note": "Calculated from bank balances and upcoming credit card charges.",
+      "failed": "Could not load the net worth history.",
+      "retry": "Try again"
+    },
+    "cashFlow": {
+      "title": "Income vs expenses",
+      "income": "Income",
+      "expenses": "Expenses",
+      "left": "Left over",
+      "over": "Overspent",
+      "range": "Time range",
+      "ranges": {
+        "month": "This month",
+        "3m": "3 months",
+        "1y": "1 year"
+      },
+      "average": "Monthly average: income {income}, expenses {expenses}",
+      "cardsThisMonth": "Credit card purchases this month: {amount} (charged to the bank next month)",
+      "note": "Based on bank transactions. The monthly credit card bill counts as an expense.",
+      "empty": "No bank transactions yet.",
+      "month": "Month",
+      "noMovements": "No bank movements this month yet.",
+      "monthAria": "Income vs expenses this month: income {income}, expenses {expenses}"
+    }
+  },
+  "emoji": {
+    "automatic": "Automatic",
+    "automaticHint": "From the name",
+    "paste": "Or paste an emoji",
+    "use": "Use",
+    "close": "Close"
+  },
+  "nutrition": {
+    "tabs": {
+      "day": "Today",
+      "history": "History",
+      "foods": "My foods"
+    },
+    "goals": {
+      "title": "Goals",
+      "set": "Set a daily goal",
+      "hint": "Daily targets. Empty = no goal.",
+      "calories": "Calories",
+      "useMacros": "From protein, carbs and fat: {value} calories"
+    },
+    "meals": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "snack": "Snacks"
+    },
+    "kcal": "{value} kcal",
+    "kcalUnit": "Calories",
+    "gramsShort": "g",
+    "addTo": "Add to {meal}",
+    "add": "Add",
+    "mealEmpty": "Nothing logged yet.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "backToToday": "Back to today",
+    "eaten": "Eaten today",
+    "eatenThatDay": "Eaten that day",
+    "confirmDelete": "Click again to delete",
+    "ofGoal": "of {goal}",
+    "left": "{value} left",
+    "over": "{value} over the goal",
+    "macros": {
+      "protein": "Protein",
+      "carbs": "Carbs",
+      "fat": "Fat"
+    },
+    "macroLine": "P {protein} · C {carbs} · F {fat}",
+    "amountIn": "Amount ({unit})",
+    "meal": "Meal",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "errors": {
+      "network": "No connection to the server. Try again.",
+      "failed": "Saving failed."
+    },
+    "units": {
+      "g": "grams",
+      "ml": "ml",
+      "unit": "units",
+      "count": "{count, plural, one {# unit} other {# units}}",
+      "amount_g": "{value} g",
+      "amount_ml": "{value} ml",
+      "per100_g": "per 100 g",
+      "per100_ml": "per 100 ml"
+    },
+    "search": "Search foods",
+    "searchPlaceholder": "What did you eat?",
+    "noResults": "Not found. You can enter it by hand.",
+    "manual": "Enter by hand",
+    "builtinNote": "Values in the built-in list are typical averages. For a specific product, copy its label and save it to My foods.",
+    "source": {
+      "recent": "Recent",
+      "mine": "Mine"
+    },
+    "backToSearch": "Back to search",
+    "saveToMine": "Save to My foods",
+    "foodName": "Name",
+    "valuesFor": "Values are",
+    "per100": "Per 100 g",
+    "perServing": "Per serving",
+    "serving": "serving",
+    "perUnit": "per unit",
+    "foods": {
+      "hint": "Foods you saved with their values, for quick logging.",
+      "new": "New food",
+      "empty": "No saved foods yet. Save one while adding, or create it here.",
+      "favorite": "Favorite",
+      "edit": "Edit food",
+      "emoji": "Emoji",
+      "countedBy": "Counted by",
+      "unitOption": {
+        "g": "Grams",
+        "ml": "ml",
+        "unit": "Unit"
+      },
+      "unitLabel": "Unit name",
+      "unitLabelPlaceholder": "slice, cup, bar",
+      "valuesFor": "Values {basis}",
+      "serving": "Usual amount ({unit})"
+    },
+    "loading": "Loading…",
+    "stats": {
+      "range": "Range",
+      "days": "{count} days",
+      "empty": "Nothing logged in this range yet.",
+      "avgCalories": "Average calories a day",
+      "goalIs": "Goal: {value}",
+      "avgProtein": "Average protein a day",
+      "logged": "Days logged",
+      "loggedValue": "{logged} of {total}",
+      "streak": "{count, plural, =0 {No streak right now} one {1 day in a row} other {# days in a row}}",
+      "onGoal": "Days on goal",
+      "noGoal": "No calorie goal set",
+      "onGoalHint": "Within 10% of the goal",
+      "caloriesWeekly": "Calories: the average day of each week",
+      "caloriesDaily": "Calories by day",
+      "day": "Day",
+      "weekOf": "Week of {date}",
+      "split": "Average split",
+      "byMeal": "By meal (average a day)",
+      "topFoods": "What you ate most",
+      "times": "{count, plural, one {once} other {# times}}",
+      "note": "{days, plural, one {Averages over 1 logged day} other {Averages over # logged days}}, up to {today}. Today joins the averages once it is over."
+    }
+  },
+  "apps": {
+    "title": "App store",
+    "subtitle": "Reviewed apps installed with one click on your server. Each runs in its own containers, with its data under /opt/panel-apps.",
+    "tabStore": "Store",
+    "tabInstalled": "Installed ({count})",
+    "dockerDown": "Docker cannot be reached right now, so recommendations are missing.",
+    "suggested": "Recommended for you",
+    "search": "Search apps",
+    "category": {
+      "all": "All",
+      "media": "Media",
+      "home": "Home & monitoring",
+      "files": "Documents & files",
+      "tools": "Tools"
+    },
+    "categoryLabel": "Category",
+    "noMatches": "No apps found.",
+    "noneInstalled": "No apps installed from the store yet.",
+    "popular": "Popular",
+    "recommended": "Recommended",
+    "runningElsewhere": "Already running",
+    "runningElsewhereHint": "This app already runs on your server outside the store. Another install will run next to it on another port.",
+    "working": {
+      "install": "Installing…",
+      "start": "Starting…",
+      "stop": "Stopping…",
+      "restart": "Restarting…",
+      "update": "Updating…",
+      "uninstall": "Removing…"
+    },
+    "status": {
+      "installing": "Installing",
+      "running": "Running",
+      "stopped": "Stopped",
+      "failed": "Failed"
+    },
+    "open": "Open",
+    "openApp": "Open the app",
+    "back": "Back to the store",
+    "memory": "Memory",
+    "memoryValue": "about {mb} MB",
+    "homepage": "Website",
+    "firstSteps": "First steps",
+    "install": "Install",
+    "retryInstall": "Try installing again",
+    "port": "Port (optional)",
+    "portHint": "Empty = the suggested port, or the next free one.",
+    "portFixed": "This app works only on port {port}; the install fails if it is taken.",
+    "password": "Your panel password",
+    "passwordHint": "A second check, because installing runs code on the server.",
+    "manage": "Manage",
+    "portNamed": "Port {name}",
+    "updateHint": "Update pulls the newest build of the same image and restarts. Data is kept.",
+    "updateAvailable": "Update available",
+    "updateNow": "Update to the new version",
+    "updateWaiting": "A newer version is available. Updating pulls it and restarts; data is kept.",
+    "action": {
+      "install": "Install",
+      "start": "Start",
+      "stop": "Stop",
+      "restart": "Restart",
+      "update": "Update",
+      "uninstall": "Remove"
+    },
+    "uninstall": "Remove",
+    "uninstallHint": "Stops and deletes the containers. The data stays in its folder and comes back if you install again.",
+    "deleteData": "Also delete all its data (cannot be undone)",
+    "typeName": "To confirm deleting, type {name}",
+    "uninstallAndDelete": "Remove and delete data",
+    "log": "Log: {action}",
+    "jobStatus": {
+      "queued": "Waiting",
+      "running": "Running",
+      "done": "Finished",
+      "failed": "Failed"
+    },
+    "waiting": "Waiting for the agent to start…",
+    "errors": {
+      "wrong_password": "Wrong password.",
+      "too_many_attempts": "Too many wrong attempts. Try again in 10 minutes.",
+      "invalid_fields": "Some fields are not valid.",
+      "invalid_port": "The port must be a number between 1024 and 65535.",
+      "already_installed": "The app is already installed.",
+      "busy": "Something is already running on this app.",
+      "not_installed": "The app is not installed.",
+      "name_mismatch": "The typed name does not match.",
+      "network": "Cannot reach the panel.",
+      "failed": "The action failed.",
+      "invalid_body": "Invalid request.",
+      "unknown_app": "No such app."
+    }
+  }
+}
