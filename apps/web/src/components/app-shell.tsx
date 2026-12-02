@@ -1,7 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Languages, LayoutDashboard, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Bell, Languages, LayoutDashboard, LayoutGrid, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -48,6 +48,9 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
               <ModuleIcon name={m.icon} className="size-5" />
             </NavLink>
           ))}
+          <NavLink href="/spaces" active={isActive("/spaces")} label={t("nav.spaces")}>
+            <LayoutGrid aria-hidden className="size-5" />
+          </NavLink>
           {isAdmin && (
             <NavLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
               <ShieldCheck aria-hidden className="size-5" />
@@ -76,6 +79,9 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
             <ModuleIcon name={m.icon} className="size-5" />
           </TabLink>
         ))}
+        <TabLink href="/spaces" active={isActive("/spaces")} label={t("nav.spaces")}>
+          <LayoutGrid aria-hidden className="size-5" />
+        </TabLink>
         {isAdmin && (
           <TabLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
             <ShieldCheck aria-hidden className="size-5" />

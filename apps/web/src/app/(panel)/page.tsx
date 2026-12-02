@@ -3,6 +3,7 @@ import { getCalendarState, listEventsInRange, type EventView } from "@panel/core
 import { getModule, modules } from "@panel/core/modules";
 import { countUnread } from "@panel/core/notifications";
 import { getShoppingData } from "@panel/core/shopping-store";
+import { listSpaces } from "@panel/core/spaces/store";
 import { getDb, schema } from "@panel/db";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const dayAfter = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
 
-  const [t, format, locale, unread, [heartbeat], shopping, calendarState, upcoming, instances] = await Promise.all([
+  const [t, format, locale, unread, [heartbeat], shopping, calendarState, upcoming, instances, mySpaces] = await Promise.all([
     getTranslations(),
     getFormatter(),
     getLocale(),
@@ -38,6 +39,7 @@ export default async function DashboardPage() {
     getCalendarState(db, user.id),
     listEventsInRange(db, user.id, today, dayAfter),
     listInstances(db, user.id),
+    listSpaces(db, user.id),
   ]);
   const shared = instances.shared.filter((i) => getModule(i.module));
   // System modules (server, apps) are admin-only.
@@ -123,6 +125,24 @@ export default async function DashboardPage() {
           </p>
         </Card>
       </section>
+
+      {mySpaces.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">{t("spaces.myHome")}</h2>
+            <Link href="/spaces" className="text-sm font-medium text-accent hover:underline">
+              {t("spaces.title")}
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {mySpaces.map((space) => (
+              <Link key={space.id} href={`/spaces/${space.id}`} className="rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium transition hover:border-accent">
+                {space.name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {shared.length > 0 && (
         <section>
