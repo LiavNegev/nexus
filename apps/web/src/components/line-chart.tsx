@@ -338,6 +338,10 @@ export function LineChart({
         <div
           dir={textDirection}
           className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap shadow-md"
+          // Physical on purpose: the chart's time axis is left-to-right in every language (the wrapper
+          // is dir="ltr") and this is an x pixel in that axis; a logical inset would flip with the
+          // tooltip's own text direction.
+          // eslint-disable-next-line local/logical-css
           style={model.x(active.t) > width / 2 ? { right: width - model.x(active.t) + 10 } : { left: model.x(active.t) + 10 }}
         >
           {lines.length === 1 ? (

@@ -2,12 +2,15 @@ import { getPrinterStatus } from "@panel/core/printer/store";
 import { getDb } from "@panel/db";
 import { HaError } from "@panel/core/home-assistant/client";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { requireModulePage } from "@/lib/module-page";
 import { PrinterApp } from "./printer-app";
 
-export const metadata: Metadata = { title: "3D printer" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations())("modules.printer.name") };
+}
 
 export default async function PrinterPage({ searchParams }: { searchParams: Promise<{ instance?: string | string[] }> }) {
   const raw = (await searchParams).instance;

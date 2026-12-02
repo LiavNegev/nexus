@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, Input } from "@/components/ui";
 
@@ -11,23 +11,24 @@ const TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T[\d:.]+Z?)\s/;
 
 interface LogLine {
   id: number;
-  time: string | null;
+  time: Date | null;
   text: string;
 }
-
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function parseLine(raw: string, id: number): LogLine {
   const clean = raw.replace(ANSI, "").replace(/\r$/, "");
   const match = TIMESTAMP.exec(clean);
   if (!match) return { id, time: null, text: clean };
   const date = new Date(match[1]!);
-  return { id, time: Number.isNaN(date.getTime()) ? null : clock.format(date), text: clean.slice(match[0].length) };
+  return { id, time: Number.isNaN(date.getTime()) ? null : date, text: clean.slice(match[0].length) };
 }
 
 /** Recent log lines of a container, with live follow and a text filter. */
 export function LogViewer({ name }: { name: string }) {
+  const locale = useLocale();
   const t = useTranslations("server");
+  // 24-hour clock in the user's language; a log line has no business showing AM/PM.
+  const clock = useMemo(() => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }), [locale]);
   const [lines, setLines] = useState<LogLine[]>([]);
   const [follow, setFollow] = useState(true);
   const [filter, setFilter] = useState("");
@@ -115,7 +116,7 @@ export function LogViewer({ name }: { name: string }) {
           ) : (
             visible.map((line) => (
               <div key={line.id} className="break-all whitespace-pre-wrap">
-                {line.time && <span className="text-muted select-none">{line.time} </span>}
+                {line.time && <span className="text-muted select-none">{clock.format(line.time)} </span>}
                 {line.text}
               </div>
             ))

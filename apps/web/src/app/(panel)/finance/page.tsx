@@ -1,10 +1,13 @@
 import { FINANCE_PROVIDERS } from "@panel/core/finance";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getFinanceState } from "@/lib/finance-api";
 import { requireModulePage } from "@/lib/module-page";
 import { FinanceApp } from "./finance-app";
 
-export const metadata: Metadata = { title: "Finance" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations())("modules.finance.name") };
+}
 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<{ tab?: string; instance?: string }> }) {
   const { tab, instance } = await searchParams;
