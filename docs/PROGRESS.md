@@ -133,3 +133,42 @@ Files: `packages/core/src/authz.ts`, `packages/core/src/authz.db.test.ts`,
 - Follow-ups recorded: rate limits + CSRF (WP2); theme from user row (WP7); Share button
   and banner on smart-home/printer pages (architect after WP5); Google sign-up must go
   through invites (WP3).
+
+## WP5 — Printer (Sonnet) ✅ merged PR #9
+- Status from ha-bambulab entities (suffix table in `packages/core/src/printer/bambu.ts`),
+  capability-gated pause/resume/stop (button entity present + available + state allows).
+- Architect changes: HA token decrypted only inside the HA client (new
+  `HaClient.cameraSnapshot`); Share button + "shared by" banner on smart-home and printer
+  pages; both modules marked active; contract 400s documented.
+- Tests 421 + 45 API pass. Not verified against the real printer's entity names.
+
+## WP8 — Android app (Sonnet) ✅ merged PR #10
+- KMP + Compose Multiplatform; client generated from the contract at build time; PKCE +
+  Custom Tabs; Keystore-encrypted token; offline cache; all block renderers; he/en RTL.
+- Versions: Kotlin 2.4.21, CMP 1.13.0, AGP 9.5.3, Gradle 9.9.3. compileSdk 37.1 (needed by
+  Compose 1.13 / androidx), target 36, min 26. SDK installs: platforms;android-37.0, 37.1.
+- Architect re-ran a clean build on current main: OK, 33/33 tests, APK 15.5 MB →
+  `dist/nexus-debug.apk` (git-ignored). Contract: `info.summary` moved into description.
+- Not yet run on a device; needs WP2's mobile sign-in endpoints.
+
+## Wave 3 launched
+- WP2 security + mobile auth, WP6 custom spaces, WP3a Google Tasks + env OAuth client.
+- Google *sign-in* (WP3b) deferred until WP2 merges (both edit `lib/auth.ts`).
+
+## WP2 — Security hardening + mobile sign-in (Sonnet) ✅ merged PR #11
+- proxy.ts: CSRF (Origin/Sec-Fetch-Site; bearer exempt), CSP nonce + strict-dynamic, security
+  headers, HSTS only over https, 600/min API limit; auth 8/min, invites 10/min, mobile token
+  10/min. Audit log for auth/finance/calendar/smart-home/containers/apps. better-auth OAuth
+  tokens encrypted (id token via hook). Min password 10. Mobile PKCE flow (ADR-008).
+- Architect review: rebase (messages JSON resolved by a deep-merge helper,
+  `~/dev/nexus-tools/merge-json-conflict.py`); 446 unit/DB + 81 API tests pass.
+- **Real-browser CSP check:** headless Chromium + Puppeteer (from the dev worker image) on a
+  scratch DB: React hydrates on /setup, /login, mobile consent and all 10 panel pages with no
+  console errors; JS-disabled control correctly not hydrated. Scratch DB dropped afterwards.
+- Contract: 429 Retry-After header, mobile token error codes, CSRF 403.
+- Accepted gaps (in `docs/asvs-l2.md`): no per-account lockout/2FA, in-memory limits (single
+  web process), X-Forwarded-For trusted (web port is LAN-only).
+- CI (pending `workflow` scope): now adds Postgres service + `test:api`, web build, Android
+  job (tests + APK artifact), OSV-Scanner.
+
+## WP7 launched (i18n per user, tokens → CSS, dark mode). WP6, WP3a still running.
