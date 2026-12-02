@@ -31,6 +31,7 @@ Android app.
   **Do not edit or rebuild it.** Development happens in `~/dev/home-panel` (this repo).
 - Dev stack: separate Compose project, own DB volume and ports (see `docs/PLAN.md`).
 - Secrets: `.env` only (never committed). Template: `.env.example`.
+- Google: Calendar + Tasks share one connection per user (`calendar_accounts`); Tasks has no tables, `packages/core/src/tasks-store.ts` uses the tasks instance owner's tokens. Server-level OAuth client from env: `google-oauth.ts`, docs in `docs/google-oauth.md`. Tests use `packages/core/src/testing/fake-google.ts` via `GOOGLE_API_BASE_URL`/`GOOGLE_OAUTH_TOKEN_URL`.
 - Encryption of stored secrets: `packages/core/src/crypto.ts` (AES-256-GCM, key from
   `APP_ENCRYPTION_KEY`, format `v1:iv:tag:ciphertext`).
 

@@ -69,11 +69,14 @@ session. Installing/removing apps asks for the password again (5 failures → 10
 
 ## How Google Calendar OAuth works today
 - No Google SDK; plain HTTPS calls (`packages/core/src/google-calendar.ts`).
-- **Each user pastes their own OAuth client ID + secret and a redirect URI into the
-  calendar page.** They are stored encrypted in `calendar_accounts`. Nothing is in env.
+- **Each user can paste their own OAuth client ID + secret and a redirect URI into the
+  calendar page** (stored encrypted in `calendar_accounts`). Since v2 (WP3a, ADR-005) an optional
+  server-level client from env (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`) is used by anyone who
+  has not stored their own; its redirect URI is the first `https://` entry of `PANEL_URL` /
+  `PANEL_TRUSTED_ORIGINS`. Such rows store the marker `server` instead of ciphertext. See `docs/google-oauth.md`.
 - Flow: `/api/v1/calendar/oauth/start` sets a random `state` cookie → Google consent →
   `/api/v1/calendar/oauth/callback` checks session + state, exchanges the code, stores
-  refresh/access tokens encrypted. Scopes: calendar list read-only + events read/write.
+  refresh/access tokens encrypted. Scopes: calendar list read-only + events read/write + Google Tasks (since v2; older connections must reconnect once).
 - The redirect URI must match one registered in Google Cloud. Google refuses plain-HTTP
   private IPs, so it is almost certainly the Tailscale HTTPS address
   `https://<host>.<tailnet>.ts.net:8443/api/v1/calendar/oauth/callback`.
