@@ -49,13 +49,19 @@
     "./api/openapi": "./src/api/openapi.gen.ts",
     "./printer/bambu": "./src/printer/bambu.ts",
     "./printer/discover": "./src/printer/discover.ts",
-    "./printer/store": "./src/printer/store.ts"
+    "./printer/store": "./src/printer/store.ts",
+    "./spaces/grid": "./src/spaces/grid.ts",
+    "./spaces/layout": "./src/spaces/layout.ts",
+    "./spaces/store": "./src/spaces/store.ts",
+    "./spaces/widgets": "./src/spaces/widgets.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@panel/db": "workspace:*",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
