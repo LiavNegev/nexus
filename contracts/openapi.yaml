@@ -2,8 +2,9 @@ openapi: 3.1.0
 info:
   title: Nexus API
   version: 2.0.0-dev
-  summary: The single contract between the Nexus server, the web app and the Android app.
   description: |
+    The single contract between the Nexus server, the web app and the Android app.
+
     All endpoints live under `/api/v1` on the panel's own address (LAN/VPN only).
 
     **Authentication.** Browsers use the session cookie set by `/api/auth/*` (better-auth).
