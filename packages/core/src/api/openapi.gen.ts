@@ -1481,7 +1481,7 @@ export interface components {
             sortOrder?: number;
             layout: components["schemas"]["Layout"];
         };
-        /** @description `data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {tasks: Task[]}; smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today, finance.summary, server.stats → objects documented in docs/custom-spaces.md; heading → {}. */
+        /** @description `data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {tasks: Task[]}; smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); heading → {}. See docs/custom-spaces.md. */
         WidgetData: {
             type: string;
             /** @enum {string} */
@@ -1489,6 +1489,71 @@ export interface components {
             data?: Record<string, never>;
             /** @enum {string} */
             error?: "not_found" | "unavailable" | "unsupported";
+        };
+        NutrientTotals: {
+            calories: number;
+            protein: number;
+            carbs: number;
+            fat: number;
+        };
+        NutritionTodayData: {
+            /**
+             * Format: date
+             * @description Today in the server time zone
+             */
+            day: string;
+            totals: components["schemas"]["NutrientTotals"];
+            goals: {
+                calories: number | null;
+                protein: number | null;
+                carbs: number | null;
+                fat: number | null;
+            } | null;
+        };
+        FinanceSummaryData: {
+            balances: {
+                /** @enum {string} */
+                kind: "bank" | "card" | "investment";
+                currency: string;
+                total: number;
+                accounts: number;
+            }[];
+            /** @description Card spending and bank expenses are kept apart so a card bill is not counted twice. */
+            month: {
+                month: string;
+                cardSpending: number;
+                bankIncome: number;
+                bankExpenses: number;
+            };
+            /** Format: date-time */
+            balancesAt: string | null;
+        };
+        ServerStatsData: {
+            /** Format: date-time */
+            sampledAt: string | null;
+            cpuPct: number | null;
+            cpuCount: number | null;
+            /** @description bytes */
+            memUsed: number | null;
+            /** @description bytes */
+            memTotal: number | null;
+            load1: number | null;
+            tempC: number | null;
+            uptimeS: number | null;
+            disks: {
+                label: string;
+                /** @description bytes */
+                total: number;
+                /** @description bytes */
+                used: number;
+            }[];
+            /** @description null when Docker is unreachable */
+            containers: {
+                total: number;
+                running: number;
+                unhealthy: number;
+                restarting: number;
+            } | null;
         };
         ShoppingCategory: {
             /** Format: uuid */
@@ -2471,9 +2536,17 @@ export interface operations {
                     "application/json": components["schemas"]["Space"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            /** @description invalid_layout (schema, overlap, outside the grid, duplicate ids, server.stats for non-admins) or invalid_source (block source not readable by the caller or of the wrong module) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             404: components["responses"]["NotFound"];
-            /** @description Someone saved first */
+            /** @description version_conflict: someone saved first (baseVersion is not the current version) */
             409: {
                 headers: {
                     [name: string]: unknown;
