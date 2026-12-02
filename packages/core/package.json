@@ -34,6 +34,10 @@
     "./nutrition-store": "./src/nutrition-store.ts",
     "./messages/*.json": "./messages/*.json",
     "./authz": "./src/authz.ts",
+    "./home-assistant/client": "./src/home-assistant/client.ts",
+    "./home-assistant/mapping": "./src/home-assistant/mapping.ts",
+    "./home-assistant/live": "./src/home-assistant/live.ts",
+    "./home-assistant/store": "./src/home-assistant/store.ts",
     "./api/openapi": "./src/api/openapi.gen.ts"
   },
   "scripts": {
@@ -45,6 +49,8 @@
   },
   "devDependencies": {
     "@types/node": "^24",
-    "typescript": "^5"
+    "@types/ws": "^8.18.2",
+    "typescript": "^5",
+    "ws": "^8.23.1"
   }
 }
