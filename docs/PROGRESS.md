@@ -87,3 +87,14 @@ Files: `packages/core/src/authz.ts`, `packages/core/src/authz.db.test.ts`,
   `TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:5434/nexus_test`.
 - Tests: 13 new DB-backed authorization tests (own/edit/view/none, independent shares,
   wrong-module ids, malformed ids, revoke) — all pass; 308 unit tests pass.
+
+## docs/integrations/bambu.md (architect) ✅
+- Facts from the ha-bambulab README/docs (firmware A1 01.05.00.00 restriction; controls need
+  LAN + Developer Mode/unsigned MQTT; camera needs IP on A1). Bambu's wiki was unreachable
+  (HTTP 402), so the on-printer menu path is written generically with a pointer to verify.
+
+## Wave 1 launched (Sonnet subagents, worktrees under ~/dev/wt)
+- WP1 auth & sharing (`feat/wp1-auth-sharing`), WP4 Home Assistant (`feat/wp4-smart-home`),
+  WP8 Android (`feat/wp8-android`). Disjoint scopes; messages JSON namespaces split.
+- CI workflow held in `~/dev/nexus-pending/ci.yml` until the GitHub token has the `workflow`
+  scope (owner action: `gh auth refresh -h github.com -s workflow`).
