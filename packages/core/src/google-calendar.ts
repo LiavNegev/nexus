@@ -4,14 +4,21 @@
  */
 
 const OAUTH_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-const OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";
-const OAUTH_REVOKE_URL = "https://oauth2.googleapis.com/revoke";
-const API = "https://www.googleapis.com/calendar/v3";
 
-/** Read the calendar list; read and write events. Nothing else in the Google account. */
+// The Google endpoints can be pointed at a fake server, for tests only. Read on every call
+// (not at import time) so a test can set them after the module is loaded.
+const oauthTokenUrl = () => process.env.GOOGLE_OAUTH_TOKEN_URL || "https://oauth2.googleapis.com/token";
+const oauthRevokeUrl = () => process.env.GOOGLE_OAUTH_REVOKE_URL || "https://oauth2.googleapis.com/revoke";
+/** Base of the Google REST APIs; the Calendar and Tasks APIs live below it. */
+export const googleApiBase = () => (process.env.GOOGLE_API_BASE_URL || "https://www.googleapis.com").replace(/\/+$/, "");
+
+export const TASKS_SCOPE = "https://www.googleapis.com/auth/tasks";
+
+/** Read the calendar list; read and write events; read and write Google Tasks. Nothing else in the Google account. */
 export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/calendar.events",
+  TASKS_SCOPE,
 ];
 
 export class GoogleError extends Error {
@@ -20,8 +27,14 @@ export class GoogleError extends Error {
     readonly status: number,
     /** Google's short error code, e.g. "invalid_grant". */
     readonly code?: string,
+    /** Machine-readable reasons from Google's error body, e.g. "ACCESS_TOKEN_SCOPE_INSUFFICIENT". */
+    readonly reasons: readonly string[] = [],
   ) {
     super(message);
+  }
+  /** The token is valid but was granted without the scope this call needs. */
+  get scopeInsufficient(): boolean {
+    return this.status === 403 && this.reasons.some((reason) => reason === "ACCESS_TOKEN_SCOPE_INSUFFICIENT" || reason === "insufficientPermissions");
   }
   /** The stored authorization no longer works; the user has to connect again. */
   get needsReauth(): boolean {
@@ -54,10 +67,12 @@ export interface TokenResponse {
   expiresAt: Date;
   /** Only present on the first exchange. */
   refreshToken?: string;
+  /** Space-separated scopes Google actually granted, when it says. */
+  scope?: string;
 }
 
 async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
-  const response = await fetch(OAUTH_TOKEN_URL, {
+  const response = await fetch(oauthTokenUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(body),
@@ -66,6 +81,7 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
     access_token?: string;
     expires_in?: number;
     refresh_token?: string;
+    scope?: string;
     error?: string;
     error_description?: string;
   };
@@ -76,6 +92,7 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
     accessToken: json.access_token,
     expiresAt: new Date(Date.now() + (json.expires_in ?? 3600) * 1000),
     refreshToken: json.refresh_token,
+    scope: json.scope,
   };
 }
 
@@ -99,15 +116,26 @@ export function refreshAccessToken(client: OAuthClient, refreshToken: string): P
 }
 
 export async function revokeToken(token: string): Promise<void> {
-  await fetch(OAUTH_REVOKE_URL, {
+  await fetch(oauthRevokeUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token }),
   }).catch(() => undefined);
 }
 
-async function api<T>(accessToken: string, path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const response = await fetch(API + path, {
+interface GoogleErrorBody {
+  error?: { message?: string; status?: string; errors?: { reason?: string }[]; details?: { reason?: string }[] };
+}
+
+/** Reasons Google puts in an error body, in either of its two formats. */
+export function errorReasons(body: GoogleErrorBody): string[] {
+  const reasons = [...(body.error?.errors ?? []), ...(body.error?.details ?? [])].map((entry) => entry.reason);
+  return reasons.filter((reason): reason is string => typeof reason === "string");
+}
+
+/** One authenticated JSON call to a Google REST API. Errors become GoogleError; bodies are never passed on. */
+export async function googleApi<T>(base: string, accessToken: string, path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const response = await fetch(base + path, {
     method: init?.method ?? "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -116,12 +144,15 @@ async function api<T>(accessToken: string, path: string, init?: { method?: strin
     body: init?.body === undefined ? undefined : JSON.stringify(init.body),
   });
   if (response.status === 204) return undefined as T;
-  const json = (await response.json().catch(() => ({}))) as { error?: { message?: string; status?: string } };
+  const json = (await response.json().catch(() => ({}))) as GoogleErrorBody;
   if (!response.ok) {
-    throw new GoogleError(json.error?.message ?? `Google API ${response.status}`, response.status, json.error?.status);
+    throw new GoogleError(json.error?.message ?? `Google API ${response.status}`, response.status, json.error?.status, errorReasons(json));
   }
   return json as T;
 }
+
+const api = <T>(accessToken: string, path: string, init?: { method?: string; body?: unknown }) =>
+  googleApi<T>(`${googleApiBase()}/calendar/v3`, accessToken, path, init);
 
 // ----- calendar list -----
 

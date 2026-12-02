@@ -7,6 +7,10 @@ x-app-env: &app-env
   # Containers of this stack are shown in the panel but cannot be stopped from it.
   PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-nexus}
   TZ: ${TZ:-Asia/Jerusalem}
+  # Server-level Google OAuth client (optional, see docs/google-oauth.md). The worker needs it
+  # too: it refreshes Google tokens for connections that use it.
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 # Images: published to GitHub Container Registry on every version tag
 # (.github/workflows/release.yml). Pin a version with NEXUS_VERSION=v2.0.0 in .env.
