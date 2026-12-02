@@ -2,12 +2,20 @@ import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // Tables used by better-auth. Column names follow its core schema.
 
+export type UserRole = "admin" | "member";
+
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  /** "admin" can manage users, invites and the system modules (server, app store). */
+  role: text("role").$type<UserRole>().notNull().default("member"),
+  /** UI language; null = use the browser cookie / default (he). */
+  locale: text("locale").$type<"he" | "en">(),
+  /** "system" follows the device setting. */
+  theme: text("theme").$type<"system" | "light" | "dark">().notNull().default("system"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

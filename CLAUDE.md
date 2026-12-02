@@ -38,8 +38,25 @@ pnpm test                        # vitest, all packages
 pnpm typecheck                   # tsc in every package
 pnpm lint                        # eslint (web)
 pnpm db:generate                 # create a migration from schema changes
-docker compose -p nexus-v2dev -f docker-compose.yml -f docker-compose.devstack.yml up -d --build   # dev stack (v2)
+pnpm devstack up -d --build      # v2 dev stack: project nexus-v2dev, http://<server>:3180, read-only Docker proxy, no app agent
+pnpm devstack logs -f web
+pnpm contract:lint               # OpenAPI lint (Redocly)
+pnpm contract:types              # regenerate packages/core/src/api/openapi.gen.ts from contracts/openapi.yaml
+pnpm contract:check              # what CI runs: lint + types up to date
 ```
+
+## Contracts (architect-owned; packages may only propose changes, reviewed at merge)
+- `contracts/openapi.yaml` — the API (`x-contract: strict|loose`), types generated to
+  `packages/core/src/api/openapi.gen.ts` (never edit by hand).
+- `contracts/layout.schema.json` — custom-space layouts (web + Android).
+- `contracts/design-tokens.json` — colors/spacing/type, light + dark.
+- `packages/db/src/schema/*` + `packages/db/drizzle/*.sql` — the database.
+
+## Sharing & authorization (ADR-003/003a)
+- One `module_instances` row per user × shareable module; data tables stay keyed by owner.
+- Module routes accept `?instance=<uuid>`; resolve with the central authz helper → owner id.
+- No access = 404. Writes need `edit`. Connecting accounts/credentials/sharing = owner only.
+- System modules (server, apps, admin) = `role: admin` only.
 
 ## Conventions
 - API routes live under `apps/web/src/app/api/v1/**/route.ts` and wrap handlers in

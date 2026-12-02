@@ -58,3 +58,20 @@ Gradle: none installed system-wide — the Android project will use the Gradle w
 - UI title, PWA manifest, offline page, welcome notification, package name → Nexus.
 - Compose default project `nexus` (dev: `nexus-dev`); see CLAUDE.md "Naming" for what is
   intentionally kept so the live install keeps its data.
+
+## WP0 — Contracts & dev stack (architect) ✅
+Files: `contracts/{openapi.yaml,layout.schema.json,design-tokens.json}`, `redocly.yaml`,
+`packages/db/src/schema/{auth.ts,sharing.ts}`, `packages/db/drizzle/0011_v2_sharing.sql`,
+`packages/core/src/api/openapi.gen.ts`, `docker-compose.devstack.yml`,
+`packages/core/src/docker-allowlist.ts` (+test), `apps/worker/src/docker-proxy.ts`,
+`.github/workflows/ci.yml`, `pnpm-workspace.yaml` (security overrides), docs.
+- **Decision (ADR-003a):** one instance per user and module; data tables unchanged →
+  the live-data migration is additive only.
+- Dev stack running: project `nexus-v2dev`, port 3180, migration 0011 applied on an empty DB,
+  Docker proxy confirmed read-only, app agent disabled. Live containers untouched.
+- Tests: 308 passed (2 new read-only proxy tests); typecheck clean; OpenAPI valid
+  (40 warnings, all on `loose` v1 paths); `pnpm audit --audit-level high` passes.
+- Dev deps added: `@redocly/cli` (OpenAPI lint, industry standard),
+  `openapi-typescript` (TS types from the spec, zero runtime).
+- **Decision:** the contract is strict for all v2 endpoints and everything the Android app
+  uses; v1-only endpoints are `loose` until the package touching them tightens them.

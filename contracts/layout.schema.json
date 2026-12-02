@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LiavNegev/nexus/contracts/layout.schema.json",
+  "title": "Nexus custom space layout",
+  "description": "A custom space: a grid of widget blocks. Stored per version in space_versions.layout. Rendered identically by the web app and the Android app. Unknown block types must render as an 'unsupported widget' placeholder, never crash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "columns", "blocks"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "columns": { "type": "integer", "enum": [4, 8, 12], "description": "Grid width on wide screens. Phones stack blocks in reading order (sorted by y, then x; x is logical: start→end, so RTL mirrors it)." },
+    "blocks": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/block" } }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid" },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0, "maximum": 11, "description": "Logical column from the start edge." },
+        "y": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "w": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "h": { "type": "integer", "minimum": 1, "maximum": 12 }
+      }
+    },
+    "instanceSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instanceId"],
+      "properties": {
+        "instanceId": { "$ref": "#/$defs/uuid", "description": "A module instance the user owns or that is shared with them. The server re-checks access on every read." }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": ["id", "type", "grid"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,40}$" },
+        "type": { "type": "string" },
+        "grid": { "$ref": "#/$defs/grid" },
+        "title": { "type": "string", "maxLength": 80, "description": "Optional custom title; default is the widget's translated name." }
+      },
+      "oneOf": [
+        { "$ref": "#/$defs/heading" },
+        { "$ref": "#/$defs/shoppingList" },
+        { "$ref": "#/$defs/calendarAgenda" },
+        { "$ref": "#/$defs/tasksList" },
+        { "$ref": "#/$defs/smartHomeRoom" },
+        { "$ref": "#/$defs/smartHomeEntity" },
+        { "$ref": "#/$defs/printerStatus" },
+        { "$ref": "#/$defs/nutritionToday" },
+        { "$ref": "#/$defs/financeSummary" },
+        { "$ref": "#/$defs/serverStats" }
+      ]
+    },
+    "heading": {
+      "properties": {
+        "type": { "const": "heading" },
+        "config": { "type": "object", "additionalProperties": false, "required": ["text"], "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 120 } } }
+      },
+      "required": ["config"]
+    },
+    "shoppingList": {
+      "properties": {
+        "type": { "const": "shopping.list" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false, "properties": { "showChecked": { "type": "boolean", "default": false } } }
+      },
+      "required": ["source"]
+    },
+    "calendarAgenda": {
+      "properties": {
+        "type": { "const": "calendar.agenda" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false, "properties": { "days": { "type": "integer", "minimum": 1, "maximum": 14, "default": 3 } } }
+      },
+      "required": ["source"]
+    },
+    "tasksList": {
+      "properties": {
+        "type": { "const": "tasks.list" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false, "properties": { "taskListId": { "type": "string", "maxLength": 200 }, "showCompleted": { "type": "boolean", "default": false } } }
+      },
+      "required": ["source"]
+    },
+    "smartHomeRoom": {
+      "properties": {
+        "type": { "const": "smartHome.room" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false, "required": ["roomId"], "properties": { "roomId": { "type": "string", "maxLength": 200 } } }
+      },
+      "required": ["source", "config"]
+    },
+    "smartHomeEntity": {
+      "properties": {
+        "type": { "const": "smartHome.entity" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false, "required": ["entityId"], "properties": { "entityId": { "type": "string", "pattern": "^[a-z_]+\\.[a-z0-9_]+$" } } }
+      },
+      "required": ["source", "config"]
+    },
+    "printerStatus": {
+      "properties": {
+        "type": { "const": "printer.status" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false, "properties": { "showCamera": { "type": "boolean", "default": false } } }
+      },
+      "required": ["source"]
+    },
+    "nutritionToday": {
+      "properties": {
+        "type": { "const": "nutrition.today" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false }
+      },
+      "required": ["source"]
+    },
+    "financeSummary": {
+      "properties": {
+        "type": { "const": "finance.summary" },
+        "source": { "$ref": "#/$defs/instanceSource" },
+        "config": { "type": "object", "additionalProperties": false }
+      },
+      "required": ["source"]
+    },
+    "serverStats": {
+      "description": "Host stats. Admin only; no source (the host is not a shareable instance).",
+      "properties": {
+        "type": { "const": "server.stats" },
+        "config": { "type": "object", "additionalProperties": false }
+      }
+    }
+  }
+}

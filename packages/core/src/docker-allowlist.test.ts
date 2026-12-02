@@ -53,3 +53,15 @@ describe("allowedDockerPath", () => {
     expect(allowedDockerPath(method, url)).toBeNull();
   });
 });
+
+describe("read-only mode", () => {
+  it("still allows reads", () => {
+    expect(allowedDockerPath("GET", "/containers/json", { readOnly: true })).toBe("/containers/json");
+  });
+  it("refuses start, stop and restart", () => {
+    for (const action of ["start", "stop", "restart"]) {
+      expect(allowedDockerPath("POST", `/containers/jellyfin/${action}`, { readOnly: true })).toBeNull();
+    }
+  });
+});
+

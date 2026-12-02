@@ -19,7 +19,12 @@ const CONTROL = [new RegExp(`^/containers/${ID}/(start|stop|restart)$`)];
  * Returns the path to forward to Docker, or null when the request is refused.
  * Control calls are forwarded without their query string.
  */
-export function allowedDockerPath(method: string | undefined, url: string | undefined): string | null {
+export function allowedDockerPath(
+  method: string | undefined,
+  url: string | undefined,
+  /** Read-only mode (dev stack, ADR-016): start/stop/restart are refused too. */
+  options: { readOnly?: boolean } = {},
+): string | null {
   if (!method || !url || !url.startsWith("/")) return null;
   const queryStart = url.indexOf("?");
   const rawPath = queryStart === -1 ? url : url.slice(0, queryStart);
@@ -28,6 +33,7 @@ export function allowedDockerPath(method: string | undefined, url: string | unde
   if (rawPath.includes("%") || rawPath.includes("..")) return null;
 
   if (method === "GET" && READ.some((pattern) => pattern.test(path))) return url;
+  if (options.readOnly) return null;
   if (method === "POST" && CONTROL.some((pattern) => pattern.test(path))) return rawPath;
   return null;
 }
