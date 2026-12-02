@@ -45,7 +45,7 @@ export function FinanceApp({ initial, providers, initialTab, instance }: { initi
           >
             {t(`tabs.${value}`)}
             {value === "connections" && problems > 0 && (
-              <span className="min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white">{problems}</span>
+              <span className="min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-danger-fg">{problems}</span>
             )}
           </button>
         ))}

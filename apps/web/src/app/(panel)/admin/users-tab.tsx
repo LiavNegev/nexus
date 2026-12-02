@@ -169,7 +169,7 @@ function DeleteDialog({ user, onClose, onDeleted }: { user: UserRow; onClose: ()
           <Button type="button" variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button type="submit" className="bg-danger text-white" disabled={busy}>
+          <Button type="submit" className="bg-danger text-danger-fg" disabled={busy}>
             {t("confirmDelete")}
           </Button>
         </div>

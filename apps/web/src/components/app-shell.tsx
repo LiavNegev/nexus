@@ -1,15 +1,15 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Languages, LayoutDashboard, LayoutGrid, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Bell, Languages, LayoutDashboard, LayoutGrid, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { setLocale } from "@/lib/actions";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
+import { themes, type Theme } from "@/lib/theme";
 import { ModuleIcon } from "./module-icon";
 
 interface AppShellProps {
@@ -184,6 +184,8 @@ function TabLink({ href, active, label, children }: { href: string; active: bool
   );
 }
 
+const subscribeNever = () => () => {};
+
 const iconButton =
   "relative inline-flex size-10 cursor-pointer items-center justify-center rounded-lg transition hover:bg-surface-2";
 
@@ -191,14 +193,30 @@ function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; no
   const t = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
+  const tTheme = useTranslations("theme");
+  const { theme, setTheme } = useTheme();
   const [pending, startTransition] = useTransition();
+  // next-themes only knows the stored theme in the browser; render the icon after mount.
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const current: Theme = mounted && (themes as readonly string[]).includes(theme ?? "") ? (theme as Theme) : "system";
+  const ThemeIcon = current === "light" ? Sun : current === "dark" ? Moon : Monitor;
+  const themeLabel = `${tTheme("label")}: ${tTheme(current)}`;
+
+  // Both choices are saved on the account (PATCH /me), which also sets the language cookie.
+  const savePreference = (body: { locale?: "he" | "en"; theme?: Theme }) =>
+    fetch("/api/v1/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
   const switchLanguage = () =>
     startTransition(async () => {
-      await setLocale(locale === "he" ? "en" : "he");
+      await savePreference({ locale: locale === "he" ? "en" : "he" });
       router.refresh();
     });
+
+  const cycleTheme = () => {
+    const next = themes[(themes.indexOf(current) + 1) % themes.length];
+    setTheme(next);
+    void savePreference({ theme: next }).then(() => router.refresh());
+  };
 
   const signOut = async () => {
     await authClient.signOut();
@@ -216,7 +234,7 @@ function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; no
       >
         <Bell aria-hidden className="size-5" />
         {unreadCount > 0 && (
-          <span className="absolute end-1 top-1 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white">
+          <span className="absolute end-1 top-1 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-danger-fg">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -231,15 +249,8 @@ function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; no
       >
         <Languages aria-hidden className="size-5" />
       </button>
-      <button
-        type="button"
-        className={iconButton}
-        onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-        aria-label={t("themeDark")}
-        title={`${t("themeLight")} / ${t("themeDark")}`}
-      >
-        <Sun aria-hidden className="hidden size-5 dark:block" />
-        <Moon aria-hidden className="size-5 dark:hidden" />
+      <button type="button" className={iconButton} onClick={cycleTheme} aria-label={themeLabel} title={themeLabel}>
+        <ThemeIcon aria-hidden className="size-5" />
       </button>
       <button type="button" className={iconButton} onClick={signOut} aria-label={t("signOut")} title={t("signOut")}>
         <LogOut aria-hidden className="size-5 rtl:-scale-x-100" />
