@@ -7,3 +7,4 @@ export * from "./calendar";
 export * from "./finance";
 export * from "./apps";
 export * from "./nutrition";
+export * from "./sharing";

@@ -2,7 +2,7 @@
   "name": "nexus",
   "version": "0.1.0",
   "private": true,
-  "description": "Nexus — self-hosted, LAN/VPN-only home & life management panel",
+  "description": "Nexus \u2014 self-hosted, LAN/VPN-only home & life management panel",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
     "dev": "pnpm --filter web dev",
@@ -12,9 +12,15 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "db:generate": "pnpm --filter @panel/db generate",
-    "db:migrate": "pnpm --filter @panel/db migrate"
+    "db:migrate": "pnpm --filter @panel/db migrate",
+    "contract:lint": "redocly lint contracts/openapi.yaml",
+    "contract:types": "openapi-typescript contracts/openapi.yaml -o packages/core/src/api/openapi.gen.ts",
+    "contract:check": "pnpm contract:lint && pnpm contract:types && git diff --exit-code -- packages/core/src/api/openapi.gen.ts",
+    "devstack": "docker compose -f docker-compose.yml -f docker-compose.devstack.yml"
   },
   "devDependencies": {
+    "@redocly/cli": "^2.86.0",
+    "openapi-typescript": "^7.13.0",
     "typescript": "^5",
     "vitest": "^5.1.0"
   }

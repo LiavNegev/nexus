@@ -65,10 +65,10 @@ erDiagram
 
 - **Module instance** = one shareable thing a user owns: a shopping list, a calendar
   connection, a Tasks connection, a Home Assistant connection, a printer, a nutrition
-  log, a finance workspace. Existing data tables get an `instance_id` column.
-- **Migration (no data reset):** for every existing user and module that has data, create
-  one instance, then backfill `instance_id` on that user's rows; `NOT NULL` is added only
-  after backfill. The existing user becomes `role = admin`. Tested on a restored copy of
+  log, a finance workspace. See ADR-003a: data tables are **not** changed.
+- **Migration (no data reset, `0011_v2_sharing.sql`):** creates the new tables, adds
+  `role/locale/theme` to `user`, makes existing users `admin`, and inserts one instance
+  per user and module. Tested on a restored copy of
   the live DB in the dev stack before Stop 3.
 - **System modules** (server stats, containers, app store) are not shareable: admin-only.
 - New tables: `audit_log`, `invite`, `share`, `module_instance`, `space`, `space_version`,
@@ -88,6 +88,14 @@ code is tested and well-structured; a rewrite would break "existing pages keep w
 so ids don't leak). Owner always has edit; admins get no implicit access to other users'
 data. Every route takes the instance id from the URL; list endpoints return own +
 shared instances. Cross-user tests are mandatory per module.
+
+**ADR-003a One instance per owner and module (v2).** Data tables stay keyed by the
+owner's `user_id`; a share points at a `module_instance`, and access resolves
+instance → owner id, which the existing store functions already take. The migration is
+therefore additive (new tables + one instance row per user and module); no existing row
+is rewritten. Several instances per module (e.g. two shopping lists) is a later change
+that adds `instance_id` to data tables. Module endpoints take an optional
+`?instance=<uuid>`; omitted = the caller's own instance.
 
 **ADR-004 Invite-only registration, admin bootstrap.** `/setup` keeps creating the first
 user, now as admin. Admins create single-use invite links (token stored hashed, 7-day

@@ -32,6 +32,7 @@ folder without `.env`, `docker-compose.override.yml`, `node_modules`, build outp
 | A15 | Low | Unexpected errors in calendar routes are logged with stack to server logs (not returned to clients — Next.js production hides details) | Accepted; reviewed in WP-SEC |
 | A16 | Low | Worker runs Chromium with `--no-sandbox` (needed as unprivileged container user) | Accepted risk, documented; worker has no inbound ports |
 | A17 | Info | Docker socket isolated behind allow-list proxy and a catalog-only agent with dropped capabilities and read-only FS | Good practice, keep |
+| A18 | High (transitive) | `pnpm audit`: basic-ftp, zod (via israeli-bank-scrapers → puppeteer) and extract-zip (no fix) | **Fixed** — pnpm overrides to patched basic-ftp/zod; extract-zip ignored with reason (only used by Puppeteer's browser download, disabled everywhere via `PUPPETEER_SKIP_DOWNLOAD`) |
 
 Runtime findings A11–A14 are not secrets and do not block publishing the code; they are
 scheduled in v2 work packages with tests (see `docs/PLAN.md`).

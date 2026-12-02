@@ -9,3 +9,17 @@ allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
   puppeteer: false
+
+# Security pins for transitive dependencies of israeli-bank-scrapers -> puppeteer
+# (see docs/SECURITY_AUDIT.md, A18).
+overrides:
+  basic-ftp: ">=6.2.1"
+  chromium-bidi>zod: ">=4.6.6 <5"
+
+auditConfig:
+  # extract-zip: no patched version exists. Only used when Puppeteer downloads its own
+  # browser, which every build disables (PUPPETEER_SKIP_DOWNLOAD=true; the worker image
+  # uses Debian's Chromium). Unreachable in Nexus.
+  ignoreGhsas:
+    - GHSA-jmr9-qjv8-65gv
+    - GHSA-7pqw-9j4j-h8q3

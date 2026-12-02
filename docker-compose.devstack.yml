@@ -1,0 +1,19 @@
+# v2 development stack: its own project, database volume and port, defanged so it can
+# never change the live host (ADR-016). Use with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.devstack.yml up -d --build
+# Its .env must set COMPOSE_PROJECT_NAME=nexus-v2dev and PANEL_PORT=3180.
+name: nexus-v2dev
+
+services:
+  docker-proxy:
+    environment:
+      # Reads only: no start/stop/restart of any container from the dev panel.
+      DOCKER_PROXY_READONLY: "true"
+
+  # The app store installer is disabled in dev (it could create containers on the host).
+  app-agent:
+    profiles: ["agent"]
+
+  migrate:
+    environment:
+      APP_AGENT_DB_PASSWORD: ""

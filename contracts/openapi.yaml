@@ -1,0 +1,1390 @@
+openapi: 3.1.0
+info:
+  title: Nexus API
+  version: 2.0.0-dev
+  summary: The single contract between the Nexus server, the web app and the Android app.
+  description: |
+    All endpoints live under `/api/v1` on the panel's own address (LAN/VPN only).
+
+    **Authentication.** Browsers use the session cookie set by `/api/auth/*` (better-auth).
+    The Android app uses `Authorization: Bearer <session token>` obtained through the PKCE
+    flow (`/oauth/mobile/authorize` → `POST /api/v1/auth/mobile/token`).
+
+    **CSRF.** Non-GET requests with a cookie must come from the panel's own origin
+    (checked via `Origin` / `Sec-Fetch-Site`). Bearer requests are exempt.
+
+    **Instances and sharing.** Every shareable module (shopping, calendar, tasks, finance,
+    nutrition, smartHome, printer) has one instance per user. Module endpoints act on the
+    caller's own instance unless `?instance=<uuid>` names another one shared with them.
+    Reads need `view`; writes need `edit`. Owner-only actions (connecting accounts,
+    changing credentials, sharing) ignore shares. An instance the caller cannot access
+    answers **404** (never 403), so ids do not leak.
+
+    **Errors** are `{ "error": "<snake_case_code>" }` with a matching HTTP status.
+
+    **Contract status.** Paths marked `x-contract: strict` have complete schemas and are
+    tested against this file. `x-contract: loose` paths (v1 endpoints not used by the
+    mobile app yet) document the route, method and request body; their response bodies
+    are tightened by the package that next changes them.
+  license: { name: MIT }
+servers:
+  - url: /api/v1
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+tags:
+  - { name: system, description: "Health, current user, module registry" }
+  - { name: auth, description: "Mobile sign-in, invites" }
+  - { name: admin, description: Users and invites (admin only) }
+  - { name: sharing, description: Module instances and shares }
+  - { name: spaces, description: Custom spaces (layouts) }
+  - { name: shopping }
+  - { name: calendar }
+  - { name: tasks }
+  - { name: smartHome }
+  - { name: printer }
+  - { name: nutrition }
+  - { name: finance }
+  - { name: server, description: Host and containers (admin only) }
+  - { name: apps, description: App store (admin only) }
+  - { name: notifications }
+
+paths:
+  # ---------------------------------------------------------------- system
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      x-contract: strict
+      security: []
+      summary: Liveness probe (no auth). Exposes nothing but up/down.
+      responses:
+        "200": { description: Up, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+        "503": { description: Database unreachable, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+  /me:
+    get:
+      tags: [system]
+      operationId: getMe
+      x-contract: strict
+      responses:
+        "200": { description: The signed-in user, content: { application/json: { schema: { $ref: "#/components/schemas/MeResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [system]
+      operationId: updateMe
+      x-contract: strict
+      summary: Change own display name, language or theme.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MeUpdate" } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/MeResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /modules:
+    get:
+      tags: [system]
+      operationId: listModules
+      x-contract: strict
+      summary: Modules visible to the caller (system modules only for admins).
+      responses:
+        "200":
+          description: Module registry
+          content: { application/json: { schema: { type: object, required: [modules], properties: { modules: { type: array, items: { $ref: "#/components/schemas/Module" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ---------------------------------------------------------------- auth
+  /auth/mobile/token:
+    post:
+      tags: [auth]
+      operationId: exchangeMobileCode
+      x-contract: strict
+      security: []
+      summary: Exchange a one-time code from /oauth/mobile/authorize plus the PKCE verifier for a bearer token.
+      description: |
+        The app opens `/oauth/mobile/authorize?response_type=code&client_id=nexus-android&redirect_uri=nexus://auth&code_challenge=<S256>&code_challenge_method=S256&state=<random>`
+        in the system browser. After sign-in the server redirects to `nexus://auth?code=…&state=…`.
+        Codes are single-use and expire after 60 seconds.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MobileTokenRequest" } } }
+      responses:
+        "200": { description: Bearer token, content: { application/json: { schema: { $ref: "#/components/schemas/MobileTokenResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/mobile/revoke:
+    post:
+      tags: [auth]
+      operationId: revokeMobileToken
+      x-contract: strict
+      summary: Sign the app out (revokes the bearer session).
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /invites/{token}:
+    get:
+      tags: [auth]
+      operationId: checkInvite
+      x-contract: strict
+      security: []
+      summary: Check that an invite link is valid before showing the sign-up form.
+      parameters: [{ name: token, in: path, required: true, schema: { type: string, minLength: 20, maxLength: 200 } }]
+      responses:
+        "200": { description: Valid, content: { application/json: { schema: { $ref: "#/components/schemas/InviteCheck" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /invites/{token}/accept:
+    post:
+      tags: [auth]
+      operationId: acceptInvite
+      x-contract: strict
+      security: []
+      summary: Create an account from an invite (email + password). Signs the new user in.
+      parameters: [{ name: token, in: path, required: true, schema: { type: string, minLength: 20, maxLength: 200 } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InviteAccept" } } }
+      responses:
+        "201": { description: Account created, content: { application/json: { schema: { $ref: "#/components/schemas/MeResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: E-mail already registered, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  # ---------------------------------------------------------------- admin
+  /admin/users:
+    get:
+      tags: [admin]
+      operationId: listUsers
+      x-contract: strict
+      responses:
+        "200": { description: All users, content: { application/json: { schema: { type: object, required: [users], properties: { users: { type: array, items: { $ref: "#/components/schemas/UserSummary" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/users/{userId}:
+    patch:
+      tags: [admin]
+      operationId: updateUserRole
+      x-contract: strict
+      summary: Change a user's role. The last admin cannot be demoted.
+      parameters: [{ $ref: "#/components/parameters/UserId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [role], properties: { role: { $ref: "#/components/schemas/Role" } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/UserSummary" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [admin]
+      operationId: deleteUser
+      x-contract: strict
+      summary: Delete a user and all their data. Requires password re-entry. Cannot delete self or the last admin.
+      parameters: [{ $ref: "#/components/parameters/UserId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FreshAuth" } } }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { description: Wrong password, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/invites:
+    get:
+      tags: [admin]
+      operationId: listInvites
+      x-contract: strict
+      responses:
+        "200": { description: Open and used invites, content: { application/json: { schema: { type: object, required: [invites], properties: { invites: { type: array, items: { $ref: "#/components/schemas/Invite" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [admin]
+      operationId: createInvite
+      x-contract: strict
+      summary: Create a single-use invite. The link is returned once and never stored in clear.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InviteCreate" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/InviteCreated" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/invites/{inviteId}:
+    delete:
+      tags: [admin]
+      operationId: revokeInvite
+      x-contract: strict
+      parameters: [{ name: inviteId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "204": { description: Revoked }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/audit:
+    get:
+      tags: [admin]
+      operationId: listAuditLog
+      x-contract: strict
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 }, description: "Return entries with id < before (paging)." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200": { description: Newest first, content: { application/json: { schema: { type: object, required: [entries], properties: { entries: { type: array, items: { $ref: "#/components/schemas/AuditEntry" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- sharing
+  /instances:
+    get:
+      tags: [sharing]
+      operationId: listInstances
+      x-contract: strict
+      summary: The caller's own instances plus instances shared with them.
+      responses:
+        "200": { description: Instances, content: { application/json: { schema: { type: object, required: [own, shared], properties: { own: { type: array, items: { $ref: "#/components/schemas/Instance" } }, shared: { type: array, items: { $ref: "#/components/schemas/Instance" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /instances/{instanceId}:
+    patch:
+      tags: [sharing]
+      operationId: renameInstance
+      x-contract: strict
+      summary: Owner only.
+      parameters: [{ $ref: "#/components/parameters/InstanceId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: [string, "null"], maxLength: 80 } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Instance" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /instances/{instanceId}/shares:
+    get:
+      tags: [sharing]
+      operationId: listShares
+      x-contract: strict
+      summary: Owner only.
+      parameters: [{ $ref: "#/components/parameters/InstanceId" }]
+      responses:
+        "200": { description: Shares of this instance, content: { application/json: { schema: { type: object, required: [shares], properties: { shares: { type: array, items: { $ref: "#/components/schemas/Share" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [sharing]
+      operationId: createShare
+      x-contract: strict
+      summary: Owner only. Sharing again with the same user replaces the permission.
+      parameters: [{ $ref: "#/components/parameters/InstanceId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ShareCreate" } } }
+      responses:
+        "201": { description: Shared, content: { application/json: { schema: { $ref: "#/components/schemas/Share" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /instances/{instanceId}/shares/{shareId}:
+    patch:
+      tags: [sharing]
+      operationId: updateShare
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/InstanceId" }, { $ref: "#/components/parameters/ShareId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [permission], properties: { permission: { $ref: "#/components/schemas/Permission" } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Share" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [sharing]
+      operationId: deleteShare
+      x-contract: strict
+      summary: The owner revokes, or the grantee leaves.
+      parameters: [{ $ref: "#/components/parameters/InstanceId" }, { $ref: "#/components/parameters/ShareId" }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /users/directory:
+    get:
+      tags: [sharing]
+      operationId: listShareTargets
+      x-contract: strict
+      summary: Other users the caller can share with (id, name, e-mail only).
+      responses:
+        "200": { description: Users, content: { application/json: { schema: { type: object, required: [users], properties: { users: { type: array, items: { $ref: "#/components/schemas/UserRef" } } } } } } }
+
+  # ---------------------------------------------------------------- spaces
+  /spaces:
+    get:
+      tags: [spaces]
+      operationId: listSpaces
+      x-contract: strict
+      responses:
+        "200": { description: The caller's spaces, content: { application/json: { schema: { type: object, required: [spaces], properties: { spaces: { type: array, items: { $ref: "#/components/schemas/SpaceSummary" } } } } } } }
+    post:
+      tags: [spaces]
+      operationId: createSpace
+      x-contract: strict
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SpaceCreate" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Space" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /spaces/{spaceId}:
+    get:
+      tags: [spaces]
+      operationId: getSpace
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/SpaceId" }, { name: version, in: query, schema: { type: integer, minimum: 1 } }]
+      responses:
+        "200": { description: The space with its current (or requested) layout, content: { application/json: { schema: { $ref: "#/components/schemas/Space" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [spaces]
+      operationId: saveSpace
+      x-contract: strict
+      summary: Save a new layout version. `baseVersion` must equal the current version (optimistic locking).
+      parameters: [{ $ref: "#/components/parameters/SpaceId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SpaceSave" } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Space" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Someone saved first, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [spaces]
+      operationId: deleteSpace
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/SpaceId" }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /spaces/{spaceId}/versions:
+    get:
+      tags: [spaces]
+      operationId: listSpaceVersions
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/SpaceId" }]
+      responses:
+        "200": { description: "Versions, newest first", content: { application/json: { schema: { type: object, required: [versions], properties: { versions: { type: array, items: { type: object, required: [version, createdAt], properties: { version: { type: integer }, createdAt: { type: string, format: date-time } } } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /widgets/data:
+    post:
+      tags: [spaces]
+      operationId: getWidgetData
+      x-contract: strict
+      summary: "Data for several blocks at once (one round trip per space). Each block is authorised separately; a block without access gets `error: not_found`."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [blocks], properties: { blocks: { type: array, maxItems: 60, items: { $ref: "#/components/schemas/LayoutBlock" } } } } } }
+      responses:
+        "200": { description: Data keyed by block id, content: { application/json: { schema: { type: object, required: [data], properties: { data: { type: object, additionalProperties: { $ref: "#/components/schemas/WidgetData" } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  # ---------------------------------------------------------------- shopping
+  /shopping:
+    get:
+      tags: [shopping]
+      operationId: getShopping
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses:
+        "200": { description: "List, catalog and sections", content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingState" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /shopping/items:
+    post:
+      tags: [shopping]
+      operationId: addShoppingItem
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingItemCreate" } } }
+      responses:
+        "200": { description: New state, content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingState" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /shopping/items/{id}:
+    patch:
+      tags: [shopping]
+      operationId: updateShoppingItem
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingItemUpdate" } } }
+      responses:
+        "200": { description: New state, content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingState" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [shopping]
+      operationId: deleteShoppingItem
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: New state, content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingState" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /shopping/items/{id}/snooze:
+    post:
+      tags: [shopping]
+      operationId: snoozeShoppingItem
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /shopping/categories:
+    post:
+      tags: [shopping]
+      operationId: createShoppingCategory
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "400": { $ref: "#/components/responses/BadRequest" } }
+    put:
+      tags: [shopping]
+      operationId: reorderShoppingCategories
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "400": { $ref: "#/components/responses/BadRequest" } }
+  /shopping/categories/{id}:
+    patch:
+      tags: [shopping]
+      operationId: updateShoppingCategory
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [shopping]
+      operationId: deleteShoppingCategory
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /shopping/finish:
+    post:
+      tags: [shopping]
+      operationId: finishShoppingTrip
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+
+  # ---------------------------------------------------------------- calendar
+  /calendar:
+    get:
+      tags: [calendar]
+      operationId: getCalendarState
+      x-contract: loose
+      summary: Connection state and calendars.
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /calendar/account:
+    put:
+      tags: [calendar]
+      operationId: saveCalendarOAuthClient
+      x-contract: loose
+      summary: Owner only. Optional since v2 when GOOGLE_CLIENT_ID is set in env.
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+    delete:
+      tags: [calendar]
+      operationId: disconnectCalendar
+      x-contract: loose
+      summary: Owner only.
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /calendar/oauth/start:
+    get:
+      tags: [calendar]
+      operationId: startCalendarOAuth
+      x-contract: loose
+      summary: Owner only. Redirects to Google consent (also grants Tasks scope since v2).
+      responses: { "302": { description: Redirect to Google } }
+  /calendar/oauth/callback:
+    get:
+      tags: [calendar]
+      operationId: calendarOAuthCallback
+      x-contract: loose
+      security: []
+      summary: Google redirects here; checks the session and state itself.
+      responses: { "302": { description: Back to /calendar } }
+  /calendar/calendars/{id}:
+    patch:
+      tags: [calendar]
+      operationId: updateCalendar
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /calendar/events:
+    get:
+      tags: [calendar]
+      operationId: listCalendarEvents
+      x-contract: strict
+      parameters:
+        - { $ref: "#/components/parameters/Instance" }
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200": { description: Events overlapping the range, content: { application/json: { schema: { type: object, required: [events], properties: { events: { type: array, items: { $ref: "#/components/schemas/CalendarEvent" } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [calendar]
+      operationId: createCalendarEvent
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CalendarEventInput" } } } }
+      responses:
+        "200": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/CalendarEvent" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /calendar/events/{id}:
+    patch:
+      tags: [calendar]
+      operationId: updateCalendarEvent
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CalendarEventPatch" } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/CalendarEvent" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [calendar]
+      operationId: deleteCalendarEvent
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /calendar/sync:
+    post:
+      tags: [calendar]
+      operationId: syncCalendar
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+
+  # ---------------------------------------------------------------- tasks
+  /tasks/lists:
+    get:
+      tags: [tasks]
+      operationId: listTaskLists
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses:
+        "200": { description: Google task lists, content: { application/json: { schema: { type: object, required: [connected, lists], properties: { connected: { type: boolean, description: "False until the owner has granted the Tasks scope." }, lists: { type: array, items: { $ref: "#/components/schemas/TaskList" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [tasks]
+      operationId: createTaskList
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [title], properties: { title: { type: string, minLength: 1, maxLength: 200 } } } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TaskList" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tasks/lists/{listId}:
+    patch:
+      tags: [tasks]
+      operationId: renameTaskList
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [title], properties: { title: { type: string, minLength: 1, maxLength: 200 } } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/TaskList" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [tasks]
+      operationId: deleteTaskList
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tasks/lists/{listId}/tasks:
+    get:
+      tags: [tasks]
+      operationId: listTasks
+      x-contract: strict
+      parameters:
+        - { $ref: "#/components/parameters/Instance" }
+        - { $ref: "#/components/parameters/ListId" }
+        - { name: showCompleted, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200": { description: Tasks, content: { application/json: { schema: { type: object, required: [tasks], properties: { tasks: { type: array, items: { $ref: "#/components/schemas/Task" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [tasks]
+      operationId: createTask
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TaskInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tasks/lists/{listId}/tasks/{taskId}:
+    patch:
+      tags: [tasks]
+      operationId: updateTask
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }, { $ref: "#/components/parameters/TaskId" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TaskPatch" } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [tasks]
+      operationId: deleteTask
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }, { $ref: "#/components/parameters/TaskId" }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- smart home
+  /smart-home/connection:
+    get:
+      tags: [smartHome]
+      operationId: getHomeAssistantConnection
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses:
+        "200": { description: Connection state (never the token), content: { application/json: { schema: { $ref: "#/components/schemas/HaConnection" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [smartHome]
+      operationId: saveHomeAssistantConnection
+      x-contract: strict
+      summary: Owner only. Tests the URL + token against Home Assistant before saving (token stored encrypted).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/HaConnectionInput" } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/HaConnection" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { description: Home Assistant unreachable or token rejected, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [smartHome]
+      operationId: deleteHomeAssistantConnection
+      x-contract: strict
+      summary: Owner only.
+      responses: { "204": { description: Removed } }
+  /smart-home/rooms:
+    get:
+      tags: [smartHome]
+      operationId: listRooms
+      x-contract: strict
+      summary: Rooms (Home Assistant areas, with local overrides) and their entities with current state.
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses:
+        "200": { description: Rooms, content: { application/json: { schema: { type: object, required: [rooms], properties: { rooms: { type: array, items: { $ref: "#/components/schemas/Room" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: Home Assistant unreachable, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /smart-home/rooms/{roomId}:
+    patch:
+      tags: [smartHome]
+      operationId: updateRoom
+      x-contract: strict
+      summary: Local override of a room's name, order or hidden flag (never written to Home Assistant).
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { name: roomId, in: path, required: true, schema: { type: string, maxLength: 200 } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { name: { type: [string, "null"], maxLength: 80 }, sortOrder: { type: integer }, hidden: { type: boolean } } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Room" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /smart-home/entities/{entityId}/actions:
+    post:
+      tags: [smartHome]
+      operationId: runEntityAction
+      x-contract: strict
+      summary: Run an allow-listed action (needs edit). Only domains light, switch, cover, climate, fan, media_player, vacuum, scene, script, button, lock (lock needs owner).
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/EntityId" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/EntityAction" } } } }
+      responses:
+        "200": { description: New entity state, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: Home Assistant refused or unreachable, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /smart-home/events:
+    get:
+      tags: [smartHome]
+      operationId: streamSmartHomeEvents
+      x-contract: strict
+      summary: "Server-Sent Events stream of entity state changes for this instance (`event: state`, data = Entity JSON). Heartbeat comment every 25 s."
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses:
+        "200": { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- printer
+  /printer:
+    get:
+      tags: [printer]
+      operationId: getPrinterStatus
+      x-contract: strict
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses:
+        "200": { description: Printer status read from Home Assistant, content: { application/json: { schema: { $ref: "#/components/schemas/PrinterStatus" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /printer/settings:
+    put:
+      tags: [printer]
+      operationId: savePrinterSettings
+      x-contract: strict
+      summary: Owner only. Which Home Assistant instance and entity prefix the printer uses (no printer setting is changed).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PrinterSettings" } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/PrinterStatus" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /printer/discover:
+    get:
+      tags: [printer]
+      operationId: discoverPrinters
+      x-contract: strict
+      summary: Owner only. Bambu printers found in the owner's Home Assistant (entity prefixes).
+      responses:
+        "200": { description: Candidates, content: { application/json: { schema: { type: object, required: [printers], properties: { printers: { type: array, items: { type: object, required: [entityPrefix, name], properties: { entityPrefix: { type: string }, name: { type: string } } } } } } } } }
+  /printer/actions:
+    post:
+      tags: [printer]
+      operationId: runPrinterAction
+      x-contract: strict
+      summary: Pause, resume or stop. Needs edit **and** the capability reported in PrinterStatus.capabilities.
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [action], properties: { action: { type: string, enum: [pause, resume, stop] } } } } } }
+      responses:
+        "200": { description: New status, content: { application/json: { schema: { $ref: "#/components/schemas/PrinterStatus" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Capability not available, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /printer/camera:
+    get:
+      tags: [printer]
+      operationId: getPrinterCamera
+      x-contract: strict
+      summary: Latest camera snapshot proxied from Home Assistant (no HA token reaches the client).
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses:
+        "200": { description: JPEG, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- nutrition
+  /nutrition:
+    get:
+      tags: [nutrition]
+      operationId: getNutritionDay
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { name: day, in: query, schema: { type: string, format: date } }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/stats:
+    get:
+      tags: [nutrition]
+      operationId: getNutritionStats
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/goals:
+    put:
+      tags: [nutrition]
+      operationId: setNutritionGoals
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/entries:
+    post:
+      tags: [nutrition]
+      operationId: addNutritionEntry
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/entries/{id}:
+    patch:
+      tags: [nutrition]
+      operationId: updateNutritionEntry
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [nutrition]
+      operationId: deleteNutritionEntry
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/foods:
+    post:
+      tags: [nutrition]
+      operationId: createNutritionFood
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/foods/{id}:
+    patch:
+      tags: [nutrition]
+      operationId: updateNutritionFood
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [nutrition]
+      operationId: deleteNutritionFood
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+
+  # ---------------------------------------------------------------- finance
+  /finance:
+    get:
+      tags: [finance]
+      operationId: getFinanceOverview
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /finance/transactions:
+    get:
+      tags: [finance]
+      operationId: listFinanceTransactions
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /finance/net-worth:
+    get:
+      tags: [finance]
+      operationId: getNetWorth
+      x-contract: loose
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /finance/connections:
+    post:
+      tags: [finance]
+      operationId: createFinanceConnection
+      x-contract: loose
+      summary: Owner only (bank credentials).
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /finance/connections/{id}:
+    patch:
+      tags: [finance]
+      operationId: updateFinanceConnection
+      x-contract: loose
+      summary: Owner only.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [finance]
+      operationId: deleteFinanceConnection
+      x-contract: loose
+      summary: Owner only.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /finance/connections/{id}/sync:
+    post:
+      tags: [finance]
+      operationId: syncFinanceConnection
+      x-contract: loose
+      summary: Needs edit.
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+
+  # ---------------------------------------------------------------- server (admin)
+  /server:
+    get: { tags: [server], operationId: getServerState, x-contract: loose, summary: Admin only., responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } } }
+  /server/history:
+    get: { tags: [server], operationId: getServerHistory, x-contract: loose, summary: Admin only., responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+  /server/breakdown:
+    get: { tags: [server], operationId: getServerBreakdown, x-contract: loose, summary: Admin only., responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+  /server/containers/{name}/{action}:
+    post:
+      tags: [server]
+      operationId: runContainerAction
+      x-contract: loose
+      summary: Admin only. start, stop or restart.
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string, enum: [start, stop, restart] } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /server/containers/{name}/logs:
+    get:
+      tags: [server]
+      operationId: streamContainerLogs
+      x-contract: loose
+      summary: Admin only.
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Log stream, content: { text/plain: { schema: { type: string } } } } }
+
+  # ---------------------------------------------------------------- apps (admin)
+  /apps:
+    get: { tags: [apps], operationId: listApps, x-contract: loose, summary: Admin only., responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } } }
+  /apps/{id}/install:
+    post: { tags: [apps], operationId: installApp, x-contract: loose, summary: Admin only; password re-entry., parameters: [{ $ref: "#/components/parameters/Id" }], requestBody: { required: true, content: { application/json: { schema: { type: object } } } }, responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+  /apps/{id}/uninstall:
+    post: { tags: [apps], operationId: uninstallApp, x-contract: loose, summary: Admin only; password re-entry., parameters: [{ $ref: "#/components/parameters/Id" }], requestBody: { required: true, content: { application/json: { schema: { type: object } } } }, responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+  /apps/{id}/action:
+    post: { tags: [apps], operationId: runAppAction, x-contract: loose, summary: Admin only., parameters: [{ $ref: "#/components/parameters/Id" }], requestBody: { required: true, content: { application/json: { schema: { type: object } } } }, responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+  /apps/jobs/{jobId}:
+    get: { tags: [apps], operationId: getAppJob, x-contract: loose, summary: Admin only., parameters: [{ name: jobId, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+
+  # ---------------------------------------------------------------- notifications
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      x-contract: strict
+      responses:
+        "200": { description: Newest first, content: { application/json: { schema: { type: object, required: [notifications, unread], properties: { unread: { type: integer }, notifications: { type: array, items: { $ref: "#/components/schemas/Notification" } } } } } } }
+  /notifications/{id}/read:
+    post: { tags: [notifications], operationId: markNotificationRead, x-contract: loose, parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+  /notifications/read-all:
+    post: { tags: [notifications], operationId: markAllNotificationsRead, x-contract: loose, responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
+
+components:
+  securitySchemes:
+    cookieAuth: { type: apiKey, in: cookie, name: better-auth.session_token, description: "Browser session (HttpOnly). Name gets a __Secure- prefix over HTTPS." }
+    bearerAuth: { type: http, scheme: bearer, description: "Session token from POST /auth/mobile/token (Android app)." }
+
+  parameters:
+    Instance: { name: instance, in: query, required: false, description: "A module instance shared with the caller. Omit for the caller's own instance.", schema: { type: string, format: uuid } }
+    InstanceId: { name: instanceId, in: path, required: true, schema: { type: string, format: uuid } }
+    ShareId: { name: shareId, in: path, required: true, schema: { type: string, format: uuid } }
+    SpaceId: { name: spaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+    Id: { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+    ListId: { name: listId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+    TaskId: { name: taskId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+    EntityId: { name: entityId, in: path, required: true, schema: { type: string, pattern: "^[a-z_]+\\.[a-z0-9_]+$" } }
+
+  responses:
+    Unauthorized: { description: Not signed in, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Does not exist or the caller has no access, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: Invalid input, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    TooManyRequests: { description: Rate limited (see Retry-After), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    LooseOk: { description: "OK (response body not yet specified: x-contract loose)", content: { application/json: { schema: { type: object } } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties: { error: { type: string, pattern: "^[a-z0-9_]+$" } }
+    Health:
+      type: object
+      required: [status]
+      properties: { status: { type: string, enum: [ok, db_unreachable] } }
+    Role: { type: string, enum: [admin, member] }
+    Permission: { type: string, enum: [view, edit] }
+    Locale: { type: string, enum: [he, en] }
+    Theme: { type: string, enum: [system, light, dark] }
+    ShareableModule: { type: string, enum: [shopping, calendar, tasks, finance, nutrition, smartHome, printer] }
+    UserRef:
+      type: object
+      required: [id, name, email]
+      properties: { id: { type: string }, name: { type: string }, email: { type: string, format: email } }
+    UserSummary:
+      allOf:
+        - $ref: "#/components/schemas/UserRef"
+        - type: object
+          required: [role, createdAt]
+          properties: { role: { $ref: "#/components/schemas/Role" }, createdAt: { type: string, format: date-time } }
+    MeResponse:
+      type: object
+      required: [user, features]
+      properties:
+        user:
+          allOf:
+            - $ref: "#/components/schemas/UserSummary"
+            - type: object
+              required: [locale, theme]
+              properties: { locale: { oneOf: [{ $ref: "#/components/schemas/Locale" }, { type: "null" }] }, theme: { $ref: "#/components/schemas/Theme" } }
+        features:
+          type: object
+          required: [googleLogin]
+          properties: { googleLogin: { type: boolean } }
+    MeUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        locale: { $ref: "#/components/schemas/Locale" }
+        theme: { $ref: "#/components/schemas/Theme" }
+    Module:
+      type: object
+      required: [id, href, icon, status, kind]
+      properties:
+        id: { type: string }
+        href: { type: string }
+        icon: { type: string }
+        status: { type: string, enum: [active, building, planned] }
+        kind: { type: string, enum: [shareable, system], description: "system = admin-only host module" }
+    FreshAuth:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties: { password: { type: string, minLength: 1, maxLength: 256 } }
+    MobileTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_type, code, code_verifier, client_id, redirect_uri]
+      properties:
+        grant_type: { const: authorization_code }
+        code: { type: string, minLength: 20, maxLength: 200 }
+        code_verifier: { type: string, minLength: 43, maxLength: 128, pattern: "^[A-Za-z0-9._~-]+$" }
+        client_id: { const: nexus-android }
+        redirect_uri: { const: "nexus://auth" }
+    MobileTokenResponse:
+      type: object
+      required: [access_token, token_type, expires_at, user]
+      properties:
+        access_token: { type: string }
+        token_type: { const: Bearer }
+        expires_at: { type: string, format: date-time }
+        user: { $ref: "#/components/schemas/UserSummary" }
+    InviteCheck:
+      type: object
+      required: [valid, email, expiresAt]
+      properties: { valid: { const: true }, email: { type: [string, "null"], format: email }, expiresAt: { type: string, format: date-time } }
+    InviteAccept:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email, maxLength: 200 }
+        password: { type: string, minLength: 10, maxLength: 200 }
+    InviteCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        email: { type: [string, "null"], format: email, maxLength: 200 }
+        role: { $ref: "#/components/schemas/Role" }
+        expiresInDays: { type: integer, minimum: 1, maximum: 30, default: 7 }
+    Invite:
+      type: object
+      required: [id, email, role, createdAt, expiresAt, usedAt, usedBy]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: [string, "null"] }
+        role: { $ref: "#/components/schemas/Role" }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        usedAt: { type: [string, "null"], format: date-time }
+        usedBy: { oneOf: [{ $ref: "#/components/schemas/UserRef" }, { type: "null" }] }
+    InviteCreated:
+      allOf:
+        - $ref: "#/components/schemas/Invite"
+        - type: object
+          required: [url]
+          properties: { url: { type: string, format: uri, description: "Shown once. Contains the secret token." } }
+    AuditEntry:
+      type: object
+      required: [id, actor, action, target, meta, ip, at]
+      properties:
+        id: { type: integer }
+        actor: { oneOf: [{ $ref: "#/components/schemas/UserRef" }, { type: "null" }] }
+        action: { type: string }
+        target: { type: [string, "null"] }
+        meta: { type: object, additionalProperties: { type: [string, number, boolean, "null"] } }
+        ip: { type: [string, "null"] }
+        at: { type: string, format: date-time }
+    Instance:
+      type: object
+      required: [id, module, name, owner, permission]
+      properties:
+        id: { type: string, format: uuid }
+        module: { $ref: "#/components/schemas/ShareableModule" }
+        name: { type: [string, "null"] }
+        owner: { $ref: "#/components/schemas/UserRef" }
+        permission: { type: string, enum: [owner, view, edit], description: "The caller's access." }
+    Share:
+      type: object
+      required: [id, instanceId, grantee, permission, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        instanceId: { type: string, format: uuid }
+        grantee: { $ref: "#/components/schemas/UserRef" }
+        permission: { $ref: "#/components/schemas/Permission" }
+        createdAt: { type: string, format: date-time }
+    ShareCreate:
+      type: object
+      additionalProperties: false
+      required: [granteeId, permission]
+      properties: { granteeId: { type: string, minLength: 1, maxLength: 100 }, permission: { $ref: "#/components/schemas/Permission" } }
+    Layout:
+      description: Defined by contracts/layout.schema.json (validated server-side with that file).
+      type: object
+      required: [schemaVersion, columns, blocks]
+      properties:
+        schemaVersion: { const: 1 }
+        columns: { type: integer, enum: [4, 8, 12] }
+        blocks: { type: array, maxItems: 60, items: { $ref: "#/components/schemas/LayoutBlock" } }
+    LayoutBlock:
+      description: One block; full rules per type in contracts/layout.schema.json.
+      type: object
+      required: [id, type, grid]
+      properties:
+        id: { type: string, pattern: "^[a-zA-Z0-9_-]{1,40}$" }
+        type: { type: string }
+        title: { type: string, maxLength: 80 }
+        grid: { type: object, required: [x, y, w, h], properties: { x: { type: integer }, y: { type: integer }, w: { type: integer }, h: { type: integer } } }
+        source: { type: object, required: [instanceId], properties: { instanceId: { type: string, format: uuid } } }
+        config: { type: object }
+    SpaceSummary:
+      type: object
+      required: [id, name, icon, sortOrder, currentVersion, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        icon: { type: [string, "null"] }
+        sortOrder: { type: integer }
+        currentVersion: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    Space:
+      allOf:
+        - $ref: "#/components/schemas/SpaceSummary"
+        - type: object
+          required: [version, layout]
+          properties: { version: { type: integer }, layout: { $ref: "#/components/schemas/Layout" } }
+    SpaceCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        icon: { type: [string, "null"], maxLength: 40 }
+        layout: { $ref: "#/components/schemas/Layout" }
+    SpaceSave:
+      type: object
+      additionalProperties: false
+      required: [baseVersion, layout]
+      properties:
+        baseVersion: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        icon: { type: [string, "null"], maxLength: 40 }
+        sortOrder: { type: integer }
+        layout: { $ref: "#/components/schemas/Layout" }
+    WidgetData:
+      type: object
+      required: [type]
+      description: "`data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {tasks: Task[]}; smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today, finance.summary, server.stats → objects documented in docs/custom-spaces.md; heading → {}."
+      properties:
+        type: { type: string }
+        permission: { type: string, enum: [owner, view, edit] }
+        data: { type: object }
+        error: { type: string, enum: [not_found, unavailable, unsupported] }
+
+    ShoppingCategory:
+      type: object
+      required: [id, name, emoji, sortOrder]
+      properties: { id: { type: string, format: uuid }, name: { type: string }, emoji: { type: [string, "null"] }, sortOrder: { type: integer } }
+    ShoppingItem:
+      type: object
+      required: [id, name, emoji, categoryId, quantity, state]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        emoji: { type: [string, "null"] }
+        categoryId: { type: [string, "null"], format: uuid }
+        quantity: { type: [string, "null"] }
+        state: { type: string, enum: ["off", needed, in_cart] }
+        cycleDays: { type: [integer, "null"] }
+        lastPurchasedAt: { type: [string, "null"], format: date-time }
+        snoozedUntil: { type: [string, "null"], format: date-time }
+    ShoppingState:
+      type: object
+      description: Complete list state (the web app's existing shoppingResponse). WP3/WP6 must keep this in sync with apps/web/src/lib/shopping-api.ts.
+      required: [items, categories]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ShoppingItem" } }
+        categories: { type: array, items: { $ref: "#/components/schemas/ShoppingCategory" } }
+      additionalProperties: true
+    ShoppingItemCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        categoryId: { type: [string, "null"], format: uuid }
+        quantity: { type: [string, "null"], maxLength: 40 }
+    ShoppingItemUpdate:
+      type: object
+      additionalProperties: true
+      description: Partial update (state, name, quantity, category, cycle). Exact fields mirror itemUpdateSchema in shopping-api.ts.
+
+    CalendarEvent:
+      type: object
+      required: [id, calendarId, title, allDay, startAt, endAt]
+      properties:
+        id: { type: string }
+        calendarId: { type: string }
+        title: { type: string }
+        description: { type: [string, "null"]  }
+        location: { type: [string, "null"] }
+        allDay: { type: boolean }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time, description: Exclusive }
+        startDate: { type: [string, "null"], format: date }
+        endDate: { type: [string, "null"], format: date }
+        colorId: { type: [string, "null"] }
+        color: { type: [string, "null"], description: "Resolved hex color" }
+        recurringEventId: { type: [string, "null"] }
+        writable: { type: boolean }
+      additionalProperties: true
+    CalendarEventInput:
+      type: object
+      required: [calendarId, title, allDay]
+      additionalProperties: true
+      properties:
+        calendarId: { type: string }
+        title: { type: string, maxLength: 500 }
+        description: { type: [string, "null"], maxLength: 8000  }
+        location: { type: [string, "null"], maxLength: 500 }
+        allDay: { type: boolean }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        colorId: { type: [string, "null"] }
+    CalendarEventPatch:
+      type: object
+      additionalProperties: true
+      description: Any subset of CalendarEventInput.
+
+    TaskList:
+      type: object
+      required: [id, title, updatedAt]
+      properties: { id: { type: string }, title: { type: string }, updatedAt: { type: string, format: date-time } }
+    Task:
+      type: object
+      required: [id, listId, title, status, notes, due, completedAt, parentId, position]
+      properties:
+        id: { type: string }
+        listId: { type: string }
+        title: { type: string }
+        notes: { type: [string, "null"] }
+        status: { type: string, enum: [needsAction, completed] }
+        due: { type: [string, "null"], format: date, description: "Google Tasks stores a date only." }
+        completedAt: { type: [string, "null"], format: date-time }
+        parentId: { type: [string, "null"] }
+        position: { type: string }
+    TaskInput:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 1024 }
+        notes: { type: [string, "null"], maxLength: 8192 }
+        due: { type: [string, "null"], format: date }
+        parentId: { type: [string, "null"] }
+    TaskPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 1024 }
+        notes: { type: [string, "null"], maxLength: 8192 }
+        due: { type: [string, "null"], format: date }
+        status: { type: string, enum: [needsAction, completed] }
+        moveToListId: { type: string }
+        previousTaskId: { type: [string, "null"], description: "Reorder: place after this task (null = first)." }
+
+    HaConnection:
+      type: object
+      required: [configured, url, status, haVersion, lastError]
+      properties:
+        configured: { type: boolean }
+        url: { type: [string, "null"], format: uri }
+        status: { type: string, enum: [not_configured, connected, unreachable, unauthorized] }
+        haVersion: { type: [string, "null"] }
+        lastError: { type: [string, "null"] }
+    HaConnectionInput:
+      type: object
+      additionalProperties: false
+      required: [url, token]
+      properties:
+        url: { type: string, format: uri, maxLength: 300, description: "e.g. http://<ha-lan-ip>:8123. Must be http(s); no path." }
+        token: { type: string, minLength: 20, maxLength: 1000, description: "Long-lived access token (stored encrypted, never returned)." }
+    Room:
+      type: object
+      required: [id, name, haAreaId, sortOrder, hidden, entities]
+      properties:
+        id: { type: string, description: "HA area id, or 'unassigned'" }
+        name: { type: string }
+        haAreaId: { type: [string, "null"] }
+        sortOrder: { type: integer }
+        hidden: { type: boolean }
+        entities: { type: array, items: { $ref: "#/components/schemas/Entity" } }
+    Entity:
+      type: object
+      required: [entityId, domain, name, state, attributes, lastChanged, actions]
+      properties:
+        entityId: { type: string }
+        domain: { type: string }
+        name: { type: string }
+        state: { type: string }
+        attributes: { type: object, description: "Allow-listed attributes only (unit_of_measurement, brightness, color_mode, current_temperature, temperature, hvac_modes, current_position, device_class, icon)." }
+        lastChanged: { type: string, format: date-time }
+        actions: { type: array, items: { type: string }, description: "Actions the caller may run on this entity (empty for view-only)." }
+    EntityAction:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { type: string, enum: [turn_on, turn_off, toggle, open_cover, close_cover, stop_cover, set_cover_position, set_temperature, set_hvac_mode, set_brightness, press, activate, lock, unlock, media_play_pause, start, return_to_base] }
+        value: { type: [number, string, "null"], description: "Brightness 0-255, position 0-100, temperature, or HVAC mode" }
+
+    PrinterStatus:
+      type: object
+      required: [configured, source, online, state, progress, remainingMinutes, temperatures, ams, capabilities, camera, updatedAt]
+      properties:
+        configured: { type: boolean }
+        source: { type: string, enum: [home_assistant, none] }
+        online: { type: boolean }
+        state: { type: string, enum: [idle, preparing, printing, paused, finished, failed, offline, unknown] }
+        jobName: { type: [string, "null"] }
+        progress: { type: [number, "null"], minimum: 0, maximum: 100 }
+        remainingMinutes: { type: [integer, "null"] }
+        layer: { type: [object, "null"], properties: { current: { type: integer }, total: { type: integer } } }
+        temperatures:
+          type: object
+          properties:
+            nozzle: { $ref: "#/components/schemas/Temperature" }
+            bed: { $ref: "#/components/schemas/Temperature" }
+        ams:
+          type: array
+          items:
+            type: object
+            required: [slot, color, material, remainingPct, active]
+            properties:
+              slot: { type: integer }
+              color: { type: [string, "null"], description: "#rrggbb" }
+              material: { type: [string, "null"] }
+              remainingPct: { type: [number, "null"] }
+              active: { type: boolean }
+        capabilities:
+          type: object
+          required: [pause, resume, stop]
+          properties: { pause: { type: boolean }, resume: { type: boolean }, stop: { type: boolean } }
+        camera: { type: boolean, description: "Snapshot available at GET /printer/camera" }
+        updatedAt: { type: [string, "null"], format: date-time }
+    Temperature:
+      type: object
+      properties: { current: { type: [number, "null"] }, target: { type: [number, "null"] } }
+    PrinterSettings:
+      type: object
+      additionalProperties: false
+      required: [entityPrefix]
+      properties:
+        entityPrefix: { type: string, pattern: "^[a-z0-9_]{1,80}$", description: "Prefix of the Bambu Lab integration's entities, e.g. a1_01p00a123456789" }
+
+    Notification:
+      type: object
+      required: [id, module, severity, kind, params, link, readAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        module: { type: string }
+        severity: { type: string, enum: [info, warning, critical] }
+        kind: { type: string, description: Translation key }
+        params: { type: object, additionalProperties: { type: [string, number] } }
+        link: { type: [string, "null"] }
+        readAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }

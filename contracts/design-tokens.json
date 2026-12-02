@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "description": "Nexus design tokens: the single source for colors, radii, spacing and type on web (generated CSS variables) and Android (generated Kotlin theme). Values reproduce the v1 look; a redesign changes only this file.",
+  "color": {
+    "light": {
+      "bg": "#f6f7f9",
+      "surface": "#ffffff",
+      "surface-2": "#eef0f4",
+      "border": "#dfe3ea",
+      "text": "#171a21",
+      "muted": "#5d6675",
+      "accent": "#0f766e",
+      "accent-fg": "#ffffff",
+      "accent-soft": "#d9f2ee",
+      "warning": "#b45309",
+      "warning-soft": "#fdecc8",
+      "danger": "#b91c1c",
+      "danger-soft": "#fbdcdc",
+      "protein": "#0f766e",
+      "carbs": "#c2410c",
+      "fat": "#6d28d9"
+    },
+    "dark": {
+      "bg": "#0e1116",
+      "surface": "#161a22",
+      "surface-2": "#1e232d",
+      "border": "#2a3140",
+      "text": "#e8ebf0",
+      "muted": "#98a2b3",
+      "accent": "#2dd4bf",
+      "accent-fg": "#06201d",
+      "accent-soft": "#123b37",
+      "warning": "#fbbf24",
+      "warning-soft": "#3d2f0b",
+      "danger": "#f87171",
+      "danger-soft": "#401a1a",
+      "protein": "#2dd4bf",
+      "carbs": "#fb923c",
+      "fat": "#a78bfa"
+    }
+  },
+  "radius": { "sm": 6, "md": 10, "lg": 16, "full": 9999 },
+  "space": { "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "2xl": 32 },
+  "font": {
+    "family": { "sans": "Heebo" },
+    "size": { "xs": 12, "sm": 14, "md": 16, "lg": 18, "xl": 22, "2xl": 28 },
+    "weight": { "regular": 400, "medium": 500, "bold": 700 }
+  }
+}

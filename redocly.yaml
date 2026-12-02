@@ -1,0 +1,8 @@
+extends:
+  - recommended
+rules:
+  # Loose v1 endpoints intentionally reuse a generic 200 response (x-contract: loose).
+  operation-4xx-response: warn
+  no-unused-components: warn
+  info-license: off
+  operation-summary: off

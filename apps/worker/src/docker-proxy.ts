@@ -9,9 +9,11 @@ import { allowedDockerPath } from "@panel/core/docker-allowlist";
 
 const SOCKET = process.env.DOCKER_SOCKET ?? "/var/run/docker.sock";
 const PORT = Number(process.env.PORT ?? 2375);
+// The dev stack sets this so testing can never stop containers on the live host (ADR-016).
+const READ_ONLY = process.env.DOCKER_PROXY_READONLY === "true";
 
 const server = http.createServer((request, response) => {
-  const path = allowedDockerPath(request.method, request.url);
+  const path = allowedDockerPath(request.method, request.url, { readOnly: READ_ONLY });
   if (path === null) {
     console.warn(`[docker-proxy] refused ${request.method} ${request.url}`);
     response.writeHead(403, { "Content-Type": "application/json" });
@@ -37,7 +39,7 @@ const server = http.createServer((request, response) => {
   upstream.end();
 });
 
-server.listen(PORT, () => console.log(`Docker proxy listening on ${PORT}`));
+server.listen(PORT, () => console.log(`Docker proxy listening on ${PORT}${READ_ONLY ? " (read-only)" : ""}`));
 process.on("SIGTERM", () => {
   server.close();
   process.exit(0);
