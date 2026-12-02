@@ -29,6 +29,8 @@ export interface Reply {
 
 /** A tiny HTTP client that keeps one session cookie. */
 export class Client {
+  /** Each client comes from its own made-up address, so the per-address rate limits never mix between tests. */
+  readonly ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
   constructor(public cookie = "") {}
 
   async request(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Reply> {
@@ -37,6 +39,7 @@ export class Client {
       redirect: "manual",
       headers: {
         Origin: BASE_URL,
+        "x-forwarded-for": this.ip,
         ...(this.cookie ? { Cookie: this.cookie } : {}),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...extraHeaders,
@@ -76,5 +79,9 @@ export async function signIn(email: string, password = PASSWORD): Promise<Client
     body: JSON.stringify({ email, password }),
   });
   if (!response.ok) throw new Error(`sign-in failed for ${email}: ${response.status}`);
-  return new Client(cookieFrom(response.headers));
+  const client = new Client(cookieFrom(response.headers));
+  return client;
 }
+
+/** The unique address helper for tests that call fetch directly. */
+export const randomIp = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;

@@ -88,6 +88,11 @@ pnpm contract:check              # what CI runs: lint + types up to date
 8. Rotate no credentials without asking.
 9. The owner is an IT/infra person, not a developer: docs must teach how things work.
 
+## Security (ADR-014, WP2)
+- `apps/web/src/proxy.ts` (Next 16 "middleware"): CSRF origin check, `/api/v1` rate limit, CSP with nonce + security headers. Logic and unit tests live in `packages/core/src/{security,rate-limit}.ts`.
+- Mobile sign-in: `/oauth/mobile/authorize` (consent) → `/oauth/mobile/decision` → `POST /api/v1/auth/mobile/token` (PKCE) → bearer session. `docs/security-model.md`, `docs/asvs-l2.md`.
+- New sensitive action? add `audit(request, user.id, action, target)` (`lib/http.ts`) and the action name to `AuditAction`.
+
 ## Naming
 - Product/repo name: Nexus. Default Compose project: `nexus`.
 - The live install keeps `COMPOSE_PROJECT_NAME=home-panel` so it keeps its DB volume
