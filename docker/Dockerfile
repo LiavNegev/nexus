@@ -3,6 +3,9 @@
 # and `agent` (the app store's installer).
 
 FROM node:24-bookworm-slim AS base
+LABEL org.opencontainers.image.source="https://github.com/LiavNegev/nexus" \
+      org.opencontainers.image.description="Nexus: self-hosted, LAN/VPN-only home & life management panel" \
+      org.opencontainers.image.licenses="MIT"
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN npm install -g pnpm@12.18.0
@@ -28,6 +31,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter web build
 
 FROM node:24-bookworm-slim AS web
+LABEL org.opencontainers.image.source="https://github.com/LiavNegev/nexus"
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

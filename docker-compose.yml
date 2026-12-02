@@ -8,9 +8,13 @@ x-app-env: &app-env
   PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-nexus}
   TZ: ${TZ:-Asia/Jerusalem}
 
-x-app-build: &app-build
-  context: .
-  dockerfile: docker/Dockerfile
+# Images: published to GitHub Container Registry on every version tag
+# (.github/workflows/release.yml). Pin a version with NEXUS_VERSION=v2.0.0 in .env.
+# To build from source instead, add -f docker-compose.build.yml (see that file).
+x-images:
+  web: &web-image ${NEXUS_WEB_IMAGE:-ghcr.io/liavnegev/nexus-web:${NEXUS_VERSION:-latest}}
+  worker: &worker-image ${NEXUS_WORKER_IMAGE:-ghcr.io/liavnegev/nexus-worker:${NEXUS_VERSION:-latest}}
+  agent: &agent-image ${NEXUS_AGENT_IMAGE:-ghcr.io/liavnegev/nexus-agent:${NEXUS_VERSION:-latest}}
 
 services:
   db:
@@ -34,7 +38,7 @@ services:
   # container info, stats and logs, and start/stop/restart. Everything else
   # (create, delete, exec, images, volumes, ...) is refused.
   docker-proxy:
-    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
+    image: *worker-image
     restart: unless-stopped
     command: ["node_modules/.bin/tsx", "src/docker-proxy.ts"]
     # Root is needed to open the socket; in exchange the container gets no
@@ -53,10 +57,7 @@ services:
 
   # Applies database migrations, then exits. web and worker wait for it.
   migrate:
-    build:
-      <<: *app-build
-      target: worker
-    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
+    image: *worker-image
     restart: "no"
     command: ["node_modules/.bin/tsx", "../../packages/db/src/migrate-cli.ts"]
     environment:
@@ -69,10 +70,7 @@ services:
         condition: service_healthy
 
   web:
-    build:
-      <<: *app-build
-      target: web
-    image: ${COMPOSE_PROJECT_NAME:-nexus}-web
+    image: *web-image
     restart: unless-stopped
     ports:
       - "${PANEL_BIND:-0.0.0.0}:${PANEL_PORT:-3080}:3000"
@@ -93,7 +91,7 @@ services:
       start_period: 20s
 
   worker:
-    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
+    image: *worker-image
     restart: unless-stopped
     environment: *app-env
     volumes:
@@ -114,10 +112,7 @@ services:
   # role), and creates containers only from the catalog built into its image
   # (packages/core/src/apps), after checking the resolved Compose model (policy.ts).
   app-agent:
-    build:
-      <<: *app-build
-      target: agent
-    image: ${COMPOSE_PROJECT_NAME:-nexus}-agent
+    image: *agent-image
     restart: unless-stopped
     user: root
     cap_drop: [ALL]
@@ -131,7 +126,7 @@ services:
       PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-nexus}
       APPS_ROOT: ${PANEL_APPS_ROOT:-/opt/panel-apps}
       APPS_CONTAINER_PREFIX: ${PANEL_APPS_CONTAINER_PREFIX:-}
-      AGENT_IMAGE: ${COMPOSE_PROJECT_NAME:-nexus}-agent
+      AGENT_IMAGE: *agent-image
       APPS_MEDIA_UID: ${PANEL_MEDIA_UID:-1000}
       APPS_MEDIA_GID: ${PANEL_MEDIA_GID:-1000}
       TZ: ${TZ:-Asia/Jerusalem}
