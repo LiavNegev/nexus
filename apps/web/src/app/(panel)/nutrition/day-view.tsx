@@ -14,14 +14,14 @@ import type { MutationError, Nutrition } from "./use-nutrition";
 
 export function DayView({ nutrition, onSetGoals }: { nutrition: Nutrition; onSetGoals: () => void }) {
   const t = useTranslations("nutrition");
-  const { data, loading, load, day, today } = nutrition;
+  const { data, loading, load, day, today, readOnly } = nutrition;
   const [adding, setAdding] = useState<MealSlot | null>(null);
   const [editing, setEditing] = useState<EntryView | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
       <DayNav day={day} today={today} onChange={(target) => void load(target)} />
-      <Summary isToday={data.day === today} totals={data.totals} goals={data.goals} onSetGoals={onSetGoals} dimmed={loading} />
+      <Summary isToday={data.day === today} totals={data.totals} goals={data.goals} onSetGoals={readOnly ? undefined : onSetGoals} dimmed={loading} />
 
       <div className="grid gap-4 md:grid-cols-2">
         {MEALS.map((meal) => {
@@ -34,17 +34,19 @@ export function DayView({ nutrition, onSetGoals }: { nutrition: Nutrition; onSet
                   {t(`meals.${meal}`)}
                   {entries.length > 0 && <span className="ms-2 text-sm font-normal text-muted">{t("kcal", { value: Math.round(calories) })}</span>}
                 </h2>
-                <Button variant="ghost" className="h-8 px-2 text-accent" onClick={() => setAdding(meal)} aria-label={t("addTo", { meal: t(`meals.${meal}`) })}>
-                  <Plus aria-hidden className="size-4" />
-                  {t("add")}
-                </Button>
+                {!readOnly && (
+                  <Button variant="ghost" className="h-8 px-2 text-accent" onClick={() => setAdding(meal)} aria-label={t("addTo", { meal: t(`meals.${meal}`) })}>
+                    <Plus aria-hidden className="size-4" />
+                    {t("add")}
+                  </Button>
+                )}
               </div>
               {entries.length === 0 ? (
                 <p className="text-sm text-muted">{t("mealEmpty")}</p>
               ) : (
                 <ul className="flex flex-col divide-y divide-border">
                   {entries.map((entry) => (
-                    <EntryRow key={entry.id} entry={entry} onOpen={() => setEditing(entry)} />
+                    <EntryRow key={entry.id} entry={entry} onOpen={() => !readOnly && setEditing(entry)} />
                   ))}
                 </ul>
               )}
@@ -86,7 +88,7 @@ function DayNav({ day, today, onChange }: { day: string; today: string; onChange
   );
 }
 
-function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: boolean; totals: Nutrients; goals: Goals | null; onSetGoals: () => void; dimmed: boolean }) {
+function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: boolean; totals: Nutrients; goals: Goals | null; onSetGoals?: () => void; dimmed: boolean }) {
   const t = useTranslations("nutrition");
   const number = useNumber();
   const goal = goals?.calories ?? null;
@@ -108,9 +110,11 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
             {left >= 0 ? t("left", { value: number(left) }) : t("over", { value: number(-left) })}
           </div>
         ) : (
-          <Button variant="ghost" className="text-accent" onClick={onSetGoals}>
-            {t("goals.set")}
-          </Button>
+          onSetGoals && (
+            <Button variant="ghost" className="text-accent" onClick={onSetGoals}>
+              {t("goals.set")}
+            </Button>
+          )
         )}
       </div>
       {goal !== null && (

@@ -1,0 +1,60 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Every API route must go through an authorization wrapper, so that a new route cannot be
+ * added without an access decision (ADR-003). Add new routes to the code, not to the
+ * allow-list: the allow-list is only for endpoints that are public by contract.
+ */
+const API_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app", "api", "v1");
+
+const PUBLIC_BY_CONTRACT = new Set([
+  "health", // liveness probe, exposes up/down only
+  "calendar/oauth/callback", // Google redirects here; does its own session + state-cookie checks
+  "invites/[token]", // the invite token is the credential
+  "invites/[token]/accept",
+]);
+
+const GUARDS = /\b(withModule|withAdmin|withUser)\s*\(/;
+
+function routeFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return routeFiles(full);
+    return name === "route.ts" ? [full] : [];
+  });
+}
+
+const routes = routeFiles(API_ROOT).map((file) => path.relative(API_ROOT, path.dirname(file)).split(path.sep).join("/"));
+
+describe("API route guard inventory", () => {
+  it("finds the routes", () => {
+    expect(routes.length).toBeGreaterThan(30);
+  });
+
+  it("every route uses withModule, withAdmin or withUser unless public by contract", () => {
+    const unguarded = routes.filter((route) => {
+      if (PUBLIC_BY_CONTRACT.has(route)) return false;
+      return !GUARDS.test(readFileSync(path.join(API_ROOT, route, "route.ts"), "utf8"));
+    });
+    expect(unguarded).toEqual([]);
+  });
+
+  it("the allow-list only names routes that exist", () => {
+    for (const route of PUBLIC_BY_CONTRACT) expect(routes).toContain(route);
+  });
+
+  it("every exported handler of a guarded route is wrapped", () => {
+    // A file with GET guarded but POST left open would pass the check above.
+    const open: string[] = [];
+    for (const route of routes) {
+      if (PUBLIC_BY_CONTRACT.has(route)) continue;
+      const source = readFileSync(path.join(API_ROOT, route, "route.ts"), "utf8");
+      const handlers = source.split(/^export (?:async )?function /m).slice(1);
+      for (const handler of handlers) if (!GUARDS.test(handler)) open.push(`${route}: ${handler.split("(")[0]}`);
+    }
+    expect(open).toEqual([]);
+  });
+});

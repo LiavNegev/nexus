@@ -4,6 +4,7 @@ import type { NetWorthPoint } from "@panel/core/finance";
 import type { TransactionView } from "@panel/core/finance-store";
 import { useCallback, useEffect, useState } from "react";
 import type { FinanceState } from "@/lib/finance-api";
+import { withInstance } from "@/lib/instance";
 
 const IDLE_REFRESH_MS = 30_000;
 // While a sync is running, check often so the result shows up as soon as it lands.
@@ -11,14 +12,14 @@ const ACTIVE_REFRESH_MS = 4_000;
 
 export type FinanceError = "network" | "failed";
 
-export function useFinance(initial: FinanceState) {
+export function useFinance(initial: FinanceState, instanceId: string | null) {
   const [state, setState] = useState(initial);
   const active = state.connections.some((c) => c.status === "queued" || c.status === "syncing");
 
   /** Any change goes through here; every finance endpoint answers with the fresh state. */
   const request = useCallback(async (method: string, path: string, body?: unknown): Promise<FinanceError | null> => {
     try {
-      const response = await fetch(`/api/v1/finance${path}`, {
+      const response = await fetch(withInstance(`/api/v1/finance${path}`, instanceId), {
         method,
         cache: "no-store",
         headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -30,7 +31,7 @@ export function useFinance(initial: FinanceState) {
     } catch {
       return "network";
     }
-  }, []);
+  }, [instanceId]);
 
   useEffect(() => {
     const timer = setInterval(
@@ -42,7 +43,7 @@ export function useFinance(initial: FinanceState) {
     return () => clearInterval(timer);
   }, [active, request]);
 
-  return { state, request, active };
+  return { state, request, active, instanceId };
 }
 
 export type Finance = ReturnType<typeof useFinance>;
@@ -55,7 +56,7 @@ export interface TransactionFilter {
 const PAGE = 50;
 
 /** A filtered, paged list of transactions. `version` changes whenever new data may have arrived. */
-export function useTransactions(filter: TransactionFilter, version: string) {
+export function useTransactions(filter: TransactionFilter, version: string, instanceId: string | null) {
   const [page, setPage] = useState<{ key: string; items: TransactionView[]; total: number } | null>(null);
   const key = `${filter.accountId}|${filter.search}|${version}`;
 
@@ -65,7 +66,7 @@ export function useTransactions(filter: TransactionFilter, version: string) {
       if (filter.accountId) query.set("accountId", filter.accountId);
       if (filter.search) query.set("search", filter.search);
       try {
-        const response = await fetch(`/api/v1/finance/transactions?${query}`, { cache: "no-store" });
+        const response = await fetch(withInstance(`/api/v1/finance/transactions?${query}`, instanceId), { cache: "no-store" });
         if (!response.ok) return;
         const body = (await response.json()) as { items: TransactionView[]; total: number };
         setPage({ key: `${filter.accountId}|${filter.search}|${version}`, items: [...previous, ...body.items], total: body.total });
@@ -73,7 +74,7 @@ export function useTransactions(filter: TransactionFilter, version: string) {
         // keep the current list
       }
     },
-    [filter.accountId, filter.search, version],
+    [filter.accountId, filter.search, version, instanceId],
   );
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export function useTransactions(filter: TransactionFilter, version: string) {
  * The net-worth history. Not part of the polled state: it changes only when a
  * sync lands, so it is fetched once and again whenever `version` changes.
  */
-export function useNetWorth(version: string) {
+export function useNetWorth(version: string, instanceId: string | null) {
   const [points, setPoints] = useState<NetWorthPoint[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -103,7 +104,7 @@ export function useNetWorth(version: string) {
     let cancelled = false;
     void (async () => {
       try {
-        const response = await fetch("/api/v1/finance/net-worth", { cache: "no-store" });
+        const response = await fetch(withInstance("/api/v1/finance/net-worth", instanceId), { cache: "no-store" });
         if (cancelled) return;
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const body = (await response.json()) as { points: NetWorthPoint[] };
@@ -118,7 +119,7 @@ export function useNetWorth(version: string) {
     return () => {
       cancelled = true;
     };
-  }, [version, attempt]);
+  }, [version, attempt, instanceId]);
 
   return { points, failed, retry: () => setAttempt((n) => n + 1) };
 }

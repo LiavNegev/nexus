@@ -1,12 +1,14 @@
 "use server";
 
 import { createNotification } from "@panel/core/notifications";
-import { getDb } from "@panel/db";
+import { getDb, schema } from "@panel/db";
+import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isLocale, LOCALE_COOKIE } from "@/i18n/config";
 import { countUsers, getAuth } from "./auth";
+import { getCurrentUser } from "./session";
 
 export async function setLocale(locale: string): Promise<void> {
   if (!isLocale(locale)) return;
@@ -15,6 +17,9 @@ export async function setLocale(locale: string): Promise<void> {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   });
+  // A signed-in user's saved language wins over the cookie, so keep it in step (ADR-013).
+  const user = await getCurrentUser();
+  if (user) await getDb().update(schema.user).set({ locale, updatedAt: new Date() }).where(eq(schema.user.id, user.id));
 }
 
 const setupSchema = z.object({

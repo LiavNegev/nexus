@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getBreakdown } from "@/lib/server-data";
-import { withUser } from "@/lib/session";
+import { withAdmin } from "@/lib/session";
 
 const querySchema = z.object({
   range: z.enum(["1h", "24h", "7d"]),
@@ -14,7 +14,7 @@ const querySchema = z.object({
 
 /** Which containers used the CPU and memory at one point of the history charts. */
 export function GET(request: Request) {
-  return withUser(async () => {
+  return withAdmin(async () => {
     const query = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
     if (!query.success) return NextResponse.json({ error: "invalid_query" }, { status: 400 });
     return NextResponse.json(await getBreakdown(query.data.range, query.data.from));

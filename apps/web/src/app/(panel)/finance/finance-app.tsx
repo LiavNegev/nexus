@@ -3,7 +3,10 @@
 import type { ProviderDefinition } from "@panel/core/finance";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { ShareButton } from "@/components/share-button";
+import { SharedBanner } from "@/components/shared-banner";
 import { cn } from "@/lib/cn";
+import { isOwner, type InstanceView } from "@/lib/instance";
 import type { FinanceState } from "@/lib/finance-api";
 import { Connections } from "./connections";
 import { Overview } from "./overview";
@@ -12,18 +15,23 @@ import { useFinance } from "./use-finance";
 type Tab = "overview" | "connections";
 const TABS: Tab[] = ["overview", "connections"];
 
-export function FinanceApp({ initial, providers, initialTab }: { initial: FinanceState; providers: ProviderDefinition[]; initialTab: Tab }) {
+export function FinanceApp({ initial, providers, initialTab, instance }: { initial: FinanceState; providers: ProviderDefinition[]; initialTab: Tab; instance: InstanceView }) {
   const t = useTranslations("finance");
   const tModule = useTranslations("modules.finance");
-  const finance = useFinance(initial);
+  const finance = useFinance(initial, instance.instanceId);
+  const owner = isOwner(instance);
   const [tab, setTab] = useState<Tab>(initialTab);
   const problems = finance.state.connections.filter((c) => c.status === "error").length;
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">{tModule("name")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{tModule("name")}</h1>
+        {owner && <ShareButton module="finance" />}
+      </div>
+      <SharedBanner view={instance} />
       <div className="flex self-start rounded-lg border border-border bg-surface p-0.5" role="tablist">
-        {TABS.map((value) => (
+        {(owner ? TABS : (["overview"] as Tab[])).map((value) => (
           <button
             key={value}
             type="button"
@@ -43,7 +51,7 @@ export function FinanceApp({ initial, providers, initialTab }: { initial: Financ
         ))}
       </div>
 
-      {tab === "overview" ? <Overview finance={finance} onGoToConnections={() => setTab("connections")} /> : <Connections finance={finance} providers={providers} />}
+      {tab === "overview" || !owner ? <Overview finance={finance} onGoToConnections={owner ? () => setTab("connections") : undefined} /> : <Connections finance={finance} providers={providers} />}
     </div>
   );
 }

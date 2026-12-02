@@ -1,5 +1,6 @@
+import { listInstances } from "@panel/core/authz";
 import { getCalendarState, listEventsInRange, type EventView } from "@panel/core/calendar-store";
-import { modules } from "@panel/core/modules";
+import { getModule, modules } from "@panel/core/modules";
 import { countUnread } from "@panel/core/notifications";
 import { getShoppingData } from "@panel/core/shopping-store";
 import { getDb, schema } from "@panel/db";
@@ -27,7 +28,7 @@ export default async function DashboardPage() {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const dayAfter = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
 
-  const [t, format, locale, unread, [heartbeat], shopping, calendarState, upcoming] = await Promise.all([
+  const [t, format, locale, unread, [heartbeat], shopping, calendarState, upcoming, instances] = await Promise.all([
     getTranslations(),
     getFormatter(),
     getLocale(),
@@ -36,7 +37,11 @@ export default async function DashboardPage() {
     getShoppingData(db, user.id),
     getCalendarState(db, user.id),
     listEventsInRange(db, user.id, today, dayAfter),
+    listInstances(db, user.id),
   ]);
+  const shared = instances.shared.filter((i) => getModule(i.module));
+  // System modules (server, apps) are admin-only.
+  const visibleModules = modules.filter((m) => m.kind === "shareable" || user.role === "admin");
   const onList = shopping.items.filter((item) => item.state !== "off").length;
   const dueCount = shopping.items.filter((item) => item.isDue).length;
 
@@ -119,10 +124,37 @@ export default async function DashboardPage() {
         </Card>
       </section>
 
+      {shared.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold">{t("sharing.sharedWithMe")}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {shared.map((instance) => {
+              const m = getModule(instance.module)!;
+              return (
+                <Link key={instance.id} href={`${m.href}?instance=${instance.id}`} className="group">
+                  <Card className="h-full transition group-hover:border-accent">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="rounded-lg bg-accent-soft p-2.5 text-accent">
+                        <ModuleIcon name={m.icon} className="size-5" />
+                      </span>
+                      <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted">
+                        {t(instance.permission === "edit" ? "sharing.permissionEdit" : "sharing.permissionView")}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 font-semibold">{instance.name ?? t(`modules.${m.id}.name`)}</h3>
+                    <p className="mt-1 text-sm text-muted">{t("sharing.ownedBy", { owner: instance.owner.name })}</p>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section>
         <h2 className="mb-3 text-lg font-semibold">{t("dashboard.modules")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map((m) => (
+          {visibleModules.map((m) => (
             <Link key={m.id} href={m.href} className="group">
               <Card className="h-full transition group-hover:border-accent">
                 <div className="flex items-start justify-between gap-3">

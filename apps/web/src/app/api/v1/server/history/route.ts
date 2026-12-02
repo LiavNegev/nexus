@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getHistory } from "@/lib/server-data";
-import { withUser } from "@/lib/session";
+import { withAdmin } from "@/lib/session";
 
 const querySchema = z.object({
   range: z.enum(["1h", "24h", "7d"]).default("24h"),
@@ -9,7 +9,7 @@ const querySchema = z.object({
 });
 
 export function GET(request: Request) {
-  return withUser(async () => {
+  return withAdmin(async () => {
     const query = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
     if (!query.success) return NextResponse.json({ error: "invalid_query" }, { status: 400 });
     const points = await getHistory(query.data.range, query.data.container);

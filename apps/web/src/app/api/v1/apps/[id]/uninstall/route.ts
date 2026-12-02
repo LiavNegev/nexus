@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appsError, freshAuthError } from "@/lib/apps-api";
 import { requireFreshAuth } from "@/lib/fresh-auth";
-import { withUser } from "@/lib/session";
+import { withAdmin } from "@/lib/session";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -18,7 +18,7 @@ const body = z.object({
 
 /** Removes an installed app; its data is kept unless deleteData (with the name typed). Needs the password. */
 export function POST(request: Request, { params }: Context) {
-  return withUser(async (user) => {
+  return withAdmin(async (user) => {
     const app = getApp((await params).id);
     if (!app) return appsError("unknown_app", 404);
     const parsed = body.safeParse(await request.json().catch(() => undefined));

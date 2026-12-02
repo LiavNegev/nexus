@@ -1,6 +1,7 @@
 "use client";
 
 import type { NutritionDay, NutritionReport } from "@panel/core/nutrition-store";
+import { withInstance, canEdit, type InstanceView } from "@/lib/instance";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type MutationError = "network" | "failed";
@@ -12,7 +13,8 @@ const API = "/api/v1/nutrition";
  * they step through days); `data` is the last answer. Every change answers with a day,
  * and only the newest request may change the screen.
  */
-export function useNutrition(initial: NutritionDay) {
+export function useNutrition(initial: NutritionDay, view: InstanceView) {
+  const instanceId = view.instanceId;
   const [data, setData] = useState(initial);
   const [day, setDayState] = useState(initial.day);
   const [loading, setLoading] = useState(false);
@@ -41,7 +43,7 @@ export function useNutrition(initial: NutritionDay) {
       if (target) setDay(target);
       setLoading(true);
       try {
-        const response = await fetch(target ? `${API}?day=${target}` : API, { cache: "no-store" });
+        const response = await fetch(withInstance(target ? `${API}?day=${target}` : API, instanceId), { cache: "no-store" });
         if (!response.ok) throw new Error(String(response.status));
         const next = (await response.json()) as NutritionDay;
         if (request === latest.current) apply(next);
@@ -52,7 +54,7 @@ export function useNutrition(initial: NutritionDay) {
         if (request === latest.current) setLoading(false);
       }
     },
-    [apply, data.day, setDay],
+    [apply, data.day, setDay, instanceId],
   );
 
   /** Runs a change and shows the day it answers with. */
@@ -61,7 +63,7 @@ export function useNutrition(initial: NutritionDay) {
       const request = ++latest.current;
       const separator = path.includes("?") ? "&" : "?";
       try {
-        const response = await fetch(`${API}${path}${separator}day=${dayRef.current}`, {
+        const response = await fetch(withInstance(`${API}${path}${separator}day=${dayRef.current}`, instanceId), {
           method,
           headers: body === undefined ? undefined : { "content-type": "application/json" },
           body: body === undefined ? undefined : JSON.stringify(body),
@@ -76,7 +78,7 @@ export function useNutrition(initial: NutritionDay) {
         if (request === latest.current) setLoading(false);
       }
     },
-    [apply],
+    [apply, instanceId],
   );
 
   // Back to the tab later (the phone in the morning): pick up what was logged elsewhere,
@@ -90,18 +92,18 @@ export function useNutrition(initial: NutritionDay) {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [load]);
 
-  return { data, day, today: data.today, loading, load, mutate };
+  return { data, day, today: data.today, loading, load, mutate, readOnly: !canEdit(view), instanceId };
 }
 
 export type Nutrition = ReturnType<typeof useNutrition>;
 
 /** Statistics for a range; null while the range's answer has not arrived. */
-export function useReport(days: number) {
+export function useReport(days: number, instanceId: string | null) {
   // Each answer remembers its range, so switching ranges never shows the old numbers.
   const [state, setState] = useState<{ days: number; report: NutritionReport | null; error: boolean } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API}/stats?days=${days}`, { cache: "no-store" })
+    fetch(withInstance(`${API}/stats?days=${days}`, instanceId), { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
         const report = (await response.json()) as NutritionReport;
@@ -113,7 +115,7 @@ export function useReport(days: number) {
     return () => {
       cancelled = true;
     };
-  }, [days]);
+  }, [days, instanceId]);
   const current = state?.days === days ? state : null;
   return { report: current?.report ?? null, error: current?.error ?? false };
 }

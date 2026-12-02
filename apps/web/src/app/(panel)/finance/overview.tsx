@@ -17,7 +17,7 @@ const KIND_ICON = { bank: Landmark, card: CreditCard, investment: LineChart } as
 /** "•••• 1234": enough to recognize an account without showing the whole number. */
 const maskNumber = (value: string) => (value.length > 4 ? `•••• ${value.slice(-4)}` : value);
 
-export function Overview({ finance, onGoToConnections }: { finance: Finance; onGoToConnections: () => void }) {
+export function Overview({ finance, onGoToConnections }: { finance: Finance; onGoToConnections?: () => void }) {
   const t = useTranslations("finance");
   const format = useFormatter();
   const now = useNow();
@@ -28,21 +28,21 @@ export function Overview({ finance, onGoToConnections }: { finance: Finance; onG
 
   // Reload the list when a sync finishes.
   const version = connections.map((c) => c.lastSuccessAt ?? "").join(",");
-  const transactions = useTransactions({ accountId, search }, version);
+  const transactions = useTransactions({ accountId, search }, version, finance.instanceId);
   const accountById = new Map(accounts.map((account) => [account.id, account]));
 
   if (connections.length === 0) {
     return (
       <Card className="flex flex-col items-start gap-3">
         <p>{t("empty")}</p>
-        <Button onClick={onGoToConnections}>{t("addFirst")}</Button>
+        {onGoToConnections && <Button onClick={onGoToConnections}>{t("addFirst")}</Button>}
       </Card>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <NetWorthCard version={version} />
+      <NetWorthCard version={version} instanceId={finance.instanceId} />
       <CashFlowCard months={bankMonths} days={bankDays} cardMonths={cardMonths} today={today} />
 
       <section className="mt-2">

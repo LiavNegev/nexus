@@ -38,6 +38,10 @@
     "./home-assistant/mapping": "./src/home-assistant/mapping.ts",
     "./home-assistant/live": "./src/home-assistant/live.ts",
     "./home-assistant/store": "./src/home-assistant/store.ts",
+    "./audit": "./src/audit.ts",
+    "./invites": "./src/invites.ts",
+    "./sharing": "./src/sharing.ts",
+    "./users": "./src/users.ts",
     "./api/openapi": "./src/api/openapi.gen.ts"
   },
   "scripts": {

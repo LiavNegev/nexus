@@ -23,10 +23,12 @@ export function FoodsView({ nutrition }: { nutrition: Nutrition }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">{t("foods.hint")}</p>
-        <Button onClick={() => setEditing("new")}>
-          <Plus aria-hidden className="size-4" />
-          {t("foods.new")}
-        </Button>
+        {!nutrition.readOnly && (
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden className="size-4" />
+            {t("foods.new")}
+          </Button>
+        )}
       </div>
       {foods.length === 0 ? (
         <Card className="text-sm text-muted">{t("foods.empty")}</Card>
@@ -35,7 +37,7 @@ export function FoodsView({ nutrition }: { nutrition: Nutrition }) {
           <ul className="divide-y divide-border">
             {foods.map((food) => (
               <li key={food.id}>
-                <button type="button" onClick={() => setEditing(food)} className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-start hover:bg-surface-2">
+                <button type="button" onClick={() => !nutrition.readOnly && setEditing(food)} className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-start hover:bg-surface-2">
                   <span className="emoji w-6 text-center text-xl" aria-hidden>
                     {food.emoji ?? "🍽️"}
                   </span>

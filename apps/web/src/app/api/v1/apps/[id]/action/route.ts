@@ -4,7 +4,7 @@ import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appsError } from "@/lib/apps-api";
-import { withUser } from "@/lib/session";
+import { withAdmin } from "@/lib/session";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -15,7 +15,7 @@ const body = z.object({ action: z.enum(["start", "stop", "restart", "update"]) }
  * removes anything, and start/stop/restart are already open on the server page.
  */
 export function POST(request: Request, { params }: Context) {
-  return withUser(async (user) => {
+  return withAdmin(async (user) => {
     const app = getApp((await params).id);
     if (!app) return appsError("unknown_app", 404);
     const parsed = body.safeParse(await request.json().catch(() => undefined));

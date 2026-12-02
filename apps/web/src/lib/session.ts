@@ -16,6 +16,7 @@ export interface SessionUser {
   role: UserRole;
   locale: "he" | "en" | null;
   theme: "system" | "light" | "dark";
+  createdAt: string;
 }
 
 /** Current user, or null. Deduplicated within one request. */
@@ -30,6 +31,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     role: u.role === "admin" ? "admin" : "member",
     locale: u.locale === "he" || u.locale === "en" ? u.locale : null,
     theme: u.theme === "light" || u.theme === "dark" ? u.theme : "system",
+    createdAt: new Date(u.createdAt).toISOString(),
   };
 });
 

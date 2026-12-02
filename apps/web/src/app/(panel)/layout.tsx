@@ -7,10 +7,12 @@ import { requireUser } from "@/lib/session";
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
+  // System modules (server, apps) are admin-only: members never see them in the nav.
+  const visibleModules = modules.filter((m) => m.kind === "shareable" || user.role === "admin");
   const unreadCount = await countUnread(getDb(), user.id);
 
   return (
-    <AppShell modules={modules} userName={user.name} unreadCount={unreadCount}>
+    <AppShell modules={visibleModules} userName={user.name} unreadCount={unreadCount} isAdmin={user.role === "admin"}>
       {children}
     </AppShell>
   );

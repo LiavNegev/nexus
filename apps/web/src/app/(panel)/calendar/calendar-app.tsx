@@ -4,8 +4,11 @@ import type { CalendarState } from "@panel/core/calendar-store";
 import { ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
 import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
+import { ShareButton } from "@/components/share-button";
+import { SharedBanner } from "@/components/shared-banner";
 import { Button, Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { canEdit, isOwner, type InstanceView } from "@/lib/instance";
 import { relativeTime } from "@/lib/format";
 import { AgendaView } from "./agenda-view";
 import { ConnectPanel } from "./connect-panel";
@@ -13,13 +16,14 @@ import { addDays, shiftAnchor, startOfDay, type CalendarViewMode } from "./date-
 import { EventDialog, type DialogTarget } from "./event-dialog";
 import { MonthView } from "./month-view";
 import { TimeGrid } from "./time-grid";
-import { useCalendar, useViewMode, type CalendarError } from "./use-calendar";
+import { useCalendar, useViewMode, type CalendarError, type CalendarEvent } from "./use-calendar";
 
 const VIEWS: CalendarViewMode[] = ["month", "week", "day", "agenda"];
 
-export function CalendarApp({ initialState, flash }: { initialState: CalendarState; flash: string | null }) {
+export function CalendarApp({ initialState, flash, instance }: { initialState: CalendarState; flash: string | null; instance: InstanceView }) {
   const t = useTranslations("calendar");
   const tModule = useTranslations("modules.calendar");
+  const tShared = useTranslations("sharing");
   const locale = useLocale();
   const format = useFormatter();
   const now = useNow({ updateInterval: 30_000 });
@@ -30,10 +34,15 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
   const [error, setError] = useState<CalendarError | null>(null);
   const [reconnect, setReconnect] = useState(false);
 
-  const calendar = useCalendar(initialState, view, anchor);
+  const calendar = useCalendar(initialState, view, anchor, instance.instanceId);
   const { state, connected, events, range, request } = calendar;
   const colors = useMemo(() => new Map(state.calendars.map((c) => [c.id, c.color])), [state.calendars]);
-  const canWrite = state.calendars.some((c) => c.writable);
+  const mayEdit = canEdit(instance);
+  const owner = isOwner(instance);
+  const canWrite = mayEdit && state.calendars.some((c) => c.writable);
+  const openEvent = (event: CalendarEvent) => {
+    if (mayEdit) setDialog({ kind: "edit", event });
+  };
   // Right after connecting, the first import is still running in the background.
   const importing = state.account?.status === "connected" && state.account.lastSyncAt === null;
 
@@ -42,6 +51,17 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
     const timer = setInterval(() => void request("GET", ""), 3000);
     return () => clearInterval(timer);
   }, [importing, request]);
+
+  if (!connected && !owner) {
+    // Connecting Google is the owner's job; a guest just sees that nothing is there yet.
+    return (
+      <div className="flex flex-col gap-5">
+        <h1 className="text-2xl font-bold">{tModule("name")}</h1>
+        <SharedBanner view={instance} />
+        <Card className="text-muted">{tShared("notConnected")}</Card>
+      </div>
+    );
+  }
 
   if (!connected || reconnect) {
     return (
@@ -88,9 +108,12 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="me-auto text-2xl font-bold">{title}</h1>
-        <Button variant="outline" onClick={sync} disabled={syncing} title={t("sync")} aria-label={t("sync")} className="px-3">
-          <RefreshCw aria-hidden className={cn("size-4", syncing && "animate-spin")} />
-        </Button>
+        {owner && <ShareButton module="calendar" />}
+        {mayEdit && (
+          <Button variant="outline" onClick={sync} disabled={syncing} title={t("sync")} aria-label={t("sync")} className="px-3">
+            <RefreshCw aria-hidden className={cn("size-4", syncing && "animate-spin")} />
+          </Button>
+        )}
         {canWrite && (
           <Button onClick={newEventNow}>
             <Plus aria-hidden className="size-4" />
@@ -98,6 +121,8 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
           </Button>
         )}
       </div>
+
+      <SharedBanner view={instance} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
@@ -134,7 +159,7 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
           {t(`errors.${error}`)}
         </p>
       )}
-      {state.account?.status === "error" && (
+      {owner && state.account?.status === "error" && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-warning-soft px-4 py-2.5 text-sm text-warning">
           <span>{t("syncProblem", { error: state.account.lastError ?? "" })}</span>
           <button type="button" className="cursor-pointer font-medium underline" onClick={() => setReconnect(true)}>
@@ -146,9 +171,9 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
       {importing ? (
         <Card className="text-muted">{t("importing")}</Card>
       ) : view === "month" ? (
-        <MonthView anchor={anchor} events={list} colors={colors} onOpenEvent={(event) => setDialog({ kind: "edit", event })} onNewEvent={(day) => newEvent(day, true)} onOpenDay={openDay} />
+        <MonthView anchor={anchor} events={list} colors={colors} onOpenEvent={openEvent} onNewEvent={(day) => newEvent(day, true)} onOpenDay={openDay} />
       ) : view === "agenda" ? (
-        <AgendaView from={range.from} events={list} colors={colors} onOpenEvent={(event) => setDialog({ kind: "edit", event })} />
+        <AgendaView from={range.from} events={list} colors={colors} onOpenEvent={openEvent} />
       ) : (
         <TimeGrid
           key={view}
@@ -156,7 +181,7 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
           dayCount={view === "week" ? 7 : 1}
           events={list}
           colors={colors}
-          onOpenEvent={(event) => setDialog({ kind: "edit", event })}
+          onOpenEvent={openEvent}
           onNewEvent={(start) => newEvent(start, false)}
         />
       )}
@@ -176,6 +201,7 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
               <input
                 type="checkbox"
                 checked={c.selected}
+                disabled={!mayEdit}
                 onChange={async (event) => setError(await request("PATCH", `/calendars/${c.id}`, { selected: event.target.checked }))}
                 className="size-4 accent-(--accent)"
               />
@@ -184,15 +210,17 @@ export function CalendarApp({ initialState, flash }: { initialState: CalendarSta
               {!c.writable && <span className="text-xs text-muted">{t("readOnly")}</span>}
             </label>
           ))}
-          <Button
-            variant="ghost"
-            className="mt-2 self-start text-danger"
-            onClick={async () => {
-              if (window.confirm(t("disconnectConfirm"))) setError(await request("DELETE", "/account"));
-            }}
-          >
-            {t("disconnect")}
-          </Button>
+          {owner && (
+            <Button
+              variant="ghost"
+              className="mt-2 self-start text-danger"
+              onClick={async () => {
+                if (window.confirm(t("disconnectConfirm"))) setError(await request("DELETE", "/account"));
+              }}
+            >
+              {t("disconnect")}
+            </Button>
+          )}
         </div>
       </details>
 

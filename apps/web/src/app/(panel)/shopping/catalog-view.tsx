@@ -16,7 +16,7 @@ export function CatalogView({ shopping }: { shopping: Shopping }) {
   const t = useTranslations("shopping");
   const format = useFormatter();
   const now = useNow();
-  const { data, setItemState } = shopping;
+  const { data, setItemState, readOnly } = shopping;
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<ShoppingItemView | null>(null);
 
@@ -53,7 +53,7 @@ export function CatalogView({ shopping }: { shopping: Shopping }) {
                   {item.dueAt && item.state === "off" && ` · ${t("dueAt", { time: relativeTime(format, new Date(item.dueAt), now) })}`}
                 </div>
               </div>
-              {item.state === "off" ? (
+              {item.state === "off" ? (readOnly ? null : (
                 <Button
                   variant="outline"
                   className="size-9 shrink-0 px-0"
@@ -63,9 +63,10 @@ export function CatalogView({ shopping }: { shopping: Shopping }) {
                 >
                   <Plus aria-hidden className="size-4" />
                 </Button>
-              ) : (
+              )) : (
                 <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">{t("onList")}</span>
               )}
+              {!readOnly && (
               <Button
                 variant="ghost"
                 className="size-9 shrink-0 px-0"
@@ -75,6 +76,7 @@ export function CatalogView({ shopping }: { shopping: Shopping }) {
               >
                 <Pencil aria-hidden className="size-4" />
               </Button>
+              )}
             </div>
           ))}
         </Card>
