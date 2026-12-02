@@ -4,6 +4,7 @@ import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appsError, freshAuthError } from "@/lib/apps-api";
+import { audit } from "@/lib/http";
 import { requireFreshAuth } from "@/lib/fresh-auth";
 import { withAdmin } from "@/lib/session";
 
@@ -32,6 +33,7 @@ export function POST(request: Request, { params }: Context) {
     }
     const result = await queueAction(getDb(), user.id, app.id, "uninstall", { deleteData: parsed.data.deleteData });
     if (!result.ok) return appsError(result.error, 409);
+    await audit(request, user.id, "app.uninstall", `app:${app.id}`, { deleteData: parsed.data.deleteData });
     return NextResponse.json({ jobId: result.jobId }, { status: 202 });
   });
 }

@@ -5,6 +5,7 @@ import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appsError, freshAuthError } from "@/lib/apps-api";
+import { audit } from "@/lib/http";
 import { requireFreshAuth } from "@/lib/fresh-auth";
 import { withAdmin } from "@/lib/session";
 
@@ -40,9 +41,10 @@ export function POST(request: Request, { params }: Context) {
     } catch {
       // A database error message carries the query's parameters, passwords included: log nothing of it.
       console.error(`[apps] could not queue the install of ${app.id}`);
-      return appsError("failed", 500);
+      return appsError("internal_error", 500);
     }
     if (!result.ok) return appsError(result.error, 409);
+    await audit(request, user.id, "app.install", `app:${app.id}`);
     return NextResponse.json({ jobId: result.jobId }, { status: 202 });
   });
 }

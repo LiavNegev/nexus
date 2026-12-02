@@ -6,7 +6,8 @@ import { hashPassword } from "better-auth/crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuth } from "@/lib/auth";
-import { jsonError, notFoundResponse, readJson, requestIp } from "@/lib/http";
+import { LIMITS } from "@panel/core/rate-limit";
+import { jsonError, notFoundResponse, rateLimited, readJson, requestIp } from "@/lib/http";
 
 const bodySchema = z
   .object({
@@ -21,6 +22,8 @@ const bodySchema = z
  * better-auth so the session cookie is set exactly as for a normal login.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
+  const limited = rateLimited(request, "invite", LIMITS.invite);
+  if (limited) return limited;
   const { token } = await params;
   if (token.length < 20 || token.length > 200) return notFoundResponse();
   const body = await readJson(request, bodySchema);

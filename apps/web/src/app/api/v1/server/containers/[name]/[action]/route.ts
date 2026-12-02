@@ -1,11 +1,12 @@
 import { DockerError, getContainer, runContainerAction } from "@panel/core/docker";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { audit } from "@/lib/http";
 import { withAdmin } from "@/lib/session";
 
 const actionSchema = z.enum(["start", "stop", "restart"]);
 
-export function POST(_request: Request, { params }: { params: Promise<{ name: string; action: string }> }) {
+export function POST(request: Request, { params }: { params: Promise<{ name: string; action: string }> }) {
   return withAdmin(async (user) => {
     const { name, action: rawAction } = await params;
     const action = actionSchema.safeParse(rawAction);
@@ -18,6 +19,7 @@ export function POST(_request: Request, { params }: { params: Promise<{ name: st
       if (container.protected) return NextResponse.json({ error: "protected" }, { status: 403 });
 
       await runContainerAction(container.id, action.data);
+      await audit(request, user.id, "server.container_action", `container:${container.name}`, { action: action.data });
       console.log(`[server] user ${user.id} ran ${action.data} on ${container.name}`);
       return NextResponse.json({ ok: true });
     } catch (error) {
