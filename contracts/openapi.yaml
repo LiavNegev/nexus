@@ -139,7 +139,7 @@ paths:
       operationId: acceptInvite
       x-contract: strict
       security: []
-      summary: Create an account from an invite (email + password). Signs the new user in.
+      summary: "Create an account from an invite (email + password). Signs the new user in. 400 email_mismatch when the invite is restricted to another e-mail (the invite stays usable)."
       parameters: [{ name: token, in: path, required: true, schema: { type: string, minLength: 20, maxLength: 200 } }]
       requestBody:
         required: true
@@ -166,7 +166,7 @@ paths:
       tags: [admin]
       operationId: updateUserRole
       x-contract: strict
-      summary: Change a user's role. The last admin cannot be demoted.
+      summary: "Change a user's role. The last admin cannot be demoted (400 last_admin)."
       parameters: [{ $ref: "#/components/parameters/UserId" }]
       requestBody:
         required: true
@@ -179,7 +179,7 @@ paths:
       tags: [admin]
       operationId: deleteUser
       x-contract: strict
-      summary: Delete a user and all their data. Requires password re-entry. Cannot delete self or the last admin.
+      summary: "Delete a user and all their data. Requires password re-entry (403 invalid_password | locked). Cannot delete self (400 cannot_delete_self) or the last admin (400 last_admin)."
       parameters: [{ $ref: "#/components/parameters/UserId" }]
       requestBody:
         required: true
@@ -267,7 +267,7 @@ paths:
       tags: [sharing]
       operationId: createShare
       x-contract: strict
-      summary: Owner only. Sharing again with the same user replaces the permission.
+      summary: "Owner only. Sharing again with the same user replaces the permission. 400 cannot_share_with_self | unknown_user."
       parameters: [{ $ref: "#/components/parameters/InstanceId" }]
       requestBody:
         required: true
