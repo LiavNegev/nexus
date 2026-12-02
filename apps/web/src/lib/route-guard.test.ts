@@ -15,6 +15,7 @@ const PUBLIC_BY_CONTRACT = new Set([
   "calendar/oauth/callback", // Google redirects here; does its own session + state-cookie checks
   "invites/[token]", // the invite token is the credential
   "invites/[token]/accept",
+  "auth/mobile/token", // the one-time code + PKCE verifier are the credentials; rate-limited
 ]);
 
 const GUARDS = /\b(withModule|withAdmin|withUser)\s*\(/;

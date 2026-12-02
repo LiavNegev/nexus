@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const t = useTranslations("auth");
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -26,7 +26,7 @@ export function LoginForm() {
       setPending(false);
       return;
     }
-    router.replace("/");
+    router.replace(next);
     router.refresh();
   }
 
