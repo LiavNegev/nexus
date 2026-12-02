@@ -660,7 +660,7 @@ paths:
       responses:
         "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/HaConnection" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "502": { description: Home Assistant unreachable or token rejected, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "Home Assistant unreachable or token rejected (ha_unreachable | ha_unauthorized). Invalid URL = 400 invalid_url.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       tags: [smartHome]
       operationId: deleteHomeAssistantConnection
@@ -701,7 +701,7 @@ paths:
         "200": { description: New entity state, content: { application/json: { schema: { $ref: "#/components/schemas/Entity" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "502": { description: Home Assistant refused or unreachable, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "Home Assistant refused or unreachable (ha_rejected | ha_unreachable | ha_unauthorized). 400 = invalid_action | invalid_value | invalid_entity; lock/unlock by a non-owner = 404.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /smart-home/events:
     get:
       tags: [smartHome]
@@ -1321,7 +1321,7 @@ components:
         domain: { type: string }
         name: { type: string }
         state: { type: string }
-        attributes: { type: object, description: "Allow-listed attributes only (unit_of_measurement, brightness, color_mode, current_temperature, temperature, hvac_modes, current_position, device_class, icon)." }
+        attributes: { type: object, additionalProperties: true, description: "Allow-listed attributes only (unit_of_measurement, brightness, color_mode, current_temperature, temperature, hvac_modes, current_position, device_class, icon)." }
         lastChanged: { type: string, format: date-time }
         actions: { type: array, items: { type: string }, description: "Actions the caller may run on this entity (empty for view-only)." }
     EntityAction:

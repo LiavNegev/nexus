@@ -1652,7 +1652,9 @@ export interface components {
             name: string;
             state: string;
             /** @description Allow-listed attributes only (unit_of_measurement, brightness, color_mode, current_temperature, temperature, hvac_modes, current_position, device_class, icon). */
-            attributes: Record<string, never>;
+            attributes: {
+                [key: string]: unknown;
+            };
             /** Format: date-time */
             lastChanged: string;
             /** @description Actions the caller may run on this entity (empty for view-only). */
@@ -3288,7 +3290,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
-            /** @description Home Assistant unreachable or token rejected */
+            /** @description Home Assistant unreachable or token rejected (ha_unreachable | ha_unauthorized). Invalid URL = 400 invalid_url. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -3415,7 +3417,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
-            /** @description Home Assistant refused or unreachable */
+            /** @description Home Assistant refused or unreachable (ha_rejected | ha_unreachable | ha_unauthorized). 400 = invalid_action | invalid_value | invalid_entity; lock/unlock by a non-owner = 404. */
             502: {
                 headers: {
                     [name: string]: unknown;
