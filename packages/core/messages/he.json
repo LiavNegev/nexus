@@ -96,6 +96,16 @@
         "הפעלה, עצירה, עדכון והסרה",
         "אימוץ ה-stacks הקיימים (בהמשך)"
       ]
+    },
+    "tasks": {
+      "name": "משימות",
+      "description": "Google Tasks בתוך הפאנל",
+      "features": [
+        "רשימות משימות עם תאריכי יעד והערות",
+        "סימון משימות כהושלמו וסידור מחדש",
+        "תאריכי יעד מופיעים גם ביומן",
+        "אפשר לשתף בלי לשתף את היומן"
+      ]
     }
   },
   "placeholder": {
@@ -388,7 +398,7 @@
       "title": "חיבור ל-Google Calendar",
       "intro": "הפאנל מתחבר ליומן דרך OAuth Client שאתה יוצר בחשבון Google שלך, כך שהגישה נשארת בשליטתך.",
       "insecure": "Google מקבל רק כתובות HTTPS. פתח את הפאנל בכתובת ה-HTTPS שלו ונסה שוב מכאן.",
-      "step1": "ב-Google Cloud Console צור פרויקט והפעל את Google Calendar API.",
+      "step1": "ב-Google Cloud Console צור פרויקט והפעל את Google Calendar API ואת Google Tasks API.",
       "step2": "הגדר OAuth consent screen מסוג External ופרסם אותו (Publish app), אחרת החיבור יתנתק כל 7 ימים.",
       "step3": "צור OAuth client ID מסוג Web application.",
       "step4": "ב-Authorized redirect URIs הוסף בדיוק את הכתובת הזו:",
@@ -411,7 +421,14 @@
         "state": "תהליך ההתחברות לא הושלם כראוי. נסה שוב.",
         "exchange": "Google דחה את ההתחברות. בדוק את ה-Client Secret ואת כתובת ה-redirect.",
         "no_client": "לא נשמרו פרטי OAuth."
-      }
+      },
+      "serverTitle": "חיבור ל-Google",
+      "serverBody": "הפאנל כבר מוגדר עם חיבור Google של השרת. לחיצה אחת ואתה מאשר גישה ליומן ולמשימות שלך.",
+      "serverNeedsHttps": "Google מקבל רק כתובות HTTPS, ולשרת אין כתובת HTTPS מוגדרת (PANEL_URL או PANEL_TRUSTED_ORIGINS). הוסף את כתובת ה-Tailscale HTTPS ופתח את הפאנל דרכה.",
+      "connectGoogle": "התחברות ל-Google",
+      "ownClient": "שימוש ב-OAuth Client משלי",
+      "useServerClient": "חזרה לחיבור של השרת",
+      "tasksNote": "כולל גישה ל-Google Tasks."
     },
     "color": "צבע",
     "colorDefault": "צבע היומן",
@@ -427,6 +444,10 @@
       "lavender": "לבנדר",
       "grape": "ענבים",
       "graphite": "גרפיט"
+    },
+    "tabs": {
+      "calendar": "יומן",
+      "tasks": "משימות"
     }
   },
   "finance": {
@@ -1281,6 +1302,60 @@
       "previewHint": "כך המרחב נראה על המסך. בטלפון הווידג׳טים מוצגים בעמודה אחת, מלמעלה למטה.",
       "gridHint": "גררו וידג׳ט באמצעות הידית, או בחרו בו והשתמשו בכפתורים או במקשי החצים (Shift + חצים לשינוי גודל).",
       "overlap": "וידג׳טים לא יכולים לחפוף."
+    }
+  },
+  "tasks": {
+    "pageTitle": "משימות",
+    "lists": "רשימות משימות",
+    "list": "רשימה",
+    "newList": "רשימה חדשה",
+    "newListPlaceholder": "שם הרשימה",
+    "createList": "יצירה",
+    "renameList": "שינוי שם הרשימה",
+    "deleteList": "מחיקת הרשימה",
+    "deleteListConfirm": "למחוק את הרשימה \"{title}\" על כל המשימות שבה? היא תימחק גם מ-Google Tasks.",
+    "addPlaceholder": "משימה חדשה…",
+    "add": "הוספה",
+    "showCompleted": "הצג משימות שהושלמו",
+    "noTasks": "אין משימות ברשימה הזו.",
+    "noLists": "אין עדיין רשימות משימות.",
+    "loading": "טוען משימות…",
+    "markDone": "סימון כהושלמה",
+    "markOpen": "החזרה לרשימה",
+    "edit": "עריכה",
+    "editTask": "עריכת משימה",
+    "save": "שמירה",
+    "cancel": "ביטול",
+    "delete": "מחיקה",
+    "deleteConfirm": "למחוק את המשימה? היא תימחק גם מ-Google Tasks.",
+    "title": "כותרת",
+    "notes": "הערות",
+    "due": "תאריך יעד",
+    "clearDue": "ניקוי תאריך",
+    "moveUp": "הזזה למעלה",
+    "moveDown": "הזזה למטה",
+    "moveToList": "העברה לרשימה",
+    "moveToListHint": "העברה לרשימה אחרת יוצרת את המשימה מחדש ברשימה החדשה, בלי תת-משימות.",
+    "stay": "להישאר ברשימה הנוכחית",
+    "overdue": "באיחור",
+    "dueChip": "משימה: {title}",
+    "tabCalendar": "יומן",
+    "tabTasks": "משימות",
+    "reconnect": {
+      "owner": "כדי להפעיל משימות צריך לחבר את Google מחדש ולאשר גם גישה ל-Tasks.",
+      "ownerConnect": "כדי להפעיל משימות צריך לחבר את Google.",
+      "button": "חיבור מחדש ל-Google",
+      "connect": "חיבור ל-Google",
+      "grantee": "הבעלים עדיין לא הפעיל משימות."
+    },
+    "errors": {
+      "not_connected": "אין חיבור ל-Google.",
+      "scope_missing": "חסרה הרשאת Tasks. צריך לחבר את Google מחדש.",
+      "not_found": "הפריט לא נמצא. ייתכן שנמחק.",
+      "google_error": "Google דחה את הבקשה. נסה שוב בעוד רגע.",
+      "invalid_body": "הערך שהוזן לא תקין.",
+      "failed": "הפעולה נכשלה.",
+      "network": "אין חיבור לפאנל. בדוק את הרשת ונסה שוב."
     }
   }
 }

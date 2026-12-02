@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { ShareButton } from "@/components/share-button";
+import { SharedBanner } from "@/components/shared-banner";
+import { requireModulePage } from "@/lib/module-page";
+import { connectHrefFor } from "./connect-href";
+import { TasksPanel } from "./tasks-panel";
+
+export const metadata: Metadata = { title: "Tasks" };
+
+/** Standalone Tasks page: for people who only got Tasks shared, and as a direct link. */
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ instance?: string }> }) {
+  const { user, view } = await requireModulePage("tasks", (await searchParams).instance);
+  const t = await getTranslations("modules.tasks");
+  return (
+    <div className="flex max-w-2xl flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="me-auto text-2xl font-bold">{t("name")}</h1>
+        {view.access === "owner" && <ShareButton module="tasks" />}
+      </div>
+      <SharedBanner view={view} />
+      <TasksPanel instance={view} connectHref={view.access === "owner" ? await connectHrefFor(user.id) : undefined} />
+    </div>
+  );
+}

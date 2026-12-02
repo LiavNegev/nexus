@@ -96,6 +96,16 @@
         "Start, stop, update and remove",
         "Adopting your existing stacks (later)"
       ]
+    },
+    "tasks": {
+      "name": "Tasks",
+      "description": "Google Tasks inside the panel",
+      "features": [
+        "Task lists with due dates and notes",
+        "Check tasks off and reorder them",
+        "Due dates also show in the calendar",
+        "Can be shared without sharing the calendar"
+      ]
     }
   },
   "placeholder": {
@@ -388,7 +398,7 @@
       "title": "Connect Google Calendar",
       "intro": "The panel connects through an OAuth client you create in your own Google account, so access stays under your control.",
       "insecure": "Google only accepts HTTPS addresses. Open the panel at its HTTPS address and try again from there.",
-      "step1": "In Google Cloud Console, create a project and enable the Google Calendar API.",
+      "step1": "In Google Cloud Console, create a project and enable the Google Calendar API and the Google Tasks API.",
       "step2": "Set up an External OAuth consent screen and publish it (Publish app), or the connection drops every 7 days.",
       "step3": "Create an OAuth client ID of type Web application.",
       "step4": "Under Authorized redirect URIs add exactly this address:",
@@ -411,7 +421,14 @@
         "state": "The sign-in did not complete properly. Try again.",
         "exchange": "Google rejected the connection. Check the Client Secret and the redirect address.",
         "no_client": "No OAuth details are saved."
-      }
+      },
+      "serverTitle": "Connect Google",
+      "serverBody": "The panel already has a server-wide Google connection set up. One click and you approve access to your calendar and tasks.",
+      "serverNeedsHttps": "Google only accepts HTTPS addresses, and the server has no HTTPS address configured (PANEL_URL or PANEL_TRUSTED_ORIGINS). Add the Tailscale HTTPS address and open the panel through it.",
+      "connectGoogle": "Connect to Google",
+      "ownClient": "Use my own OAuth client",
+      "useServerClient": "Back to the server's connection",
+      "tasksNote": "Includes access to Google Tasks."
     },
     "color": "Color",
     "colorDefault": "Calendar color",
@@ -427,6 +444,10 @@
       "lavender": "Lavender",
       "grape": "Grape",
       "graphite": "Graphite"
+    },
+    "tabs": {
+      "calendar": "Calendar",
+      "tasks": "Tasks"
     }
   },
   "finance": {
@@ -1281,6 +1302,60 @@
       "previewHint": "This is how the space looks on screen. Phones show the widgets in one column, top to bottom.",
       "gridHint": "Drag a widget by its handle, or select it and use the buttons or arrow keys (Shift + arrows to resize).",
       "overlap": "Widgets cannot overlap."
+    }
+  },
+  "tasks": {
+    "pageTitle": "Tasks",
+    "lists": "Task lists",
+    "list": "List",
+    "newList": "New list",
+    "newListPlaceholder": "List name",
+    "createList": "Create",
+    "renameList": "Rename list",
+    "deleteList": "Delete list",
+    "deleteListConfirm": "Delete the list \"{title}\" and all its tasks? It is deleted from Google Tasks too.",
+    "addPlaceholder": "New task…",
+    "add": "Add",
+    "showCompleted": "Show completed tasks",
+    "noTasks": "No tasks in this list.",
+    "noLists": "No task lists yet.",
+    "loading": "Loading tasks…",
+    "markDone": "Mark as done",
+    "markOpen": "Move back to the list",
+    "edit": "Edit",
+    "editTask": "Edit task",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this task? It is deleted from Google Tasks too.",
+    "title": "Title",
+    "notes": "Notes",
+    "due": "Due date",
+    "clearDue": "Clear date",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveToList": "Move to list",
+    "moveToListHint": "Moving to another list re-creates the task in that list, without its subtasks.",
+    "stay": "Keep in this list",
+    "overdue": "Overdue",
+    "dueChip": "Task: {title}",
+    "tabCalendar": "Calendar",
+    "tabTasks": "Tasks",
+    "reconnect": {
+      "owner": "To enable Tasks, connect Google again and approve access to Tasks as well.",
+      "ownerConnect": "To enable Tasks, connect Google.",
+      "button": "Reconnect Google",
+      "connect": "Connect Google",
+      "grantee": "The owner hasn't enabled Tasks yet."
+    },
+    "errors": {
+      "not_connected": "Not connected to Google.",
+      "scope_missing": "The Tasks permission is missing. Connect Google again.",
+      "not_found": "Item not found. It may have been deleted.",
+      "google_error": "Google rejected the request. Try again in a moment.",
+      "invalid_body": "That value is not valid.",
+      "failed": "That did not work.",
+      "network": "The panel is not reachable. Check the network and try again."
     }
   }
 }

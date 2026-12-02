@@ -1,15 +1,27 @@
 import { getCalendarState } from "@panel/core/calendar-store";
 import { getDb } from "@panel/db";
 import type { Metadata } from "next";
+import { OWN_INSTANCE } from "@/lib/instance";
 import { requireModulePage } from "@/lib/module-page";
+import { connectHrefFor } from "../tasks/connect-href";
 import { CalendarApp } from "./calendar-app";
 
 export const metadata: Metadata = { title: "Calendar" };
 
 const FLASH_ERRORS = new Set(["denied", "state", "exchange", "no_client"]);
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ error?: string; instance?: string }> }) {
-  const { error, instance } = await searchParams;
-  const { access, view } = await requireModulePage("calendar", instance);
-  return <CalendarApp initialState={await getCalendarState(getDb(), access.ownerId)} flash={error && FLASH_ERRORS.has(error) ? error : null} instance={view} />;
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ error?: string; instance?: string; tasksInstance?: string }> }) {
+  const { error, instance, tasksInstance } = await searchParams;
+  const { user, access, view } = await requireModulePage("calendar", instance);
+  // The side panel shows the viewer's OWN tasks unless a shared tasks instance is asked for
+  // (a calendar share never grants Tasks).
+  const tasksView = tasksInstance ? (await requireModulePage("tasks", tasksInstance)).view : OWN_INSTANCE;
+  return (
+    <CalendarApp
+      initialState={await getCalendarState(getDb(), access.ownerId)}
+      flash={error && FLASH_ERRORS.has(error) ? error : null}
+      instance={view}
+      tasks={{ view: tasksView, connectHref: tasksView.access === "owner" ? await connectHrefFor(user.id) : undefined }}
+    />
+  );
 }

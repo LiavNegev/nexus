@@ -1,6 +1,7 @@
 "use client";
 
 import type { CalendarState } from "@panel/core/calendar-store";
+import type { ServerClientInfo } from "@panel/core/google-oauth";
 import { Copy, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
@@ -20,10 +21,21 @@ function useOrigin(): string {
 }
 
 /** Shown until Google is connected: where to paste the OAuth client, and the consent button. */
-export function ConnectPanel({ account, flash, onCancel }: { account: CalendarState["account"]; flash: string | null; onCancel?: () => void }) {
+export function ConnectPanel({
+  account,
+  serverClient,
+  flash,
+  onCancel,
+}: {
+  account: CalendarState["account"];
+  serverClient: ServerClientInfo;
+  flash: string | null;
+  onCancel?: () => void;
+}) {
   const t = useTranslations("calendar.connect");
   const origin = useOrigin();
-  const [showForm, setShowForm] = useState(account === null);
+  // With the server-level client there is nothing to paste: the form is only for people who want their own.
+  const [showForm, setShowForm] = useState(account === null && !serverClient.configured);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -31,7 +43,8 @@ export function ConnectPanel({ account, flash, onCancel }: { account: CalendarSt
   const redirectUri = origin ? origin + CALLBACK_PATH : "";
   // Google always returns to the address the client was saved with. Starting from another
   // address (the home network instead of Tailscale) would land where you are not logged in.
-  const returnOrigin = account?.redirectUri ? new URL(account.redirectUri).origin : "";
+  const returnUri = account?.redirectUri ?? serverClient.redirectUri;
+  const returnOrigin = returnUri ? new URL(returnUri).origin : "";
   const elsewhere = origin !== "" && returnOrigin !== "" && origin !== returnOrigin;
   // Google refuses plain-http redirect addresses, except on localhost.
   const insecure = origin !== "" && !origin.startsWith("https:") && new URL(origin).hostname !== "localhost";
@@ -76,7 +89,46 @@ export function ConnectPanel({ account, flash, onCancel }: { account: CalendarSt
       )}
       {account?.lastError && <p className="rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">{t("lastError", { error: account.lastError })}</p>}
 
-      {account && !showForm ? (
+      {account === null && serverClient.configured && !showForm ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">{t("serverTitle")}</h2>
+          <p className="text-sm text-muted">{t("serverBody")}</p>
+          {serverClient.redirectUri === null ? (
+            <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t("serverNeedsHttps")}
+            </p>
+          ) : (
+            elsewhere && (
+              <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
+                <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  {t("elsewhere")}{" "}
+                  <bdi dir="ltr" className="font-medium">
+                    {returnOrigin}
+                  </bdi>
+                </span>
+              </p>
+            )
+          )}
+          <div className="flex flex-wrap gap-2">
+            {serverClient.redirectUri !== null &&
+              (elsewhere ? (
+                <a href={`${returnOrigin}/calendar`} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+                  {t("openThere")}
+                </a>
+              ) : (
+                <a href={START_PATH} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+                  {t("connectGoogle")}
+                </a>
+              ))}
+            <Button variant="outline" onClick={() => setShowForm(true)}>
+              {t("ownClient")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted">{t("tasksNote")}</p>
+        </Card>
+      ) : account && !showForm ? (
         <Card className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t("authorizeTitle")}</h2>
           <p className="text-sm text-muted">{t("authorizeBody")}</p>
@@ -163,7 +215,7 @@ export function ConnectPanel({ account, flash, onCancel }: { account: CalendarSt
               <Button type="submit" disabled={busy || insecure || !redirectUri}>
                 {t("saveAndConnect")}
               </Button>
-              {account && (
+              {(account || serverClient.configured) && (
                 <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
                   {t("back")}
                 </Button>

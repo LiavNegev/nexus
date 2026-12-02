@@ -2,8 +2,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
-import { monthGrid, overlapsDay, sameDay } from "./date-utils";
+import type { TaskView } from "@panel/core/google-tasks";
+import { monthGrid, overlapsDay, sameDay, toDateString } from "./date-utils";
 import { EventChip, type ColorMap } from "./event-chip";
+import { TaskChip } from "./task-chip";
 import type { CalendarEvent } from "./use-calendar";
 
 const MAX_CHIPS = 3;
@@ -15,9 +17,11 @@ interface MonthViewProps {
   onOpenEvent: (event: CalendarEvent) => void;
   onNewEvent: (day: Date) => void;
   onOpenDay: (day: Date) => void;
+  /** Open tasks with a due date: shown read-only as small all-day markers. */
+  tasks?: TaskView[];
 }
 
-export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onOpenDay }: MonthViewProps) {
+export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onOpenDay, tasks = [] }: MonthViewProps) {
   const t = useTranslations("calendar");
   const locale = useLocale();
   const days = monthGrid(anchor);
@@ -39,6 +43,7 @@ export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onO
           const dayEvents = events
             .filter((event) => overlapsDay(event, day))
             .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.getTime() - b.start.getTime());
+          const dayTasks = tasks.filter((task) => task.due === toDateString(day));
           const outside = day.getMonth() !== anchor.getMonth();
           const isToday = sameDay(day, today);
           return (
@@ -68,6 +73,9 @@ export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onO
               </button>
               {dayEvents.slice(0, MAX_CHIPS).map((event) => (
                 <EventChip key={event.id} event={event} colors={colors} onOpen={onOpenEvent} className="[&>span:first-child]:hidden sm:[&>span:first-child]:inline" />
+              ))}
+              {dayTasks.slice(0, MAX_CHIPS).map((task) => (
+                <TaskChip key={task.id} task={task} />
               ))}
               {dayEvents.length > MAX_CHIPS && (
                 <button
