@@ -1,0 +1,28 @@
+import { checkInvite } from "@panel/core/invites";
+import { getDb } from "@panel/db";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Card } from "@/components/ui";
+import { InviteForm } from "./invite-form";
+
+type Props = { params: Promise<{ token: string }> };
+
+/** Public page: the invite link is the credential. Unknown, used and expired links look the same. */
+export default async function InvitePage({ params }: Props) {
+  const { token } = await params;
+  const t = await getTranslations("invite");
+  const invite = token.length >= 20 && token.length <= 200 ? await checkInvite(getDb(), token) : null;
+
+  if (!invite) {
+    return (
+      <Card>
+        <h1 className="text-lg font-semibold">{t("invalidTitle")}</h1>
+        <p className="mt-2 text-sm text-muted">{t("invalidBody")}</p>
+        <Link href="/login" className="mt-4 inline-block text-sm font-medium text-accent hover:underline">
+          {t("toLogin")}
+        </Link>
+      </Card>
+    );
+  }
+  return <InviteForm token={token} email={invite.email} />;
+}

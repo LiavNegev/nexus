@@ -1,0 +1,19 @@
+{
+  "name": "@panel/api-tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "description": "HTTP-level tests: a real `next start` against a throwaway Postgres. Run with `pnpm test:api`.",
+  "devDependencies": {
+    "@panel/db": "workspace:*",
+    "@types/node": "^24",
+    "@types/pg": "^8.23.1",
+    "better-auth": "^1.7.22",
+    "pg": "^8.23.1",
+    "typescript": "^5",
+    "vitest": "^5.1.0"
+  }
+}

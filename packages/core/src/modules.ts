@@ -19,17 +19,19 @@ export interface PanelModule {
    * planned  - skeleton only, for a future project
    */
   status: ModuleStatus;
+  /** shareable = every user has an instance and can share it; system = host-level, admin only. */
+  kind: "shareable" | "system";
 }
 
 export const modules: readonly PanelModule[] = [
-  { id: "server", href: "/server", icon: "server", status: "active" },
-  { id: "shopping", href: "/shopping", icon: "shopping-cart", status: "active" },
-  { id: "calendar", href: "/calendar", icon: "calendar", status: "active" },
-  { id: "finance", href: "/finance", icon: "wallet", status: "active" },
-  { id: "nutrition", href: "/nutrition", icon: "utensils", status: "active" },
-  { id: "apps", href: "/apps", icon: "store", status: "active" },
-  { id: "smartHome", href: "/smart-home", icon: "home", status: "planned" },
-  { id: "printer", href: "/printer", icon: "printer", status: "planned" },
+  { id: "server", href: "/server", icon: "server", status: "active", kind: "system" },
+  { id: "shopping", href: "/shopping", icon: "shopping-cart", status: "active", kind: "shareable" },
+  { id: "calendar", href: "/calendar", icon: "calendar", status: "active", kind: "shareable" },
+  { id: "finance", href: "/finance", icon: "wallet", status: "active", kind: "shareable" },
+  { id: "nutrition", href: "/nutrition", icon: "utensils", status: "active", kind: "shareable" },
+  { id: "apps", href: "/apps", icon: "store", status: "active", kind: "system" },
+  { id: "smartHome", href: "/smart-home", icon: "home", status: "planned", kind: "shareable" },
+  { id: "printer", href: "/printer", icon: "printer", status: "planned", kind: "shareable" },
 ];
 
 export function getModule(id: string): PanelModule | undefined {

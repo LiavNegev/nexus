@@ -44,12 +44,15 @@ function createAuth() {
     databaseHooks: {
       user: {
         create: {
-          // Sign-up is only open while the system has no users (first-time setup).
+          // Sign-up through better-auth is only open while the system has no users (first-time
+          // setup, ADR-004); that first user is the admin. Everyone else registers through an
+          // invite, which creates the account itself (packages/core/src/invites.ts) and so
+          // never passes through here. Any other path to /api/auth/sign-up/* is refused.
           before: async (newUser) => {
-            if ((await countUsers()) > 0 && process.env.PANEL_ALLOW_SIGNUP !== "true") {
+            if ((await countUsers()) > 0) {
               throw new APIError("FORBIDDEN", { message: "Sign-up is closed" });
             }
-            return { data: newUser };
+            return { data: { ...newUser, role: "admin" } };
           },
           // Every user owns one instance of each shareable module (ADR-003a).
           after: async (created) => {

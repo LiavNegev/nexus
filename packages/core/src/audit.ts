@@ -1,0 +1,78 @@
+import { desc, eq, lt } from "drizzle-orm";
+import type { Database } from "@panel/db";
+import { schema } from "@panel/db";
+
+/**
+ * Append-only record of sensitive actions (ADR-014). `meta` must never hold secrets:
+ * no passwords, tokens, invite links or credentials; ids and plain labels only.
+ */
+
+const { auditLog, user } = schema;
+
+export type AuditMeta = Record<string, string | number | boolean | null>;
+
+export type AuditAction =
+  | "invite.create"
+  | "invite.revoke"
+  | "invite.accept"
+  | "user.role_change"
+  | "user.delete"
+  | "share.create"
+  | "share.update"
+  | "share.delete"
+  | "instance.rename";
+
+export interface AuditInput {
+  actorId: string | null;
+  action: AuditAction;
+  target?: string | null;
+  meta?: AuditMeta;
+  ip?: string | null;
+}
+
+export async function recordAudit(db: Database, input: AuditInput): Promise<void> {
+  await db.insert(auditLog).values({
+    actorId: input.actorId,
+    action: input.action,
+    target: input.target ?? null,
+    meta: input.meta ?? {},
+    ip: input.ip ?? null,
+  });
+}
+
+/** First hop of x-forwarded-for (the client as the reverse proxy saw it), or null. */
+export function clientIp(headers: Pick<Headers, "get">): string | null {
+  const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return first ? first.slice(0, 64) : null;
+}
+
+export interface AuditEntryView {
+  id: number;
+  actor: { id: string; name: string; email: string } | null;
+  action: string;
+  target: string | null;
+  meta: AuditMeta;
+  ip: string | null;
+  at: string;
+}
+
+/** Newest first; `before` is the smallest id of the previous page. */
+export async function listAudit(db: Database, opts: { before?: number; limit?: number } = {}): Promise<AuditEntryView[]> {
+  const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+  const rows = await db
+    .select({ entry: auditLog, actorName: user.name, actorEmail: user.email })
+    .from(auditLog)
+    .leftJoin(user, eq(user.id, auditLog.actorId))
+    .where(opts.before ? lt(auditLog.id, opts.before) : undefined)
+    .orderBy(desc(auditLog.id))
+    .limit(limit);
+  return rows.map(({ entry, actorName, actorEmail }) => ({
+    id: entry.id,
+    actor: entry.actorId && actorName !== null && actorEmail !== null ? { id: entry.actorId, name: actorName, email: actorEmail } : null,
+    action: entry.action,
+    target: entry.target,
+    meta: entry.meta,
+    ip: entry.ip,
+    at: entry.at.toISOString(),
+  }));
+}

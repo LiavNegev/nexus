@@ -2,7 +2,7 @@ import { listTransactions } from "@panel/core/finance-store";
 import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { withUser } from "@/lib/session";
+import { withModule } from "@/lib/session";
 
 const querySchema = z.object({
   accountId: z.uuid().optional(),
@@ -12,10 +12,10 @@ const querySchema = z.object({
 });
 
 export function GET(request: Request) {
-  return withUser(async (user) => {
+  return withModule(request, "finance", "view", async ({ access }) => {
     const query = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
     if (!query.success) return NextResponse.json({ error: "invalid_query" }, { status: 400 });
     const { accountId, search, limit, offset } = query.data;
-    return NextResponse.json(await listTransactions(getDb(), user.id, { accountId, search: search || undefined, limit, offset }));
+    return NextResponse.json(await listTransactions(getDb(), access.ownerId, { accountId, search: search || undefined, limit, offset }));
   });
 }

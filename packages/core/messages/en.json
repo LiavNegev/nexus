@@ -10,7 +10,8 @@
     "signOut": "Sign out",
     "switchLanguage": "עברית",
     "themeLight": "Light mode",
-    "themeDark": "Dark mode"
+    "themeDark": "Dark mode",
+    "admin": "Admin"
   },
   "status": {
     "active": "Active",
@@ -178,7 +179,13 @@
     "ofTotal": "of {total}",
     "disks": "Disks",
     "diskNotMounted": "Not mounted: this shows a folder on the system disk. Restart the containers that use it.",
-    "sort": { "label": "Order", "stack": "By stack", "cpu": "CPU", "memory": "Memory", "name": "Name" },
+    "sort": {
+      "label": "Order",
+      "stack": "By stack",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "name": "Name"
+    },
     "breakdown": {
       "hint": "Click or tap a point on a chart to see who used the CPU and memory at that moment.",
       "title": "Who used what: {when}",
@@ -845,6 +852,136 @@
       "failed": "The action failed.",
       "invalid_body": "Invalid request.",
       "unknown_app": "No such app."
+    }
+  },
+  "me": {
+    "role": {
+      "admin": "Administrator",
+      "member": "Member"
+    }
+  },
+  "sharing": {
+    "share": "Share",
+    "title": "Share with people",
+    "hint": "People you add can open this from their home page. View lets them look; Edit lets them change things.",
+    "close": "Close",
+    "error": "That did not work. Try again.",
+    "noShares": "Not shared with anyone yet.",
+    "permission": "Permission",
+    "view": "View only",
+    "edit": "Can edit",
+    "remove": "Remove",
+    "addPerson": "Add a person…",
+    "noOneToAdd": "No one else to add",
+    "add": "Add",
+    "bannerView": "Shared by {owner} · view only",
+    "bannerEdit": "Shared by {owner} · can edit",
+    "notConnected": "The owner has not connected this yet.",
+    "sharedWithMe": "Shared with me",
+    "permissionView": "View only",
+    "permissionEdit": "Can edit",
+    "ownedBy": "Shared by {owner}"
+  },
+  "invite": {
+    "title": "Join Nexus",
+    "intro": "You were invited. Choose your name and a password to create your account.",
+    "name": "Name",
+    "email": "Email",
+    "restricted": "This invite is for this email address.",
+    "password": "Password",
+    "passwordHint": "At least 10 characters",
+    "submit": "Create account",
+    "submitting": "Creating...",
+    "invalidTitle": "This invite link does not work",
+    "invalidBody": "It may have been used already, or it expired. Ask the person who invited you for a new one.",
+    "toLogin": "Go to sign in",
+    "errors": {
+      "email_taken": "An account with this email already exists.",
+      "email_mismatch": "This invite is for a different email address.",
+      "not_found": "This invite link no longer works.",
+      "failed": "Could not create the account. Check the details and try again."
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "tabs": {
+      "users": "Users",
+      "invites": "Invites",
+      "audit": "Audit log"
+    },
+    "users": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "created": "Joined",
+      "you": "(you)",
+      "loading": "Loading…",
+      "delete": "Delete",
+      "deleteTitle": "Delete {name}?",
+      "deleteIntro": "This permanently deletes the account and all of their data. Enter your password to confirm.",
+      "password": "Your password",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete user",
+      "errors": {
+        "last_admin": "There must be at least one administrator.",
+        "cannot_delete_self": "You cannot delete your own account.",
+        "wrong_password": "Wrong password.",
+        "locked": "Too many wrong attempts. Try again in a few minutes.",
+        "failed": "That did not work. Try again."
+      }
+    },
+    "invites": {
+      "createTitle": "Invite someone",
+      "email": "Email",
+      "emailPlaceholder": "Optional: only this email can use it",
+      "role": "Role",
+      "days": "Valid for (days)",
+      "create": "Create invite link",
+      "error": "That did not work. Try again.",
+      "linkTitle": "Invite link",
+      "linkHint": "Copy it now: for security it is shown only once.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "statusLabel": "Status",
+      "status": {
+        "open": "Open",
+        "used": "Used",
+        "expired": "Expired"
+      },
+      "expires": "Expires",
+      "anyEmail": "Any email",
+      "revoke": "Revoke",
+      "revokeConfirm": "Revoke this invite?",
+      "empty": "No invites yet."
+    },
+    "audit": {
+      "time": "Time",
+      "actor": "Who",
+      "action": "Action",
+      "target": "Target",
+      "ip": "Address",
+      "empty": "Nothing recorded yet.",
+      "loadMore": "Load more",
+      "error": "Could not load the audit log.",
+      "actions": {
+        "invite": {
+          "create": "Invite created",
+          "revoke": "Invite revoked",
+          "accept": "Invite accepted"
+        },
+        "user": {
+          "role_change": "Role changed",
+          "delete": "User deleted"
+        },
+        "share": {
+          "create": "Shared",
+          "update": "Share changed",
+          "delete": "Share removed"
+        },
+        "instance": {
+          "rename": "Renamed"
+        }
+      }
     }
   }
 }

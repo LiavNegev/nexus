@@ -42,7 +42,7 @@ export function ListView({ shopping, storeMode }: { shopping: Shopping; storeMod
 
   return (
     <div className={cn("flex flex-col gap-5", inCart > 0 && "pb-20")}>
-      {!storeMode && <AddForm shopping={shopping} onError={setError} />}
+      {!storeMode && !shopping.readOnly && <AddForm shopping={shopping} onError={setError} />}
 
       {error && (
         <p role="alert" className="rounded-lg bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">
@@ -50,7 +50,7 @@ export function ListView({ shopping, storeMode }: { shopping: Shopping; storeMod
         </p>
       )}
 
-      {!storeMode && due.length > 0 && <Suggestions items={due} shopping={shopping} onError={setError} />}
+      {!storeMode && !shopping.readOnly && due.length > 0 && <Suggestions items={due} shopping={shopping} onError={setError} />}
 
       {groups.length === 0 ? (
         <Card className="text-muted">{t(storeMode ? "emptyStore" : "emptyList")}</Card>
@@ -67,8 +67,9 @@ export function ListView({ shopping, storeMode }: { shopping: Shopping; storeMod
                   key={item.id}
                   item={item}
                   large={storeMode}
+                  readOnly={shopping.readOnly}
                   onToggle={() => setItemState(item.id, item.state === "in_cart" ? "needed" : "in_cart")}
-                  onRemove={storeMode ? undefined : () => setItemState(item.id, "off")}
+                  onRemove={storeMode || shopping.readOnly ? undefined : () => setItemState(item.id, "off")}
                 />
               ))}
             </Card>
@@ -76,7 +77,7 @@ export function ListView({ shopping, storeMode }: { shopping: Shopping; storeMod
         ))
       )}
 
-      {inCart > 0 && (
+      {inCart > 0 && !shopping.readOnly && (
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-4 desk:bottom-6 desk:start-60">
           <div className="mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-border bg-surface p-3 shadow-lg">
             <div className="min-w-0 flex-1 text-sm">
@@ -97,11 +98,13 @@ export function ListView({ shopping, storeMode }: { shopping: Shopping; storeMod
 function ItemRow({
   item,
   large,
+  readOnly,
   onToggle,
   onRemove,
 }: {
   item: ShoppingItemView;
   large: boolean;
+  readOnly: boolean;
   onToggle: () => void;
   onRemove?: () => void;
 }) {
@@ -114,7 +117,8 @@ function ItemRow({
         role="checkbox"
         aria-checked={checked}
         onClick={onToggle}
-        className={cn("flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 text-start", large ? "py-4" : "py-3")}
+        disabled={readOnly}
+        className={cn("flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 text-start disabled:cursor-default", large ? "py-4" : "py-3")}
       >
         <span
           className={cn(

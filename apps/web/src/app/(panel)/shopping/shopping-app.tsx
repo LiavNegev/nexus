@@ -4,8 +4,11 @@ import type { ShoppingData } from "@panel/core/shopping-store";
 import { CloudOff, Store, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { ShareButton } from "@/components/share-button";
+import { SharedBanner } from "@/components/shared-banner";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { isOwner, type InstanceView } from "@/lib/instance";
 import { CatalogView } from "./catalog-view";
 import { ListView } from "./list-view";
 import { SectionsView } from "./sections-view";
@@ -13,6 +16,8 @@ import { useShopping } from "./use-shopping";
 
 type Tab = "list" | "catalog" | "sections";
 const TABS: Tab[] = ["list", "catalog", "sections"];
+// Section editing is a change to the owner's list: view-only guests do not get that tab.
+const READ_ONLY_TABS: Tab[] = ["list", "catalog"];
 
 /** Keeps the phone screen on while walking the store, where the browser supports it. */
 function useWakeLock(active: boolean) {
@@ -41,10 +46,10 @@ function useWakeLock(active: boolean) {
   }, [active]);
 }
 
-export function ShoppingApp({ initial }: { initial: ShoppingData }) {
+export function ShoppingApp({ initial, view }: { initial: ShoppingData; view: InstanceView }) {
   const t = useTranslations("shopping");
   const tModule = useTranslations("modules.shopping");
-  const shopping = useShopping(initial);
+  const shopping = useShopping(initial, view);
   const [tab, setTab] = useState<Tab>("list");
   const [storeMode, setStoreMode] = useState(false);
   useWakeLock(storeMode);
@@ -53,11 +58,16 @@ export function ShoppingApp({ initial }: { initial: ShoppingData }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{storeMode ? t("storeMode") : tModule("name")}</h1>
-        <Button variant={storeMode ? "outline" : "primary"} onClick={() => setStoreMode((on) => !on)}>
-          {storeMode ? <X aria-hidden className="size-4" /> : <Store aria-hidden className="size-4" />}
-          {storeMode ? t("exitStoreMode") : t("storeMode")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isOwner(view) && <ShareButton module="shopping" />}
+          <Button variant={storeMode ? "outline" : "primary"} onClick={() => setStoreMode((on) => !on)}>
+            {storeMode ? <X aria-hidden className="size-4" /> : <Store aria-hidden className="size-4" />}
+            {storeMode ? t("exitStoreMode") : t("storeMode")}
+          </Button>
+        </div>
       </div>
+
+      <SharedBanner view={view} />
 
       {shopping.pendingCount > 0 && (
         <p role="status" className="flex items-center gap-2 rounded-lg bg-warning-soft px-4 py-2.5 text-sm font-medium text-warning">
@@ -68,7 +78,7 @@ export function ShoppingApp({ initial }: { initial: ShoppingData }) {
 
       {!storeMode && (
         <div className="flex self-start rounded-lg border border-border bg-surface p-0.5" role="tablist">
-          {TABS.map((value) => (
+          {(shopping.readOnly ? READ_ONLY_TABS : TABS).map((value) => (
             <button
               key={value}
               type="button"

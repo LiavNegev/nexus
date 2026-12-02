@@ -2,6 +2,7 @@
 
 import type { CalendarState, EventView } from "@panel/core/calendar-store";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { withInstance } from "@/lib/instance";
 import { parseDateString, visibleRange, type CalendarViewMode, type Span } from "./date-utils";
 
 /** An event with its times as local Date objects. */
@@ -60,7 +61,7 @@ export type CalendarError = "needs_auth" | "read_only" | "not_connected" | "goog
 
 const REFRESH_MS = 60_000;
 
-export function useCalendar(initialState: CalendarState, view: CalendarViewMode, anchor: Date) {
+export function useCalendar(initialState: CalendarState, view: CalendarViewMode, anchor: Date, instanceId: string | null) {
   const [state, setState] = useState(initialState);
   const [loaded, setLoaded] = useState<{ key: string; events: CalendarEvent[] } | null>(null);
 
@@ -74,23 +75,23 @@ export function useCalendar(initialState: CalendarState, view: CalendarViewMode,
     if (!connected) return;
     const query = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
     try {
-      const response = await fetch(`/api/v1/calendar/events?${query}`, { cache: "no-store" });
+      const response = await fetch(withInstance(`/api/v1/calendar/events?${query}`, instanceId), { cache: "no-store" });
       if (!response.ok) return;
       const body = (await response.json()) as { events: EventView[] };
       setLoaded({ key: `${from.getTime()}-${to.getTime()}`, events: body.events.map(toCalendarEvent) });
     } catch {
       // keep what is on screen
     }
-  }, [connected, from, to]);
+  }, [connected, from, to, instanceId]);
 
   const loadState = useCallback(async () => {
     try {
-      const response = await fetch("/api/v1/calendar", { cache: "no-store" });
+      const response = await fetch(withInstance("/api/v1/calendar", instanceId), { cache: "no-store" });
       if (response.ok) setState((await response.json()) as CalendarState);
     } catch {
       // keep the previous state
     }
-  }, []);
+  }, [instanceId]);
 
   useEffect(() => {
     const first = setTimeout(() => void loadEvents(), 0);
@@ -109,7 +110,7 @@ export function useCalendar(initialState: CalendarState, view: CalendarViewMode,
   const request = useCallback(
     async (method: string, path: string, body?: unknown): Promise<CalendarError | null> => {
       try {
-        const response = await fetch(`/api/v1/calendar${path}`, {
+        const response = await fetch(withInstance(`/api/v1/calendar${path}`, instanceId), {
           method,
           headers: body === undefined ? undefined : { "Content-Type": "application/json" },
           body: body === undefined ? undefined : JSON.stringify(body),
@@ -125,7 +126,7 @@ export function useCalendar(initialState: CalendarState, view: CalendarViewMode,
         return "network";
       }
     },
-    [loadEvents, loadState],
+    [loadEvents, loadState, instanceId],
   );
 
   return {

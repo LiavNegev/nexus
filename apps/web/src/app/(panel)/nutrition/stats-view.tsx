@@ -11,12 +11,12 @@ import { useReport } from "./use-nutrition";
 
 const RANGES = [7, 30, 90] as const;
 
-export function StatsView({ today }: { today: string }) {
+export function StatsView({ today, instanceId }: { today: string; instanceId: string | null }) {
   const t = useTranslations("nutrition");
   const format = useFormatter();
   const number = useNumber();
   const [range, setRange] = useState<(typeof RANGES)[number]>(7);
-  const { report, error } = useReport(range);
+  const { report, error } = useReport(range, instanceId);
 
   // 90 days of bars would be hairlines: long ranges show the average day of each week.
   const bars = useMemo(() => {

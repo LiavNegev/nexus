@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getFinanceState } from "@/lib/finance-api";
-import { withUser } from "@/lib/session";
+import { withModule } from "@/lib/session";
 
-export function GET() {
-  return withUser(async (user) => NextResponse.json(await getFinanceState(user.id)));
+export function GET(request: Request) {
+  return withModule(request, "finance", "view", async ({ access }) => NextResponse.json(await getFinanceState(access.ownerId)));
 }

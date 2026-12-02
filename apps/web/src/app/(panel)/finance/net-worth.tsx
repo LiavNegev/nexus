@@ -21,13 +21,13 @@ type Field = "net" | "assets" | "liabilities";
 const line = (points: NetWorthPoint[], field: Field) => points.map((p) => ({ t: toTime(p.day), v: p[field] }));
 
 /** Net worth today, its change over the last 30 days, and its history as one chart. */
-export function NetWorthCard({ version }: { version: string }) {
+export function NetWorthCard({ version, instanceId }: { version: string; instanceId: string | null }) {
   const t = useTranslations("finance.netWorth");
   const money = useMoney();
   const signedMoney = useMoney(2, { signed: true });
   const wholeMoney = useMoney(0);
   const signedWholeMoney = useMoney(0, { signed: true });
-  const { points, failed, retry } = useNetWorth(version);
+  const { points, failed, retry } = useNetWorth(version, instanceId);
   const [range, setRange] = useState<Range | null>(null);
   const [extra, setExtra] = useState<{ assets: boolean; liabilities: boolean }>({ assets: false, liabilities: false });
 

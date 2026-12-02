@@ -2,11 +2,11 @@ import { getBuiltinFood } from "@panel/core/nutrition-foods";
 import { addEntry, createFood, ownsFood } from "@panel/core/nutrition-store";
 import { getDb } from "@panel/db";
 import { badRequest, dayResponse, entryCreateSchema, parseBody, today } from "@/lib/nutrition-api";
-import { withUser } from "@/lib/session";
+import { withModule } from "@/lib/session";
 
 /** Logs something eaten. Answers with the entry's day. */
 export function POST(request: Request) {
-  return withUser(async (user) => {
+  return withModule(request, "nutrition", "edit", async ({ access }) => {
     const body = await parseBody(request, entryCreateSchema);
     if (body instanceof Response) return body;
     const db = getDb();
@@ -17,7 +17,7 @@ export function POST(request: Request) {
     let builtinKey = body.builtinKey ?? null;
     let emoji = body.emoji;
     if (foodId) {
-      const food = await ownsFood(db, user.id, foodId);
+      const food = await ownsFood(db, access.ownerId, foodId);
       if (!food) return badRequest("unknown_food", 404);
       if (food.unit !== body.unit) return badRequest("unit_mismatch");
       per = food;
@@ -30,7 +30,7 @@ export function POST(request: Request) {
       emoji = body.emoji ?? food.emoji;
     }
     if (body.saveFood && !foodId) {
-      foodId = await createFood(db, user.id, {
+      foodId = await createFood(db, access.ownerId, {
         name: body.name,
         emoji,
         unit: body.unit,
@@ -46,7 +46,7 @@ export function POST(request: Request) {
 
     // Past days get a midday time: only today's entries carry the real time.
     const eatenAt = body.day === today() ? new Date() : new Date(`${body.day}T12:00:00Z`);
-    await addEntry(db, user.id, {
+    await addEntry(db, access.ownerId, {
       day: body.day,
       meal: body.meal,
       eatenAt,
@@ -59,6 +59,6 @@ export function POST(request: Request) {
       foodId,
       builtinKey,
     });
-    return dayResponse(user.id, body.day, 201);
+    return dayResponse(access.ownerId, body.day, 201);
   });
 }

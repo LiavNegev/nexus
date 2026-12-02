@@ -4,7 +4,7 @@ import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getFinanceState } from "@/lib/finance-api";
-import { withUser } from "@/lib/session";
+import { withModule } from "@/lib/session";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -15,7 +15,7 @@ const patchSchema = z.object({
 });
 
 export function PATCH(request: Request, { params }: Context) {
-  return withUser(async (user) => {
+  return withModule(request, "finance", "owner", async ({ access }) => {
     const id = z.uuid().safeParse((await params).id);
     const body = patchSchema.safeParse(await request.json().catch(() => undefined));
     if (!id.success || !body.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
@@ -23,23 +23,23 @@ export function PATCH(request: Request, { params }: Context) {
 
     let credentials;
     if (body.data.credentials) {
-      const connection = (await listConnections(db, user.id)).find((c) => c.id === id.data);
+      const connection = (await listConnections(db, access.ownerId)).find((c) => c.id === id.data);
       if (!connection) return NextResponse.json({ error: "not_found" }, { status: 404 });
       credentials = validateCredentials(connection.provider, body.data.credentials);
       if (!credentials) return NextResponse.json({ error: "invalid_credentials_shape" }, { status: 400 });
     }
-    const found = await updateConnection(db, user.id, id.data, { label: body.data.label, autoSync: body.data.autoSync, credentials: credentials ?? undefined });
+    const found = await updateConnection(db, access.ownerId, id.data, { label: body.data.label, autoSync: body.data.autoSync, credentials: credentials ?? undefined });
     if (!found) return NextResponse.json({ error: "not_found" }, { status: 404 });
-    return NextResponse.json(await getFinanceState(user.id));
+    return NextResponse.json(await getFinanceState(access.ownerId));
   });
 }
 
 /** Removes the login together with the accounts and transactions fetched through it. */
-export function DELETE(_request: Request, { params }: Context) {
-  return withUser(async (user) => {
+export function DELETE(request: Request, { params }: Context) {
+  return withModule(request, "finance", "owner", async ({ access }) => {
     const id = z.uuid().safeParse((await params).id);
     if (!id.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
-    await deleteConnection(getDb(), user.id, id.data);
-    return NextResponse.json(await getFinanceState(user.id));
+    await deleteConnection(getDb(), access.ownerId, id.data);
+    return NextResponse.json(await getFinanceState(access.ownerId));
   });
 }

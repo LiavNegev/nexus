@@ -1,7 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Languages, LayoutDashboard, LogOut, Moon, Sun } from "lucide-react";
+import { Bell, Languages, LayoutDashboard, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -16,10 +16,12 @@ interface AppShellProps {
   modules: readonly PanelModule[];
   userName: string;
   unreadCount: number;
+  /** Admins get the Admin page in the navigation. */
+  isAdmin?: boolean;
   children: ReactNode;
 }
 
-export function AppShell({ modules, userName, unreadCount, children }: AppShellProps) {
+export function AppShell({ modules, userName, unreadCount, isAdmin = false, children }: AppShellProps) {
   const t = useTranslations();
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
@@ -46,6 +48,11 @@ export function AppShell({ modules, userName, unreadCount, children }: AppShellP
               <ModuleIcon name={m.icon} className="size-5" />
             </NavLink>
           ))}
+          {isAdmin && (
+            <NavLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
+              <ShieldCheck aria-hidden className="size-5" />
+            </NavLink>
+          )}
         </nav>
         <div className="truncate border-t border-border px-5 py-4 text-sm text-muted">{userName}</div>
       </aside>
@@ -69,6 +76,11 @@ export function AppShell({ modules, userName, unreadCount, children }: AppShellP
             <ModuleIcon name={m.icon} className="size-5" />
           </TabLink>
         ))}
+        {isAdmin && (
+          <TabLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
+            <ShieldCheck aria-hidden className="size-5" />
+          </TabLink>
+        )}
       </MobileBar>
     </div>
   );

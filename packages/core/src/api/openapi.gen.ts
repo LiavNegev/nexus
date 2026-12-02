@@ -120,7 +120,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create an account from an invite (email + password). Signs the new user in. */
+        /** Create an account from an invite (email + password). Signs the new user in. 400 email_mismatch when the invite is restricted to another e-mail (the invite stays usable). */
         post: operations["acceptInvite"];
         delete?: never;
         options?: never;
@@ -154,11 +154,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a user and all their data. Requires password re-entry. Cannot delete self or the last admin. */
+        /** Delete a user and all their data. Requires password re-entry (403 invalid_password | locked). Cannot delete self (400 cannot_delete_self) or the last admin (400 last_admin). */
         delete: operations["deleteUser"];
         options?: never;
         head?: never;
-        /** Change a user's role. The last admin cannot be demoted. */
+        /** Change a user's role. The last admin cannot be demoted (400 last_admin). */
         patch: operations["updateUserRole"];
         trace?: never;
     };
@@ -255,7 +255,7 @@ export interface paths {
         /** Owner only. */
         get: operations["listShares"];
         put?: never;
-        /** Owner only. Sharing again with the same user replaces the permission. */
+        /** Owner only. Sharing again with the same user replaces the permission. 400 cannot_share_with_self | unknown_user. */
         post: operations["createShare"];
         delete?: never;
         options?: never;
