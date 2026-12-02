@@ -983,5 +983,73 @@
         }
       }
     }
+  },
+  "printer": {
+    "loading": "Loading printer...",
+    "retry": "Try again",
+    "failed": "Could not load the printer.",
+    "unreachable": "Home Assistant is not responding",
+    "unreachableHint": "Check that Home Assistant is on and reachable from the server.",
+    "unauthorized": "Home Assistant rejected the access token",
+    "unauthorizedHint": "Reconnect Home Assistant in the Smart home page.",
+    "notSetUpViewer": "The printer is not set up yet. Only its owner can set it up.",
+    "setup": {
+      "title": "Connect your 3D printer",
+      "intro": "Nexus shows your Bambu Lab printer through Home Assistant. It only reads the printer's entities and never changes printer or Home Assistant settings.",
+      "find": "Find printer",
+      "finding": "Searching...",
+      "none": "No Bambu printer found in Home Assistant. Install the Bambu Lab (ha-bambulab) integration first, then try again.",
+      "notConnected": "Home Assistant is not connected. Connect it in the Smart home page first.",
+      "pick": "Pick your printer",
+      "use": "Use this printer",
+      "saving": "Saving...",
+      "saveFailed": "Could not save this printer.",
+      "guideTitle": "What do I need first?",
+      "guide": [
+        "Home Assistant connected to Nexus (Smart home page).",
+        "The community integration Bambu Lab (ha-bambulab, installed with HACS) added in Home Assistant, with your printer.",
+        "Then press Find printer here. Full guide: docs/integrations/bambu.md."
+      ]
+    },
+    "state": {
+      "idle": "Idle",
+      "preparing": "Preparing",
+      "printing": "Printing",
+      "paused": "Paused",
+      "finished": "Finished",
+      "failed": "Failed",
+      "offline": "Offline",
+      "unknown": "Unknown"
+    },
+    "job": "Job",
+    "noJob": "No active job",
+    "progress": "Progress",
+    "timeLeft": "Time left",
+    "layer": "Layer",
+    "layerOf": "{current} / {total}",
+    "nozzle": "Nozzle",
+    "bed": "Bed",
+    "temperature": "{current}° / {target}°",
+    "ams": "Filament (AMS)",
+    "slot": "Slot {slot}",
+    "active": "In use",
+    "unknownMaterial": "Unknown",
+    "camera": "Camera",
+    "cameraAlt": "Latest printer camera snapshot",
+    "updated": "Updated {time}",
+    "offlineNote": "The printer is offline. Showing the last known values.",
+    "minutes": "{minutes} min",
+    "hoursMinutes": "{hours} h {minutes} min",
+    "controls": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop",
+      "stopConfirm": "Stop the print? This cannot be undone.",
+      "stopYes": "Yes, stop",
+      "cancel": "Cancel",
+      "failed": "The printer did not accept the command.",
+      "unavailable": "This control is not available right now.",
+      "noControl": "Control needs LAN Only + Developer Mode on the printer. See the guide (docs/integrations/bambu.md)."
+    }
   }
 }

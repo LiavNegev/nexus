@@ -267,6 +267,12 @@ export interface HaClient {
   getState(entityId: string): Promise<HaState | null>;
   /** Returns the states HA reports as changed by the call. */
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<HaState[]>;
+  /**
+   * Latest image of a camera entity via `GET /api/camera_proxy/<entity_id>`, or null when
+   * HA has no such camera. The token never leaves this client. Rejects non-images and
+   * images larger than `maxBytes`.
+   */
+  cameraSnapshot(entityId: string, maxBytes?: number): Promise<{ bytes: Uint8Array; contentType: string } | null>;
   /** A fresh, not yet opened WebSocket session. */
   createSocket(): HaSocket;
   /** One-shot read of states plus area/device/entity registries over a short WebSocket. */
@@ -344,6 +350,27 @@ export function createHaClient(options: HaClientOptions): HaClient {
       if (!SEGMENT.test(domain) || !SEGMENT.test(service)) throw new HaError("ha_rejected", "bad service name");
       const changed = await rest(`/api/services/${domain}/${service}`, { method: "POST", body: data });
       return Array.isArray(changed) ? (changed as HaState[]) : [];
+    },
+    async cameraSnapshot(entityId, maxBytes = 8 * 1024 * 1024) {
+      if (!/^camera\.[a-z0-9_]+$/.test(entityId)) throw new HaError("ha_rejected", "bad camera id");
+      let response: Response;
+      try {
+        response = await doFetch(`${base}/api/camera_proxy/${entityId}`, {
+          headers: { authorization: `Bearer ${token}` },
+          redirect: "manual",
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      } catch {
+        throw new HaError("ha_unreachable");
+      }
+      if (response.status === 401 || response.status === 403) throw new HaError("ha_unauthorized");
+      if (response.status === 404) return null;
+      if (!response.ok) throw new HaError("ha_unreachable", String(response.status));
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!contentType.startsWith("image/")) throw new HaError("ha_unreachable", "not an image");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength === 0 || bytes.byteLength > maxBytes) throw new HaError("ha_unreachable", "bad image");
+      return { bytes, contentType };
     },
     createSocket,
     async fetchSnapshot() {

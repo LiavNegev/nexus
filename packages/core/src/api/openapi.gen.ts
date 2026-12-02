@@ -782,7 +782,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Owner only. Which Home Assistant instance and entity prefix the printer uses (no printer setting is changed). */
+        /** Owner only. Which entity prefix the printer uses in the owner's Home Assistant (no printer setting is changed). 400 ha_not_connected | printer_not_found. */
         put: operations["savePrinterSettings"];
         post?: never;
         delete?: never;
@@ -3554,6 +3554,7 @@ export interface operations {
                     "application/json": components["schemas"]["PrinterStatus"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             /** @description Capability not available */
             409: {

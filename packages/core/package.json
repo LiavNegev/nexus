@@ -42,7 +42,10 @@
     "./invites": "./src/invites.ts",
     "./sharing": "./src/sharing.ts",
     "./users": "./src/users.ts",
-    "./api/openapi": "./src/api/openapi.gen.ts"
+    "./api/openapi": "./src/api/openapi.gen.ts",
+    "./printer/bambu": "./src/printer/bambu.ts",
+    "./printer/discover": "./src/printer/discover.ts",
+    "./printer/store": "./src/printer/store.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

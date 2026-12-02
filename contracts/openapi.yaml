@@ -728,7 +728,7 @@ paths:
       tags: [printer]
       operationId: savePrinterSettings
       x-contract: strict
-      summary: Owner only. Which Home Assistant instance and entity prefix the printer uses (no printer setting is changed).
+      summary: "Owner only. Which entity prefix the printer uses in the owner's Home Assistant (no printer setting is changed). 400 ha_not_connected | printer_not_found."
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PrinterSettings" } } } }
       responses:
         "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/PrinterStatus" } } } }
@@ -752,6 +752,7 @@ paths:
       responses:
         "200": { description: New status, content: { application/json: { schema: { $ref: "#/components/schemas/PrinterStatus" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "409": { description: Capability not available, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /printer/camera:
     get:

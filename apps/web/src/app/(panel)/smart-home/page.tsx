@@ -1,20 +1,28 @@
-import { resolveAccess } from "@panel/core/authz";
 import { getConnection } from "@panel/core/home-assistant/store";
 import { getDb } from "@panel/db";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/session";
+import { ShareButton } from "@/components/share-button";
+import { SharedBanner } from "@/components/shared-banner";
+import { requireModulePage } from "@/lib/module-page";
 import { SmartHomeApp } from "./smart-home-app";
 
 export const metadata: Metadata = { title: "Smart home" };
 
 export default async function SmartHomePage({ searchParams }: { searchParams: Promise<{ instance?: string | string[] }> }) {
-  const user = await requireUser();
   const raw = (await searchParams).instance;
   const instance = typeof raw === "string" && raw ? raw : null;
-  // ?instance=<id> opens a home shared with this user; no access is a 404, like the API.
-  const access = await resolveAccess(getDb(), user.id, "smartHome", instance, "view");
-  if (!access) notFound();
+  // ?instance=<id> opens one shared with this user; no access is a 404, like the API.
+  const { access, view } = await requireModulePage("smartHome", instance ?? undefined);
   const connection = await getConnection(getDb(), access.ownerId);
-  return <SmartHomeApp instance={instance} access={access.access} initialConnection={connection} />;
+  return (
+    <div className="flex flex-col gap-3">
+      {access.access === "owner" && (
+        <div className="flex justify-end">
+          <ShareButton module="smartHome" />
+        </div>
+      )}
+      <SharedBanner view={view} />
+      <SmartHomeApp instance={instance} access={access.access} initialConnection={connection} />
+    </div>
+  );
 }
