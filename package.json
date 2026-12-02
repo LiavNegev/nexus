@@ -15,9 +15,12 @@
     "db:migrate": "pnpm --filter @panel/db migrate",
     "contract:lint": "redocly lint contracts/openapi.yaml",
     "contract:types": "openapi-typescript contracts/openapi.yaml -o packages/core/src/api/openapi.gen.ts",
-    "contract:check": "pnpm contract:lint && pnpm contract:types && git diff --exit-code -- packages/core/src/api/openapi.gen.ts",
+    "contract:check": "pnpm contract:lint && pnpm contract:types && git diff --exit-code -- packages/core/src/api/openapi.gen.ts && pnpm tokens:check",
     "devstack": "docker compose -f docker-compose.yml -f docker-compose.build.yml -f docker-compose.devstack.yml",
-    "test:api": "vitest run -c tests/api/vitest.api.config.ts"
+    "test:api": "vitest run -c tests/api/vitest.api.config.ts",
+    "tokens": "node scripts/tokens-css.mjs",
+    "tokens:check": "node scripts/tokens-css.mjs --check",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "devDependencies": {
     "@redocly/cli": "^2.86.0",
