@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Home Panel",
+    "name": "Nexus",
     "tagline": "Run your home from one place"
   },
   "nav": {
@@ -119,7 +119,7 @@
     "markRead": "Mark as read",
     "kinds": {
       "system": {
-        "welcome": "Welcome to Home Panel. Notifications from every module will appear here."
+        "welcome": "Welcome to Nexus. Notifications from every module will appear here."
       },
       "server": {
         "containerExited": "Container {name} crashed (exit code {code})",

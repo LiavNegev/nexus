@@ -77,7 +77,7 @@ erDiagram
 ## 3. ADRs
 
 **ADR-001 Work outside the live folder.** Live = `~/home-panel` (built in place by
-Compose). Dev = `~/dev/home-panel` + Compose project `home-panel-v2dev` with its own DB
+Compose). Dev = `~/dev/home-panel` + Compose project `nexus-v2dev` with its own DB
 volume and port 3180. Prevents any accidental live rebuild.
 
 **ADR-002 Evolve, don't rewrite.** Keep Next.js / better-auth / Drizzle / pg-boss. The v1
@@ -111,7 +111,7 @@ the same code. `commonMain` must not use Android-only APIs (enforced by module l
 
 **ADR-008 Mobile sign-in = system browser + PKCE.** The app opens
 `/oauth/mobile/authorize?code_challenge=…` in Custom Tabs; the user signs in there
-(email/password or Google); the server redirects to `homepanel://auth?code=…`; the app
+(email/password or Google); the server redirects to `nexus://auth?code=…`; the app
 exchanges code + verifier at `/api/v1/auth/mobile/token` for a bearer session token
 (better-auth `bearer` plugin). No passwords inside the app.
 
@@ -144,7 +144,7 @@ Redis), audit log for sign-in, invites, shares, credential changes, container/ap
 actions. CI runs `pnpm audit` + gitleaks + OSV scanner.
 
 **ADR-015 Distribution = GHCR images.** Tag `v*` → GitHub Actions builds `web`, `worker`,
-`agent` images and pushes `ghcr.io/<owner>/home-panel-*:<version>` and `latest`.
+`agent` images and pushes `ghcr.io/<owner>/nexus-*:<version>` and `latest`.
 `docker-compose.yml` uses those images; `docker-compose.build.yml` builds locally.
 
 **ADR-016 Dev stack is defanged.** The dev stack's docker-proxy runs with

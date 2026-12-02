@@ -1,11 +1,11 @@
-name: home-panel
+name: ${COMPOSE_PROJECT_NAME:-nexus}
 
 x-app-env: &app-env
   DATABASE_URL: postgres://panel:${POSTGRES_PASSWORD}@db:5432/panel
   APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
   DOCKER_API_URL: http://docker-proxy:2375
   # Containers of this stack are shown in the panel but cannot be stopped from it.
-  PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-home-panel}
+  PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-nexus}
   TZ: ${TZ:-Asia/Jerusalem}
 
 x-app-build: &app-build
@@ -34,7 +34,7 @@ services:
   # container info, stats and logs, and start/stop/restart. Everything else
   # (create, delete, exec, images, volumes, ...) is refused.
   docker-proxy:
-    image: ${COMPOSE_PROJECT_NAME:-home-panel}-worker
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
     restart: unless-stopped
     command: ["node_modules/.bin/tsx", "src/docker-proxy.ts"]
     # Root is needed to open the socket; in exchange the container gets no
@@ -56,7 +56,7 @@ services:
     build:
       <<: *app-build
       target: worker
-    image: ${COMPOSE_PROJECT_NAME:-home-panel}-worker
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
     restart: "no"
     command: ["node_modules/.bin/tsx", "../../packages/db/src/migrate-cli.ts"]
     environment:
@@ -72,7 +72,7 @@ services:
     build:
       <<: *app-build
       target: web
-    image: ${COMPOSE_PROJECT_NAME:-home-panel}-web
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-web
     restart: unless-stopped
     ports:
       - "${PANEL_BIND:-0.0.0.0}:${PANEL_PORT:-3080}:3000"
@@ -93,7 +93,7 @@ services:
       start_period: 20s
 
   worker:
-    image: ${COMPOSE_PROJECT_NAME:-home-panel}-worker
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
     restart: unless-stopped
     environment: *app-env
     volumes:
@@ -117,7 +117,7 @@ services:
     build:
       <<: *app-build
       target: agent
-    image: ${COMPOSE_PROJECT_NAME:-home-panel}-agent
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-agent
     restart: unless-stopped
     user: root
     cap_drop: [ALL]
@@ -128,10 +128,10 @@ services:
     security_opt: ["no-new-privileges:true"]
     environment:
       DATABASE_URL: postgres://panel_agent:${APP_AGENT_DB_PASSWORD:-}@db:5432/panel
-      PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-home-panel}
+      PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-nexus}
       APPS_ROOT: ${PANEL_APPS_ROOT:-/opt/panel-apps}
       APPS_CONTAINER_PREFIX: ${PANEL_APPS_CONTAINER_PREFIX:-}
-      AGENT_IMAGE: ${COMPOSE_PROJECT_NAME:-home-panel}-agent
+      AGENT_IMAGE: ${COMPOSE_PROJECT_NAME:-nexus}-agent
       APPS_MEDIA_UID: ${PANEL_MEDIA_UID:-1000}
       APPS_MEDIA_GID: ${PANEL_MEDIA_GID:-1000}
       TZ: ${TZ:-Asia/Jerusalem}

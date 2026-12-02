@@ -14,9 +14,9 @@ const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"] });
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { default: "Home Panel", template: "%s · Home Panel" },
-  description: "Self-hosted home management control panel",
-  appleWebApp: { capable: true, title: "Home Panel", statusBarStyle: "default" },
+  title: { default: "Nexus", template: "%s · Nexus" },
+  description: "Nexus — self-hosted home & life management panel",
+  appleWebApp: { capable: true, title: "Nexus", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

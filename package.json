@@ -1,8 +1,8 @@
 {
-  "name": "home-panel",
+  "name": "nexus",
   "version": "0.1.0",
   "private": true,
-  "description": "Self-hosted home management control panel",
+  "description": "Nexus — self-hosted, LAN/VPN-only home & life management panel",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
     "dev": "pnpm --filter web dev",

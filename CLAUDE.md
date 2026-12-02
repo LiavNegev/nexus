@@ -1,9 +1,9 @@
-# CLAUDE.md — project memory for Home Panel
+# CLAUDE.md — project memory for Nexus
 
 Read this first in every session. Keep it current when stack, structure or rules change.
 
 ## What this is
-A self-hosted, LAN/VPN-only "life management" control panel for a homelab: server stats and
+**Nexus** (formerly "Home Panel", repo `LiavNegev/nexus`) is a self-hosted, LAN/VPN-only "life management" control panel for a homelab: server stats and
 container control, an app store, shopping list, Google Calendar, finances (Israeli banks),
 nutrition. v2 (in progress, see `docs/PLAN.md`) adds multi-user workspaces with sharing,
 Google Tasks, Home Assistant, Bambu printer status, custom spaces, an OpenAPI contract and an
@@ -38,7 +38,7 @@ pnpm test                        # vitest, all packages
 pnpm typecheck                   # tsc in every package
 pnpm lint                        # eslint (web)
 pnpm db:generate                 # create a migration from schema changes
-docker compose -p home-panel-v2dev -f docker-compose.yml -f docker-compose.devstack.yml up -d --build   # dev stack (v2)
+docker compose -p nexus-v2dev -f docker-compose.yml -f docker-compose.devstack.yml up -d --build   # dev stack (v2)
 ```
 
 ## Conventions
@@ -65,6 +65,13 @@ docker compose -p home-panel-v2dev -f docker-compose.yml -f docker-compose.devst
 7. Deliver the agreed scope only; anything extra needs an ADR in `docs/PLAN.md`.
 8. Rotate no credentials without asking.
 9. The owner is an IT/infra person, not a developer: docs must teach how things work.
+
+## Naming
+- Product/repo name: Nexus. Default Compose project: `nexus`.
+- The live install keeps `COMPOSE_PROJECT_NAME=home-panel` so it keeps its DB volume
+  `home-panel_db-data` and container names. Internal identifiers kept on purpose:
+  `@panel/*` package names, the `home-panel.app` container label (marks apps already
+  installed by the app store), icon slug `home-panel`.
 
 ## Key decisions
 See `docs/PLAN.md` (ADRs) and `docs/PROGRESS.md` (log of decisions made autonomously).
