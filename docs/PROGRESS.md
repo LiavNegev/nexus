@@ -172,3 +172,19 @@ Files: `packages/core/src/authz.ts`, `packages/core/src/authz.db.test.ts`,
   job (tests + APK artifact), OSV-Scanner.
 
 ## WP7 launched (i18n per user, tokens → CSS, dark mode). WP6, WP3a still running.
+
+## Migration rehearsal on a live-DB copy ✅ (2026-12-02)
+- Read-only `pg_dump` of live → restored into the test container only → migration 0011 applied
+  in 1.3 s. All 28 existing tables keep identical row counts; 7 new tables; 7 instances for the
+  one user; role=admin, theme=system, locale NULL (cookie keeps deciding). v2 web on the copy:
+  all 10 existing pages render the real data with no browser/server errors.
+- Copy DB dropped and dump deleted afterwards.
+
+## WP6 — Custom spaces (Sonnet) ✅ merged PR #12
+- Real-browser editor test (he RTL + en LTR): drag/resize saved exactly, overlap refused.
+- Rebase lesson: JSON conflict helper is now a 3-way merge plus a revert checker
+  (`~/dev/nexus-tools/`); it caught and fixed a reverted password hint.
+
+## Waiting for review (agents finished, branches not pushed)
+- WP3a Google Tasks + env OAuth client: `~/dev/wt/wp3` (`feat/wp3-google-tasks`)
+- WP7 i18n/tokens/dark mode: `~/dev/wt/wp7` (`feat/wp7-i18n-tokens`)
