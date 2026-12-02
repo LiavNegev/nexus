@@ -30,8 +30,8 @@ export const modules: readonly PanelModule[] = [
   { id: "finance", href: "/finance", icon: "wallet", status: "active", kind: "shareable" },
   { id: "nutrition", href: "/nutrition", icon: "utensils", status: "active", kind: "shareable" },
   { id: "apps", href: "/apps", icon: "store", status: "active", kind: "system" },
-  { id: "smartHome", href: "/smart-home", icon: "home", status: "planned", kind: "shareable" },
-  { id: "printer", href: "/printer", icon: "printer", status: "planned", kind: "shareable" },
+  { id: "smartHome", href: "/smart-home", icon: "home", status: "active", kind: "shareable" },
+  { id: "printer", href: "/printer", icon: "printer", status: "active", kind: "shareable" },
 ];
 
 export function getModule(id: string): PanelModule | undefined {
