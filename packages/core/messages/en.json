@@ -158,7 +158,7 @@
     "setupIntro": "Create the first user. Sign-up closes after that.",
     "createAccount": "Create user",
     "creating": "Creating...",
-    "passwordHint": "At least 8 characters",
+    "passwordHint": "At least 10 characters",
     "setupFailed": "Could not create the user. Check the details and try again.",
     "setupClosed": "A user already exists."
   },
