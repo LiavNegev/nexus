@@ -34,7 +34,7 @@ export function DELETE(request: Request, { params }: Context) {
     const body = await readJson(request, deleteSchema);
     if (body instanceof Response) return body;
     const auth = await requireFreshAuth(admin.id, body.password);
-    if (auth === "locked") return jsonError("locked", 429);
+    if (auth === "locked") return jsonError("locked", 403);
     if (auth !== "ok") return jsonError("wrong_password", 403);
     const db = getDb();
     const result = await deleteUser(db, admin.id, userId);

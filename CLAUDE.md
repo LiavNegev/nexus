@@ -38,6 +38,7 @@ Android app.
 ```bash
 pnpm install --frozen-lockfile   # deps (set PUPPETEER_SKIP_DOWNLOAD=true)
 pnpm test                        # vitest, all packages
+pnpm test:api                    # HTTP tests: real `next start` + throwaway DB (needs TEST_DATABASE_URL, default local test container); not part of `pnpm test`
 pnpm typecheck                   # tsc in every package
 pnpm lint                        # eslint (web)
 pnpm db:generate                 # create a migration from schema changes
@@ -63,7 +64,8 @@ pnpm contract:check              # what CI runs: lint + types up to date
 
 ## Conventions
 - API routes live under `apps/web/src/app/api/v1/**/route.ts` and wrap handlers in
-  `withUser(...)` (401 when signed out). Request bodies are validated with zod.
+  `withModule(request, module, need, ...)` (shareable modules), `withAdmin(...)` (server, apps, admin) or
+  `withUser(...)` (per-caller: me, notifications, sharing). 401 when signed out. A route test fails if none is used. Request bodies are validated with zod.
 - Every user-visible string comes from `packages/core/messages/*.json`. Hebrew is the
   default locale and RTL. Use logical CSS (`ms-/me-/ps-/pe-/start/end`), never left/right.
 - Domain logic goes in `packages/core`, not in route handlers.
