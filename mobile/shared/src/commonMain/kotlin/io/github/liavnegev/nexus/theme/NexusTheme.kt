@@ -1,0 +1,86 @@
+package io.github.liavnegev.nexus.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import io.github.liavnegev.nexus.data.ThemeChoice
+
+/** Token colors with no Material 3 role (nutrition macros, warning). */
+val LocalNexusPalette = compositionLocalOf { NexusLightPalette }
+
+private fun NexusPalette.toScheme(dark: Boolean): ColorScheme {
+    val onError = if (dark) bg else surface
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = accent, onPrimary = accentFg,
+        primaryContainer = accentSoft, onPrimaryContainer = text,
+        secondary = muted, onSecondary = surface,
+        secondaryContainer = surface2, onSecondaryContainer = text,
+        tertiary = warning, onTertiary = onError,
+        tertiaryContainer = warningSoft, onTertiaryContainer = text,
+        background = bg, onBackground = text,
+        surface = surface, onSurface = text,
+        surfaceVariant = surface2, onSurfaceVariant = muted,
+        surfaceTint = accent,
+        surfaceContainerLowest = bg, surfaceContainerLow = surface, surfaceContainer = surface,
+        surfaceContainerHigh = surface2, surfaceContainerHighest = surface2,
+        outline = muted, outlineVariant = border,
+        error = danger, onError = onError, errorContainer = dangerSoft, onErrorContainer = text,
+    )
+}
+
+private fun typography(): Typography {
+    fun st(size: androidx.compose.ui.unit.TextUnit, w: FontWeight = FontWeight.Normal) = TextStyle(fontSize = size, fontWeight = w, lineHeight = size * 1.4f)
+    return Typography(
+        headlineMedium = st(NexusFontSize.s2xl, FontWeight.Bold),
+        titleLarge = st(NexusFontSize.xl, FontWeight.Bold),
+        titleMedium = st(NexusFontSize.lg, FontWeight.Medium),
+        bodyLarge = st(NexusFontSize.md),
+        bodyMedium = st(NexusFontSize.sm),
+        bodySmall = st(NexusFontSize.xs),
+        labelLarge = st(NexusFontSize.sm, FontWeight.Medium),
+        labelMedium = st(NexusFontSize.xs, FontWeight.Medium),
+    )
+}
+
+@Composable
+fun isDark(choice: ThemeChoice): Boolean = when (choice) {
+    ThemeChoice.System -> isSystemInDarkTheme()
+    ThemeChoice.Light -> false
+    ThemeChoice.Dark -> true
+}
+
+@Composable
+fun NexusTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val palette = if (dark) NexusDarkPalette else NexusLightPalette
+    CompositionLocalProvider(LocalNexusPalette provides palette) {
+        MaterialTheme(
+            colorScheme = palette.toScheme(dark),
+            typography = typography(),
+            shapes = Shapes(
+                extraSmall = RoundedCornerShape(NexusRadius.sm),
+                small = RoundedCornerShape(NexusRadius.sm),
+                medium = RoundedCornerShape(NexusRadius.md),
+                large = RoundedCornerShape(NexusRadius.lg),
+                extraLarge = RoundedCornerShape(NexusRadius.lg),
+            ),
+            content = content,
+        )
+    }
+}
+
+@Composable
+@ReadOnlyComposable
+fun nexusPalette(): NexusPalette = LocalNexusPalette.current

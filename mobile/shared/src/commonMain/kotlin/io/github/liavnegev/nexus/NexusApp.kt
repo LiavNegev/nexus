@@ -1,0 +1,38 @@
+package io.github.liavnegev.nexus
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import io.github.liavnegev.nexus.theme.NexusTheme
+import io.github.liavnegev.nexus.theme.isDark
+import io.github.liavnegev.nexus.ui.HomeScreen
+import io.github.liavnegev.nexus.ui.ProvideLanguage
+import io.github.liavnegev.nexus.ui.SettingsScreen
+import io.github.liavnegev.nexus.ui.SetupScreen
+import io.github.liavnegev.nexus.ui.SignInScreen
+import io.github.liavnegev.nexus.ui.SpaceScreen
+
+/** Root composable shared by every platform. */
+@Composable
+fun NexusApp(app: AppController, versionName: String) {
+    val dark = isDark(app.themeChoice)
+    ProvideLanguage(app.effectiveLanguage) {
+        NexusTheme(dark) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Box(Modifier.safeDrawingPadding()) {
+                    when (val s = app.screen) {
+                        Screen.Setup -> SetupScreen(app)
+                        Screen.SignIn -> SignInScreen(app)
+                        Screen.Home -> HomeScreen(app)
+                        is Screen.SpaceDetail -> SpaceScreen(app, s.id, s.name)
+                        Screen.Settings -> SettingsScreen(app, versionName)
+                    }
+                }
+            }
+        }
+    }
+}
