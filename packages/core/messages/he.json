@@ -983,5 +983,73 @@
         }
       }
     }
+  },
+  "printer": {
+    "loading": "טוענים את המדפסת...",
+    "retry": "נסו שוב",
+    "failed": "לא הצלחנו לטעון את המדפסת.",
+    "unreachable": "Home Assistant לא עונה",
+    "unreachableHint": "בדקו ש-Home Assistant פועל ונגיש מהשרת.",
+    "unauthorized": "Home Assistant דחה את אסימון הגישה",
+    "unauthorizedHint": "חברו מחדש את Home Assistant בעמוד הבית החכם.",
+    "notSetUpViewer": "המדפסת עדיין לא הוגדרה. רק הבעלים שלה יכול להגדיר אותה.",
+    "setup": {
+      "title": "חיבור מדפסת תלת־ממד",
+      "intro": "Nexus מציג את מדפסת Bambu Lab שלכם דרך Home Assistant. הוא רק קורא את ישויות המדפסת ולעולם לא משנה הגדרות של המדפסת או של Home Assistant.",
+      "find": "חיפוש מדפסת",
+      "finding": "מחפשים...",
+      "none": "לא נמצאה מדפסת Bambu ב-Home Assistant. התקינו קודם את האינטגרציה Bambu Lab ‏(ha-bambulab) ונסו שוב.",
+      "notConnected": "Home Assistant לא מחובר. חברו אותו קודם בעמוד הבית החכם.",
+      "pick": "בחרו את המדפסת",
+      "use": "להשתמש במדפסת הזו",
+      "saving": "שומרים...",
+      "saveFailed": "לא הצלחנו לשמור את המדפסת.",
+      "guideTitle": "מה צריך קודם?",
+      "guide": [
+        "Home Assistant מחובר ל-Nexus (עמוד הבית החכם).",
+        "האינטגרציה הקהילתית Bambu Lab ‏(ha-bambulab, מותקנת דרך HACS) מוגדרת ב-Home Assistant עם המדפסת שלכם.",
+        "אחר כך לחצו כאן על חיפוש מדפסת. המדריך המלא: docs/integrations/bambu.md."
+      ]
+    },
+    "state": {
+      "idle": "במנוחה",
+      "preparing": "מתכוננת",
+      "printing": "מדפיסה",
+      "paused": "מושהית",
+      "finished": "הסתיימה",
+      "failed": "נכשלה",
+      "offline": "לא מחוברת",
+      "unknown": "לא ידוע"
+    },
+    "job": "עבודה",
+    "noJob": "אין עבודה פעילה",
+    "progress": "התקדמות",
+    "timeLeft": "זמן נותר",
+    "layer": "שכבה",
+    "layerOf": "{current} / {total}",
+    "nozzle": "פיית הדפסה",
+    "bed": "משטח",
+    "temperature": "{current}° / {target}°",
+    "ams": "פילמנט (AMS)",
+    "slot": "חריץ {slot}",
+    "active": "בשימוש",
+    "unknownMaterial": "לא ידוע",
+    "camera": "מצלמה",
+    "cameraAlt": "תמונה אחרונה ממצלמת המדפסת",
+    "updated": "עודכן {time}",
+    "offlineNote": "המדפסת לא מחוברת. מוצגים הערכים האחרונים שידועים.",
+    "minutes": "{minutes} דק׳",
+    "hoursMinutes": "{hours} שע׳ {minutes} דק׳",
+    "controls": {
+      "pause": "השהיה",
+      "resume": "המשך",
+      "stop": "עצירה",
+      "stopConfirm": "לעצור את ההדפסה? אי אפשר לבטל את זה.",
+      "stopYes": "כן, לעצור",
+      "cancel": "ביטול",
+      "failed": "המדפסת לא קיבלה את הפקודה.",
+      "unavailable": "הפקודה הזו לא זמינה כרגע.",
+      "noControl": "שליטה דורשת LAN Only + Developer Mode במדפסת. ראו את המדריך (docs/integrations/bambu.md)."
+    }
   }
 }
