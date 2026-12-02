@@ -3,20 +3,34 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { cache } from "react";
+import { getDb } from "@panel/db";
+import { resolveAccess, type InstanceAccess, type Need, type ShareableModule } from "@panel/core/authz";
 import { getAuth } from "./auth";
+
+export type UserRole = "admin" | "member";
 
 export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  role: UserRole;
+  locale: "he" | "en" | null;
+  theme: "system" | "light" | "dark";
 }
 
 /** Current user, or null. Deduplicated within one request. */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const session = await getAuth().api.getSession({ headers: await headers() });
   if (!session) return null;
-  const { id, name, email } = session.user;
-  return { id, name, email };
+  const u = session.user as typeof session.user & { role?: string; locale?: string | null; theme?: string };
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role === "admin" ? "admin" : "member",
+    locale: u.locale === "he" || u.locale === "en" ? u.locale : null,
+    theme: u.theme === "light" || u.theme === "dark" ? u.theme : "system",
+  };
 });
 
 /** For pages and layouts: redirects to the login page when signed out. */
@@ -31,4 +45,52 @@ export async function withUser(handler: (user: SessionUser) => Promise<Response>
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return handler(user);
+}
+
+const notFound = () => NextResponse.json({ error: "not_found" }, { status: 404 });
+
+/** For pages of system modules (server, apps, admin): members get a 404 page. */
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.role !== "admin") {
+    const { notFound: notFoundPage } = await import("next/navigation");
+    notFoundPage();
+  }
+  return user;
+}
+
+/**
+ * For API routes of system modules (server, apps, admin). Non-admins get 404, the same
+ * answer as a route that does not exist, so members learn nothing about these endpoints.
+ */
+export async function withAdmin(handler: (user: SessionUser) => Promise<Response>): Promise<Response> {
+  return withUser(async (user) => (user.role === "admin" ? handler(user) : notFound()));
+}
+
+export interface ModuleContext {
+  user: SessionUser;
+  /** `access.ownerId` is whose data to read/write; `access.access` is owner/edit/view. */
+  access: InstanceAccess;
+}
+
+/**
+ * For API routes of shareable modules. Reads `?instance=<uuid>` from the request URL
+ * (omitted = the caller's own instance) and checks `need` through packages/core/src/authz.ts.
+ * Pass `ctx.access.ownerId` — never `ctx.user.id` — to the module's store functions.
+ *
+ * Use "view" for reads, "edit" for data changes, "owner" for credentials, connecting or
+ * disconnecting accounts, and sharing. No access → 404.
+ */
+export async function withModule(
+  request: Request,
+  module: ShareableModule,
+  need: Need,
+  handler: (ctx: ModuleContext) => Promise<Response>,
+): Promise<Response> {
+  return withUser(async (user) => {
+    const instanceId = new URL(request.url).searchParams.get("instance");
+    const access = await resolveAccess(getDb(), user.id, module, instanceId, need);
+    if (!access) return notFound();
+    return handler({ user, access });
+  });
 }
