@@ -32,7 +32,9 @@
     "./nutrition": "./src/nutrition.ts",
     "./nutrition-foods": "./src/nutrition-foods.ts",
     "./nutrition-store": "./src/nutrition-store.ts",
-    "./messages/*.json": "./messages/*.json"
+    "./messages/*.json": "./messages/*.json",
+    "./authz": "./src/authz.ts",
+    "./api/openapi": "./src/api/openapi.gen.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

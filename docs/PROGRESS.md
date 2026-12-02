@@ -75,3 +75,15 @@ Files: `contracts/{openapi.yaml,layout.schema.json,design-tokens.json}`, `redocl
   `openapi-typescript` (TS types from the spec, zero runtime).
 - **Decision:** the contract is strict for all v2 endpoints and everything the Android app
   uses; v1-only endpoints are `loose` until the package touching them tightens them.
+
+## Authz core (architect, shared contract) ✅
+Files: `packages/core/src/authz.ts`, `packages/core/src/authz.db.test.ts`,
+`packages/db/src/testing.ts`, `apps/web/src/lib/{auth.ts,session.ts}`.
+- `resolveAccess(db, callerId, module, instanceId, need)` → `{ownerId, access}` or null (→404);
+  `withModule(request, module, need, handler)` / `withAdmin(handler)` for routes.
+- better-auth exposes `role/locale/theme` on the session (`input: false`), and creates the
+  module instances for every new user.
+- Test DB: local container `nexus-testdb` on 127.0.0.1:5434 (dev only);
+  `TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:5434/nexus_test`.
+- Tests: 13 new DB-backed authorization tests (own/edit/view/none, independent shares,
+  wrong-module ids, malformed ids, revoke) — all pass; 308 unit tests pass.

@@ -5,6 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { count } from "drizzle-orm";
+import { ensureInstances } from "@panel/core/authz";
 
 export async function countUsers(): Promise<number> {
   const [row] = await getDb().select({ value: count() }).from(schema.user);
@@ -30,6 +31,15 @@ function createAuth() {
       },
     }),
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
+    user: {
+      // Exposed on the session so every request knows the role without another query.
+      // input: false = clients can never set these through sign-up or update-user.
+      additionalFields: {
+        role: { type: "string", required: false, defaultValue: "member", input: false },
+        locale: { type: "string", required: false, input: false },
+        theme: { type: "string", required: false, defaultValue: "system", input: false },
+      },
+    },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     databaseHooks: {
       user: {
@@ -40,6 +50,10 @@ function createAuth() {
               throw new APIError("FORBIDDEN", { message: "Sign-up is closed" });
             }
             return { data: newUser };
+          },
+          // Every user owns one instance of each shareable module (ADR-003a).
+          after: async (created) => {
+            await ensureInstances(getDb(), created.id);
           },
         },
       },
