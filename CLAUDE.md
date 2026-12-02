@@ -20,6 +20,9 @@ Android app.
 - **packages/db**: Drizzle ORM schema + SQL migrations (`packages/db/drizzle/`), Postgres 17.
 - **packages/core**: domain logic shared by web/worker (stores, Google Calendar client,
   crypto, module registry) and translation files `packages/core/messages/{he,en}.json`.
+- **Distribution**: `docker-compose.yml` pulls `ghcr.io/liavnegev/nexus-{web,worker,agent}`
+  (`NEXUS_VERSION`, default latest); `docker-compose.build.yml` builds from source instead.
+  Release = push tag `v*` → `.github/workflows/release.yml`.
 - **Runtime**: Docker Compose. Services: `db`, `migrate` (one-shot), `web` (:3080→3000),
   `worker`, `docker-proxy`, `app-agent`. One multi-stage `docker/Dockerfile` → 3 images.
 
@@ -38,7 +41,7 @@ pnpm test                        # vitest, all packages
 pnpm typecheck                   # tsc in every package
 pnpm lint                        # eslint (web)
 pnpm db:generate                 # create a migration from schema changes
-pnpm devstack up -d --build      # v2 dev stack: project nexus-v2dev, http://<server>:3180, read-only Docker proxy, no app agent
+pnpm devstack up -d --build      # v2 dev stack (compose + build + devstack files): project nexus-v2dev, http://<server>:3180, read-only Docker proxy, no app agent
 pnpm devstack logs -f web
 pnpm contract:lint               # OpenAPI lint (Redocly)
 pnpm contract:types              # regenerate packages/core/src/api/openapi.gen.ts from contracts/openapi.yaml

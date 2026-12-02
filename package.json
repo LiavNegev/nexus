@@ -16,7 +16,7 @@
     "contract:lint": "redocly lint contracts/openapi.yaml",
     "contract:types": "openapi-typescript contracts/openapi.yaml -o packages/core/src/api/openapi.gen.ts",
     "contract:check": "pnpm contract:lint && pnpm contract:types && git diff --exit-code -- packages/core/src/api/openapi.gen.ts",
-    "devstack": "docker compose -f docker-compose.yml -f docker-compose.devstack.yml"
+    "devstack": "docker compose -f docker-compose.yml -f docker-compose.build.yml -f docker-compose.devstack.yml"
   },
   "devDependencies": {
     "@redocly/cli": "^2.86.0",

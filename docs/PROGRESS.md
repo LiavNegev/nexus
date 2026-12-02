@@ -98,3 +98,15 @@ Files: `packages/core/src/authz.ts`, `packages/core/src/authz.db.test.ts`,
   WP8 Android (`feat/wp8-android`). Disjoint scopes; messages JSON namespaces split.
 - CI workflow held in `~/dev/nexus-pending/ci.yml` until the GitHub token has the `workflow`
   scope (owner action: `gh auth refresh -h github.com -s workflow`).
+
+## WP9 part 1 — Distribution (architect) ✅
+- `docker-compose.yml` now runs published GHCR images by default; `docker-compose.build.yml`
+  builds from source (dev stack and git-based deploys). Dev stack rebuilt through it: healthy.
+- `release.yml` (tag `v*` → multi-arch amd64/arm64 images to GHCR) written; held in
+  `~/dev/nexus-pending/` with `ci.yml` until the token has the `workflow` scope.
+- OCI labels in the Dockerfile link images to the repo.
+- **Decision:** added an MIT `LICENSE` (a public repo without a license is "all rights
+  reserved", which contradicts "anyone can docker compose pull"). Owner may change it.
+- Note for the owner: GHCR packages are private on first publish; make them public once
+  (GitHub → Packages → package settings) so a clean machine can pull without login.
+- Still to do in WP9 part 2: clean-machine test from GHCR images after the first release.

@@ -1,0 +1,29 @@
+# Build the images from this source tree instead of pulling them from GHCR.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# Used by the dev stack and by installs that deploy from a git checkout.
+x-app-build: &app-build
+  context: .
+  dockerfile: docker/Dockerfile
+
+services:
+  migrate:
+    build:
+      <<: *app-build
+      target: worker
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
+  docker-proxy:
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
+  worker:
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-worker
+  web:
+    build:
+      <<: *app-build
+      target: web
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-web
+  app-agent:
+    build:
+      <<: *app-build
+      target: agent
+    image: ${COMPOSE_PROJECT_NAME:-nexus}-agent
+    environment:
+      AGENT_IMAGE: ${COMPOSE_PROJECT_NAME:-nexus}-agent
