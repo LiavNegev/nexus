@@ -118,7 +118,7 @@ export function useCalendar(initialState: CalendarState, view: CalendarViewMode,
         if (!response.ok) {
           const json = (await response.json().catch(() => ({}))) as { error?: CalendarError };
           await loadState();
-          return json.error ?? "failed";
+          return !json.error || (json.error as string) === "internal_error" ? "failed" : json.error;
         }
         await Promise.all([loadState(), loadEvents()]);
         return null;

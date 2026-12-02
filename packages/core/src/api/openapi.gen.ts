@@ -1756,9 +1756,11 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Rate limited (see Retry-After) */
+        /** @description Rate limited: {"error":"rate_limited"} */
         TooManyRequests: {
             headers: {
+                /** @description Seconds until the next attempt is allowed */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -1914,7 +1916,15 @@ export interface operations {
                     "application/json": components["schemas"]["MobileTokenResponse"];
                 };
             };
-            400: components["responses"]["BadRequest"];
+            /** @description invalid_grant (unknown, reused, expired or mismatched code/verifier) or invalid_request (malformed body) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };

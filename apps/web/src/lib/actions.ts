@@ -25,7 +25,7 @@ export async function setLocale(locale: string): Promise<void> {
 const setupSchema = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.email().max(200),
-  password: z.string().min(8).max(200),
+  password: z.string().min(10).max(200),
 });
 
 export type SetupState = { error: "closed" | "failed" } | null;

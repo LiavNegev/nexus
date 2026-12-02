@@ -56,5 +56,5 @@ export function calendarErrorResponse(error: unknown): Response {
     return NextResponse.json({ error: error.needsReauth ? "needs_auth" : "google_error" }, { status: 502 });
   }
   console.error("[calendar] unexpected error:", error);
-  return NextResponse.json({ error: "failed" }, { status: 500 });
+  return NextResponse.json({ error: "internal_error" }, { status: 500 });
 }

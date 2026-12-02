@@ -157,7 +157,7 @@
     "setupIntro": "יוצרים את המשתמש הראשון. אחרי זה ההרשמה נסגרת.",
     "createAccount": "יצירת משתמש",
     "creating": "יוצר...",
-    "passwordHint": "לפחות 8 תווים",
+    "passwordHint": "לפחות 10 תווים",
     "setupFailed": "יצירת המשתמש נכשלה. בדוק את הפרטים ונסה שוב.",
     "setupClosed": "כבר קיים משתמש במערכת."
   },
@@ -980,6 +980,36 @@
         },
         "instance": {
           "rename": "שם שונה"
+        },
+        "auth": {
+          "sign_in": "התחברות",
+          "sign_in_failed": "ניסיון התחברות שנכשל",
+          "sign_out": "התנתקות",
+          "password_change": "סיסמה שונתה",
+          "mobile_token_issued": "אפליקציית המובייל התחברה",
+          "mobile_token_revoked": "אפליקציית המובייל נותקה"
+        },
+        "finance": {
+          "connection_create": "חיבור בנק נוסף",
+          "connection_update": "פרטי הבנק שונו",
+          "connection_delete": "חיבור בנק הוסר"
+        },
+        "calendar": {
+          "account_save": "חשבון יומן נשמר",
+          "account_disconnect": "היומן נותק",
+          "oauth_connect": "היומן חובר ל-Google"
+        },
+        "smart_home": {
+          "connection_save": "חיבור Home Assistant נשמר",
+          "connection_delete": "חיבור Home Assistant הוסר"
+        },
+        "server": {
+          "container_action": "פעולה על קונטיינר"
+        },
+        "app": {
+          "install": "אפליקציה הותקנה",
+          "uninstall": "אפליקציה הוסרה",
+          "action": "פעולה באפליקציה"
         }
       }
     }
@@ -1051,5 +1081,15 @@
       "unavailable": "הפקודה הזו לא זמינה כרגע.",
       "noControl": "שליטה דורשת LAN Only + Developer Mode במדפסת. ראו את המדריך (docs/integrations/bambu.md)."
     }
+  },
+  "mobileAuth": {
+    "title": "התחברות לאפליקציית אנדרואיד",
+    "question": "לאפשר לאפליקציית Nexus לאנדרואיד גישה לחשבון שלכם?",
+    "signedInAs": "מחוברים בתור {name} ({email})",
+    "allow": "אישור",
+    "deny": "סירוב",
+    "note": "האפליקציה תוכל לעשות כל מה שאתם יכולים ב-Nexus עד שתנתקו אותה.",
+    "invalidTitle": "קישור ההתחברות אינו תקין",
+    "invalid": "פתחו את אפליקציית Nexus לאנדרואיד והתחילו את ההתחברות מחדש."
   }
 }

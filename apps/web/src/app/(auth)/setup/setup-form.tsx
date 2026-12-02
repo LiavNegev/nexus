@@ -24,7 +24,7 @@ export function SetupForm() {
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("password")}
-          <Input name="password" type="password" autoComplete="new-password" dir="ltr" required minLength={8} />
+          <Input name="password" type="password" autoComplete="new-password" dir="ltr" required minLength={10} />
           <span className="text-xs font-normal text-muted">{t("passwordHint")}</span>
         </label>
         {state && (

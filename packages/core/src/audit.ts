@@ -20,7 +20,25 @@ export type AuditAction =
   | "share.create"
   | "share.update"
   | "share.delete"
-  | "instance.rename";
+  | "instance.rename"
+  | "auth.sign_in"
+  | "auth.sign_in_failed"
+  | "auth.sign_out"
+  | "auth.password_change"
+  | "auth.mobile_token_issued"
+  | "auth.mobile_token_revoked"
+  | "finance.connection_create"
+  | "finance.connection_update"
+  | "finance.connection_delete"
+  | "calendar.account_save"
+  | "calendar.account_disconnect"
+  | "calendar.oauth_connect"
+  | "smart_home.connection_save"
+  | "smart_home.connection_delete"
+  | "server.container_action"
+  | "app.install"
+  | "app.uninstall"
+  | "app.action";
 
 export interface AuditInput {
   actorId: string | null;

@@ -3,6 +3,7 @@ import { getDb } from "@panel/db";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { OAUTH_STATE_COOKIE } from "@/lib/calendar-api";
+import { audit } from "@/lib/http";
 import { publicOrigin } from "@/lib/public-origin";
 import { getCurrentUser } from "@/lib/session";
 
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
 
   try {
     await completeAuthorization(db, user.id, code);
+    await audit(request, user.id, "calendar.oauth_connect", `user:${user.id}`);
   } catch (error) {
     console.error("[calendar] authorization failed:", error instanceof Error ? error.message : error);
     return back("error=exchange");

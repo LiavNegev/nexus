@@ -157,7 +157,7 @@
     "setupIntro": "Create the first user. Sign-up closes after that.",
     "createAccount": "Create user",
     "creating": "Creating...",
-    "passwordHint": "At least 8 characters",
+    "passwordHint": "At least 10 characters",
     "setupFailed": "Could not create the user. Check the details and try again.",
     "setupClosed": "A user already exists."
   },
@@ -980,6 +980,36 @@
         },
         "instance": {
           "rename": "Renamed"
+        },
+        "auth": {
+          "sign_in": "Signed in",
+          "sign_in_failed": "Failed sign-in",
+          "sign_out": "Signed out",
+          "password_change": "Password changed",
+          "mobile_token_issued": "Mobile app signed in",
+          "mobile_token_revoked": "Mobile app signed out"
+        },
+        "finance": {
+          "connection_create": "Bank connection added",
+          "connection_update": "Bank credentials changed",
+          "connection_delete": "Bank connection removed"
+        },
+        "calendar": {
+          "account_save": "Calendar account saved",
+          "account_disconnect": "Calendar disconnected",
+          "oauth_connect": "Calendar connected to Google"
+        },
+        "smart_home": {
+          "connection_save": "Home Assistant connection saved",
+          "connection_delete": "Home Assistant connection removed"
+        },
+        "server": {
+          "container_action": "Container action"
+        },
+        "app": {
+          "install": "App installed",
+          "uninstall": "App removed",
+          "action": "App action"
         }
       }
     }
@@ -1051,5 +1081,15 @@
       "unavailable": "This control is not available right now.",
       "noControl": "Control needs LAN Only + Developer Mode on the printer. See the guide (docs/integrations/bambu.md)."
     }
+  },
+  "mobileAuth": {
+    "title": "Sign in to the Android app",
+    "question": "Allow the Nexus Android app to access your account?",
+    "signedInAs": "Signed in as {name} ({email})",
+    "allow": "Allow",
+    "deny": "Deny",
+    "note": "The app will be able to do everything you can in Nexus until you sign it out.",
+    "invalidTitle": "This sign-in link is not valid",
+    "invalid": "Open the Nexus Android app and start the sign-in again."
   }
 }

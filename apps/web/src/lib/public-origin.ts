@@ -1,20 +1,12 @@
 import "server-only";
+import { parsePanelOrigins } from "@panel/core/security";
 
 /**
  * The addresses the panel is reached at: its main address first, then the extra trusted
  * origins. docker-compose hands PANEL_URL to the web container as BETTER_AUTH_URL.
  */
 export function panelOrigins(): string[] {
-  const values = [process.env.BETTER_AUTH_URL || process.env.PANEL_URL || "", ...(process.env.PANEL_TRUSTED_ORIGINS ?? "").split(",")];
-  const origins: string[] = [];
-  for (const value of values) {
-    try {
-      if (value.trim()) origins.push(new URL(value.trim()).origin);
-    } catch {
-      // A malformed entry is skipped.
-    }
-  }
-  return [...new Set(origins)];
+  return parsePanelOrigins(process.env);
 }
 
 /**
