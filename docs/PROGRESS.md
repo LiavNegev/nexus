@@ -110,3 +110,26 @@ Files: `packages/core/src/authz.ts`, `packages/core/src/authz.db.test.ts`,
 - Note for the owner: GHCR packages are private on first publish; make them public once
   (GitHub → Packages → package settings) so a clean machine can pull without login.
 - Still to do in WP9 part 2: clean-machine test from GHCR images after the first release.
+
+## WP4 — Smart home (Sonnet) ✅ merged PR #6
+- Reviewed: routes use withModule (view/edit/owner; lock/unlock owner-only), token encrypted
+  and never returned, HA URL validated to origin, redirects not followed, SSE cleanup.
+- Tests 362 passed (incl. DB + fake-HA integration), typecheck, lint, contract, build, gitleaks.
+- Agent decisions accepted: domain allow-list for display; brightness 0 = turn_off; GET
+  connection pings HA (4 s) and caches status; lock/unlock by edit-share → 404.
+- Architect contract change: `Entity.attributes` open object; error codes documented.
+- Not yet tested against the real Home Assistant (needs the owner's token in the dev panel).
+
+## WP1 — Auth & sharing (Sonnet) ✅ merged PR #7
+- Reviewed: every route guarded (+ route-guard test), invites hashed/single-use/atomic,
+  instances created for invited users, sign-up closed after first user (first = admin),
+  owner-only actions correct, no caller-id leaks in module routes.
+- Rebased on main (package.json conflicts resolved by architect).
+- Tests: 379 unit/DB + **45 HTTP-level API tests** (owner/edit/view/stranger per module,
+  cross-module ids, admin-only, invite single-use and e-mail restriction, last admin,
+  leave/revoke) — all pass. typecheck, lint, contract, gitleaks clean.
+- Accepted decisions: calendar selection & sync need "edit"; finance grantees see Overview
+  only; invite accept writes user+account itself (better-auth hasher) then signs in.
+- Follow-ups recorded: rate limits + CSRF (WP2); theme from user row (WP7); Share button
+  and banner on smart-home/printer pages (architect after WP5); Google sign-up must go
+  through invites (WP3).
