@@ -12,7 +12,7 @@ function id(name: string, fallback: number): number {
   return value;
 }
 
-const panelProject = process.env.PANEL_COMPOSE_PROJECT || "home-panel";
+const panelProject = process.env.PANEL_COMPOSE_PROJECT || "nexus";
 const containerPrefix = process.env.APPS_CONTAINER_PREFIX ?? "";
 if (!/^[a-z0-9-]*$/.test(containerPrefix)) throw new Error("APPS_CONTAINER_PREFIX may hold only a-z, 0-9 and -");
 

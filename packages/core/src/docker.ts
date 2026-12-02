@@ -9,7 +9,7 @@ import { appIconFor, type AppIcon } from "./app-icons";
 const baseUrl = () => process.env.DOCKER_API_URL ?? "http://docker-proxy:2375";
 
 /** Containers of the panel's own stack cannot be controlled from the panel. */
-const ownProject = () => process.env.PANEL_COMPOSE_PROJECT ?? "home-panel";
+const ownProject = () => process.env.PANEL_COMPOSE_PROJECT ?? "nexus";
 
 export type ContainerState = "running" | "exited" | "restarting" | "paused" | "created" | "removing" | "dead";
 export type ContainerHealth = "healthy" | "unhealthy" | "starting";

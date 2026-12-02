@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Home Panel",
-    short_name: "Home Panel",
-    description: "Self-hosted home management control panel",
+    name: "Nexus",
+    short_name: "Nexus",
+    description: "Nexus — self-hosted home & life management panel",
     start_url: "/",
     display: "standalone",
     background_color: "#0e1116",

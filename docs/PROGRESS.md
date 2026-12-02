@@ -46,3 +46,15 @@ Gradle: none installed system-wide — the Android project will use the Gradle w
   (recommends the existing Tailscale HTTPS name — no infra change; still needs Stop 2).
 - Verified on kotlinlang.org "Supported platforms" (2026-12-02): Compose Multiplatform
   Stable on Android and iOS → ADR-007.
+
+## ⛔ Stop 1 — approved (2026-12-02)
+- Owner approved the audit and the push, named the project **Nexus**, and chose HTTPS
+  **Option A** (existing Tailscale HTTPS name — no infra change). Stop 2 is resolved for Option A.
+- Commits re-authored to the GitHub noreply address; gitleaks on history clean.
+- Public repo created: https://github.com/LiavNegev/nexus — `main` + tag `v0.1.0-baseline` pushed.
+- Fix during push: git had no credentials → `gh auth setup-git` (2nd attempt succeeded).
+
+## chore/rename-nexus
+- UI title, PWA manifest, offline page, welcome notification, package name → Nexus.
+- Compose default project `nexus` (dev: `nexus-dev`); see CLAUDE.md "Naming" for what is
+  intentionally kept so the live install keeps its data.

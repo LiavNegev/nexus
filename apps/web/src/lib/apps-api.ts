@@ -41,7 +41,7 @@ export interface StoreOverview {
   dockerOk: boolean;
 }
 
-const projectPrefix = () => `${process.env.PANEL_COMPOSE_PROJECT ?? "home-panel"}-app-`;
+const projectPrefix = () => `${process.env.PANEL_COMPOSE_PROJECT ?? "nexus"}-app-`;
 
 export async function getStoreOverview(): Promise<StoreOverview> {
   const db = getDb();

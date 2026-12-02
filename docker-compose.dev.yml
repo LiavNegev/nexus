@@ -1,6 +1,6 @@
 # Local development: only the database runs in Docker.
 # The web app and worker run on the host with `pnpm dev` / `pnpm dev:worker`.
-name: home-panel-dev
+name: nexus-dev
 
 services:
   db:
