@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAuthUrl, fromGoogleEvent, GoogleError, syncWindow, toGoogleEvent } from "./google-calendar";
 
 describe("buildAuthUrl", () => {
-  it("asks for offline access with the narrow calendar scopes", () => {
+  it("asks for offline access with the narrow calendar and tasks scopes", () => {
     const url = new URL(buildAuthUrl({ clientId: "id-1", clientSecret: "s", redirectUri: "https://panel.example/cb" }, "state-1"));
     expect(url.origin + url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
     expect(url.searchParams.get("client_id")).toBe("id-1");
@@ -11,7 +11,7 @@ describe("buildAuthUrl", () => {
     expect(url.searchParams.get("prompt")).toBe("consent");
     expect(url.searchParams.get("state")).toBe("state-1");
     expect(url.searchParams.get("scope")).toBe(
-      "https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events",
+      "https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks",
     );
     expect(url.search).not.toContain("s=");
   });

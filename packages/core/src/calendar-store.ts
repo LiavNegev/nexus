@@ -20,6 +20,7 @@ import {
   type GoogleEvent,
   type OAuthClient,
 } from "./google-calendar";
+import { serverClientCredentials, serverClientInfo, type ServerClientInfo } from "./google-oauth";
 
 const { calendarAccounts: accounts, calendars, calendarEvents: events } = schema;
 
@@ -38,7 +39,24 @@ export async function getAccount(db: Database, userId: string): Promise<Account 
   return account ?? null;
 }
 
+/**
+ * What a row stores instead of an encrypted client when it uses the server-level client
+ * (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET). Never a real ciphertext (those start with "v1:"),
+ * and no schema change: the id and secret are read from the environment at use time, so
+ * rotating them in .env needs no database edit.
+ */
+const SERVER_CLIENT = "server";
+
+export function usesServerClient(account: Pick<Account, "clientIdEnc">): boolean {
+  return account.clientIdEnc === SERVER_CLIENT;
+}
+
 function oauthClient(account: Account): OAuthClient {
+  if (usesServerClient(account)) {
+    const credentials = serverClientCredentials();
+    if (!credentials) throw new GoogleError("The server's Google OAuth client is no longer configured", 400, "server_client_missing");
+    return { ...credentials, redirectUri: account.redirectUri };
+  }
   return {
     clientId: decryptSecret(account.clientIdEnc),
     clientSecret: decryptSecret(account.clientSecretEnc),
@@ -60,6 +78,21 @@ export async function saveOAuthClient(db: Database, userId: string, client: OAut
 export async function getOAuthClient(db: Database, userId: string): Promise<OAuthClient | null> {
   const account = await getAccount(db, userId);
   return account ? oauthClient(account) : null;
+}
+
+/**
+ * The client to start (or restart) consent with: the user's own when stored, else the
+ * server's, which is then remembered on the user's row together with the redirect URI.
+ * null when neither exists, or the server client has no https address to return to.
+ */
+export async function ensureOAuthClient(db: Database, userId: string): Promise<OAuthClient | null> {
+  const account = await getAccount(db, userId);
+  if (account) return oauthClient(account);
+  const credentials = serverClientCredentials();
+  const { redirectUri } = serverClientInfo();
+  if (!credentials || !redirectUri) return null;
+  await db.insert(accounts).values({ userId, clientIdEnc: SERVER_CLIENT, clientSecretEnc: SERVER_CLIENT, redirectUri }).onConflictDoNothing();
+  return { ...credentials, redirectUri };
 }
 
 /** Second half of the OAuth flow: trades the code from Google for tokens. */
@@ -89,9 +122,9 @@ export async function disconnect(db: Database, userId: string): Promise<void> {
   await db.delete(accounts).where(eq(accounts.id, account.id));
 }
 
-/** A valid access token, refreshed when it is about to expire. */
-async function accessToken(db: Database, account: Account): Promise<string> {
-  if (account.accessTokenEnc && account.accessTokenExpiresAt && account.accessTokenExpiresAt.getTime() > Date.now() + 60_000) {
+/** A valid access token, refreshed when it is about to expire (or always, with `force`). */
+async function accessToken(db: Database, account: Account, force = false): Promise<string> {
+  if (!force && account.accessTokenEnc && account.accessTokenExpiresAt && account.accessTokenExpiresAt.getTime() > Date.now() + 60_000) {
     return decryptSecret(account.accessTokenEnc);
   }
   if (!account.refreshTokenEnc) throw new GoogleError("Not connected to Google", 401, "not_connected");
@@ -105,6 +138,23 @@ async function accessToken(db: Database, account: Account): Promise<string> {
   } catch (error) {
     await recordFailure(db, account, error);
     throw error;
+  }
+}
+
+/**
+ * Runs a Google call for a user's connection with a valid access token. When Google answers
+ * 401 (token revoked or expired early) the token is refreshed once and the call repeated.
+ * Used by Google Tasks, which shares the calendar connection instead of storing its own.
+ * Throws CalendarWriteError("not_connected") when there is no usable connection.
+ */
+export async function withGoogleToken<T>(db: Database, userId: string, call: (token: string) => Promise<T>): Promise<T> {
+  const account = await getAccount(db, userId);
+  if (!account || account.status === "needs_auth" || !account.refreshTokenEnc) throw new CalendarWriteError("not_connected");
+  try {
+    return await call(await accessToken(db, account));
+  } catch (error) {
+    if (!(error instanceof GoogleError) || error.status !== 401) throw error;
+    return call(await accessToken(db, account, true));
   }
 }
 
@@ -269,13 +319,23 @@ export interface CalendarView {
 
 export interface CalendarState {
   /** null when no Google client has been saved yet. */
-  account: { status: Account["status"]; lastError: string | null; lastSyncAt: string | null; redirectUri: string } | null;
+  account: {
+    status: Account["status"];
+    lastError: string | null;
+    lastSyncAt: string | null;
+    redirectUri: string;
+    /** True when the connection uses the server-level client from the environment. */
+    serverClient: boolean;
+  } | null;
   calendars: CalendarView[];
+  /** The server-level Google client (env), for the connect screen. */
+  serverClient: ServerClientInfo;
 }
 
 export async function getCalendarState(db: Database, userId: string): Promise<CalendarState> {
   const account = await getAccount(db, userId);
-  if (!account) return { account: null, calendars: [] };
+  const serverClient = serverClientInfo();
+  if (!account) return { account: null, calendars: [], serverClient };
   const rows = await db.select().from(calendars).where(eq(calendars.accountId, account.id)).orderBy(asc(calendars.name));
   return {
     account: {
@@ -283,7 +343,9 @@ export async function getCalendarState(db: Database, userId: string): Promise<Ca
       lastError: account.lastError,
       lastSyncAt: account.lastSyncAt?.toISOString() ?? null,
       redirectUri: account.redirectUri,
+      serverClient: usesServerClient(account),
     },
+    serverClient,
     // The user's own calendar first.
     calendars: rows
       .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))

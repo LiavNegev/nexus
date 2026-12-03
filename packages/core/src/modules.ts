@@ -6,7 +6,7 @@
 
 export type ModuleStatus = "active" | "building" | "planned";
 
-export type ModuleIcon = "server" | "shopping-cart" | "calendar" | "wallet" | "utensils" | "store" | "home" | "printer";
+export type ModuleIcon = "server" | "shopping-cart" | "calendar" | "wallet" | "utensils" | "store" | "home" | "printer" | "check-square";
 
 export interface PanelModule {
   /** Stable id; also the translation key under `modules.<id>`. */
@@ -27,6 +27,7 @@ export const modules: readonly PanelModule[] = [
   { id: "server", href: "/server", icon: "server", status: "active", kind: "system" },
   { id: "shopping", href: "/shopping", icon: "shopping-cart", status: "active", kind: "shareable" },
   { id: "calendar", href: "/calendar", icon: "calendar", status: "active", kind: "shareable" },
+  { id: "tasks", href: "/tasks", icon: "check-square", status: "active", kind: "shareable" },
   { id: "finance", href: "/finance", icon: "wallet", status: "active", kind: "shareable" },
   { id: "nutrition", href: "/nutrition", icon: "utensils", status: "active", kind: "shareable" },
   { id: "apps", href: "/apps", icon: "store", status: "active", kind: "system" },

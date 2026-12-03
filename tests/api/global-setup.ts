@@ -12,6 +12,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const web = path.join(root, "apps/web");
 export const PORT = 3201;
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
+/** tasks.api.ts runs a fake Google here; the web app under test is pointed at it. */
+export const FAKE_GOOGLE_PORT = 3202;
 
 process.env.TEST_DATABASE_URL ??= "postgres://postgres:test@127.0.0.1:5434/nexus_test";
 
@@ -69,6 +71,13 @@ export default async function setup() {
     PANEL_URL: BASE_URL,
     APP_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     NEXT_TELEMETRY_DISABLED: "1",
+    // Google, faked: never the real one. The https address is what the server-level OAuth client returns to.
+    GOOGLE_API_BASE_URL: `http://127.0.0.1:${FAKE_GOOGLE_PORT}`,
+    GOOGLE_OAUTH_TOKEN_URL: `http://127.0.0.1:${FAKE_GOOGLE_PORT}/token`,
+    GOOGLE_OAUTH_REVOKE_URL: `http://127.0.0.1:${FAKE_GOOGLE_PORT}/revoke`,
+    GOOGLE_CLIENT_ID: "server-client-id-for-tests",
+    GOOGLE_CLIENT_SECRET: "server-client-secret-for-tests",
+    PANEL_TRUSTED_ORIGINS: "https://panel.test.ts.net:8443",
   };
   const server = spawn(path.join(web, "node_modules/.bin/next"), ["start", "-p", String(PORT), "-H", "127.0.0.1"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
   const log: string[] = [];
