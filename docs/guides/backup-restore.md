@@ -125,7 +125,7 @@ When an update goes wrong, return to the old images **and** the old database. Bo
 2. Set the previous version in `.env`:
 
    ```bash
-   NEXUS_VERSION=v2.0.0     # the version you ran before
+   NEXUS_VERSION=2.0.0     # the version you ran before
    ```
 
 3. Pull those images:

@@ -250,3 +250,21 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
     (extract-zip ×2, esbuild 0.18, minimatch ×2).
 - Deployed to `~/home-panel`. The previous images are kept as `home-panel-*:v2-pre-slim`.
   Health ok; worker jobs, Chromium launch and agent startup verified.
+
+## WP9 part 2 — First release + clean-machine test ✅ (2026-12-03)
+- Tag `v2.0.0` → release workflow published `ghcr.io/liavnegev/nexus-{web,worker,agent}` as
+  `2.0.0`, `2.0` and `latest` (amd64 + arm64). They are already public, inheriting the repo's
+  visibility, so no owner action is needed.
+- Clean install from the published images, following the README, in an isolated scratch
+  project (own name, port 127.0.0.1:3190, scratch apps folder and prefix). The live panel
+  was untouched.
+- It found 3 bugs, all fixed in PR #22:
+  1. `scripts/init-env.sh` was not executable, so the README's first command failed.
+  2. Compose started with blank secrets. The required values now fail fast with a message.
+  3. The docs said `NEXUS_VERSION=v2.0.0`; the tags have no `v`.
+- Re-run after the fixes:
+  - pull → migrate → all services healthy;
+  - first admin via `/setup` in a real browser lands on the home page with no errors;
+  - after that, `/setup` redirects to login and sign-up returns 403.
+- Test project, volume, folder and pulled images removed.
+
