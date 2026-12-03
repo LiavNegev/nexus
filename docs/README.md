@@ -36,6 +36,7 @@ Start with the [project README](../README.md). This page lists every document, g
 - [Security model](security-model.md), [Security overview](security-overview.md), [ASVS L2 checklist](asvs-l2.md), [Security audit](SECURITY_AUDIT.md)
 - [Evaluation of other sign-in methods](evaluation-other-logins.md)
 - [Custom spaces reference](custom-spaces.md): the layout JSON and widget types.
+- [Module briefs](briefs.md): the small card each module shows on the home page, and as a space widget.
 - [Current state of v1](CURRENT_STATE.md) and [progress log](PROGRESS.md)
 
 ## Develop

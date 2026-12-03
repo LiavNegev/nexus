@@ -317,3 +317,16 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
 - No new dependency. Checked in a real browser on a scratch DB with synthetic calendar and finance
   data: Hebrew and English, dark and light, desktop and phone; cursor glow with an emulated mouse;
   keyboard focus on menu items shows the glow, not an outline box.
+
+## Module briefs (builder, ADR-020) (2026-12-04)
+- Every module now has a short "brief" card on the home page, built in `packages/core/src/briefs/`
+  and served by `GET /api/v1/briefs` (tiles) and `GET /api/v1/briefs/{module}`. The calendar card
+  was the pattern; it now reads from its brief. The same card is a space widget (`brief` block).
+- Same authorisation as widgets; every integration failure becomes a status and a reason, never a
+  500. Each card loads itself in the browser, so one slow module cannot block the home page.
+- Decisions made on the way: the server brief counts a container as "down" only when it restarts,
+  is unhealthy, or exited with a real error (a finished one-shot job such as `migrate` is normal);
+  finance "spending" is card spending (bank expenses only when there are no card accounts, to not
+  count the card bill twice); tasks look at the first 8 lists; the finance widget's summary moved
+  to `finance-summary.ts` so the widget and the brief share it. No new dependency.
+- Explained for the owner in `docs/briefs.md`.

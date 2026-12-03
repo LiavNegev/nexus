@@ -87,7 +87,7 @@ Field by field:
 | `source.instanceId` | Which module instance to read: yours or one shared with you. The server checks access on every read. |
 | `config` | Settings that depend on the type. |
 
-Rules checked by the server: ids are unique, every block fits inside the columns, blocks do not overlap, `source` is an instance you can read **and** belongs to the right module, and `server.stats` is for admins only.
+Rules checked by the server: ids are unique, every block fits inside the columns, blocks do not overlap, `source` is an instance you can read **and** belongs to the right module, and `server.stats` (and a `brief` of the `server` module) is for admins only.
 
 ## Widget types
 
@@ -105,6 +105,7 @@ Each widget's data is what `POST /api/v1/widgets/data` returns for it: `{ "type"
 | `nutrition.today` | nutrition | none | see below |
 | `finance.summary` | finance | none | see below |
 | `server.stats` | none (the host) | none | see below. Admins only |
+| `brief` | the module in `config.module` (none for `server`) | `module`: `calendar`, `tasks`, `server`, `shopping`, `finance`, `nutrition` or `printer` (required) | The module's brief, the same card as on the home page. See [Module briefs](briefs.md). `source` is required except for `server`, which is admins only |
 
 ### `nutrition.today` data
 
@@ -155,7 +156,7 @@ Card spending and bank expenses are kept apart on purpose: paying the card bill 
 }
 ```
 
-A member who somehow sends a `server.stats` block gets `not_found`, and the server refuses to save a layout containing one.
+A member who somehow sends a `server.stats` block (or a `brief` block with `module: "server"`) gets `not_found`, and the server refuses to save a layout containing one.
 
 ## Notes for operators
 
