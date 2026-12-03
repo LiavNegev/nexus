@@ -198,11 +198,11 @@ export function ConnectPanel({
 
           <form onSubmit={save} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5 text-sm font-medium">
-              Client ID
+              {t("clientId")}
               <Input name="clientId" required minLength={10} maxLength={300} dir="ltr" autoComplete="off" />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium">
-              Client Secret
+              {t("clientSecret")}
               <Input name="clientSecret" type="password" required minLength={10} maxLength={300} dir="ltr" autoComplete="off" />
             </label>
             <p className="text-xs text-muted">{t("stored")}</p>

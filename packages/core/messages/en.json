@@ -428,7 +428,9 @@
       "connectGoogle": "Connect to Google",
       "ownClient": "Use my own OAuth client",
       "useServerClient": "Back to the server's connection",
-      "tasksNote": "Includes access to Google Tasks."
+      "tasksNote": "Includes access to Google Tasks.",
+      "clientId": "Client ID",
+      "clientSecret": "Client Secret"
     },
     "color": "Color",
     "colorDefault": "Calendar color",
@@ -1152,7 +1154,9 @@
       "tomorrow": "Tomorrow"
     },
     "tasks": {
-      "soon": "Tasks will be available in a later update."
+      "open": "{count, plural, =0 {nothing open} one {# open} other {# open}}",
+      "empty": "No tasks in this list.",
+      "check": "Mark “{name}” done"
     },
     "smartHome": {
       "roomMissing": "This room no longer exists",
