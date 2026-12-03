@@ -2,10 +2,12 @@
 
 import type { TaskListView, TaskView } from "@panel/core/google-tasks";
 import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
+import { useDisplayPrefs } from "@/components/display-prefs";
 import { cn } from "@/lib/cn";
+import { formatNumericDate } from "@/lib/format";
 import { canEdit, isOwner, type InstanceView } from "@/lib/instance";
 import { parseDateString } from "../calendar/date-utils";
 import { callTasks, useTasks, type TasksError } from "./use-tasks";
@@ -24,7 +26,7 @@ const iconButton = "px-2 h-8";
  */
 export function TasksPanel({ instance, connectHref = START_PATH, className }: { instance: InstanceView; connectHref?: string; className?: string }) {
   const t = useTranslations("tasks");
-  const locale = useLocale();
+  const { dateFormat: dateOrder } = useDisplayPrefs();
   const [showCompleted, setShowCompleted] = useState(false);
   const state = useTasks(instance.instanceId, showCompleted);
   const { lists, connected, listId, tasks, error, setError } = state;
@@ -134,7 +136,6 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
     );
   }
 
-  const dateFormat = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   const localToday = (() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -314,7 +315,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
                       {task.due && (
                         <p className={cn("text-xs font-mono tabular-nums", overdue ? "font-medium text-danger" : "text-muted")}>
                           {overdue && `${t("overdue")} · `}
-                          {dateFormat.format(parseDateString(task.due))}
+                          {formatNumericDate(parseDateString(task.due), dateOrder)}
                         </p>
                       )}
                     </div>

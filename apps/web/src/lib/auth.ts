@@ -8,6 +8,7 @@ import { deleteSessionCookie } from "better-auth/cookies";
 import { generateRandomString } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { count, eq, isNotNull } from "drizzle-orm";
 import { protectIdToken } from "@panel/core/account-tokens";
 import { clientIp, recordAudit, type AuditAction, type AuditMeta } from "@panel/core/audit";
@@ -16,6 +17,7 @@ import { googleLoginStatus, INVITE_COOKIE, readCookie, verifyInviteMarker } from
 import { safeNextPath } from "@panel/core/security";
 import { claimInvite, finishGoogleInvite } from "@panel/core/invites";
 import { LIMITS } from "@panel/core/rate-limit";
+import { getRegistrationMode } from "@panel/core/registration";
 import { claimTotpCode } from "@panel/core/two-factor";
 
 export async function countUsers(): Promise<number> {
@@ -31,6 +33,15 @@ async function audit(action: AuditAction, actorId: string | null, headers: Heade
     console.error(`Audit write failed for ${action}:`, error instanceof Error ? error.message : "unknown error");
   }
 }
+
+/**
+ * Marks a sign-up that comes from our own POST /api/v1/register (which has already rate limited
+ * and strength-checked it). The user-create hook allows a member account only inside this scope
+ * and only while registration is open, so the generic /api/auth/sign-up/email endpoint stays shut:
+ * an outside request can never be inside the scope, which lives in this process only.
+ */
+const registrationScope = new AsyncLocalStorage<true>();
+export const runAsRegistration = <T>(fn: () => Promise<T>): Promise<T> => registrationScope.run(true, fn);
 
 /** Invites claimed by a Google sign-up, waiting for the user row to exist (see user.create hooks). */
 const claimedInvites = new Map<string, string>();
@@ -122,6 +133,10 @@ function createAuth() {
         role: { type: "string", required: false, defaultValue: "member", input: false },
         locale: { type: "string", required: false, input: false },
         theme: { type: "string", required: false, defaultValue: "system", input: false },
+        username: { type: "string", required: false, input: false },
+        timeFormat: { type: "string", required: false, defaultValue: "24h", input: false },
+        dateFormat: { type: "string", required: false, defaultValue: "dmy", input: false },
+        weekStart: { type: "string", required: false, defaultValue: "sunday", input: false },
       },
     },
     // 30-day sessions, renewed at most once a day while in use.
@@ -231,7 +246,8 @@ function createAuth() {
       user: {
         create: {
           // Sign-up through better-auth is only open while the system has no users (first-time
-          // setup, ADR-004); that first user is the admin. Everyone else registers through an
+          // setup, ADR-004); that first user is the admin. The one exception is POST /api/v1/register
+          // while the admin has set registration to "open" (ADR-021): a member, never an admin. Everyone else registers through an
           // invite, which creates the account itself (packages/core/src/invites.ts) and so
           // never passes through here. Any other path to /api/auth/sign-up/* is refused.
           // Google can create a user only through a valid invite (below); /setup stays e-mail + password.
@@ -241,6 +257,8 @@ function createAuth() {
               const noAccount = () => new APIError("FORBIDDEN", { code: "NO_NEXUS_ACCOUNT", message: "No Nexus account for this Google account" });
               if (users === 0) throw noAccount();
               if (newUser.emailVerified !== true) throw new APIError("FORBIDDEN", { code: "GOOGLE_EMAIL_NOT_VERIFIED", message: "Google has not verified this e-mail" });
+              // "Closed" also stops invites from being used, Google ones included (ADR-021).
+              if ((await getRegistrationMode(getDb())) === "closed") throw new APIError("FORBIDDEN", { code: "REGISTRATION_CLOSED", message: "Registration is closed" });
               const cookie = context?.headers?.get("cookie") ?? context?.request?.headers.get("cookie");
               const token = verifyInviteMarker(readCookie(cookie, INVITE_COOKIE), process.env.BETTER_AUTH_SECRET ?? "");
               if (!token) throw noAccount();
@@ -250,6 +268,7 @@ function createAuth() {
               return { data: { ...newUser, role: claim.role } };
             }
             if (users > 0) {
+              if (registrationScope.getStore() && (await getRegistrationMode(getDb())) === "open") return { data: { ...newUser, role: "member" } };
               throw new APIError("FORBIDDEN", { message: "Sign-up is closed" });
             }
             return { data: { ...newUser, role: "admin" } };

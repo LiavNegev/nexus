@@ -12,6 +12,7 @@ Start with the [project README](../README.md). This page lists every document, g
 ## Use it
 
 - [Sharing](guides/sharing.md): invite people, share modules, revoke.
+- [Settings](settings.md): name, e-mail, password, display preferences, and (admins) who may register.
 - [Two-step sign-in](guides/two-factor.md): authenticator-app codes, backup codes, lost phone.
 - [Smart home and printer: first 10 minutes](guides/smart-home-and-printer.md)
 - [Custom spaces tutorial](guides/custom-spaces-tutorial.md)

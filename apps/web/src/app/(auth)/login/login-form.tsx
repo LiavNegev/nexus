@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 
-export function LoginForm({ next, google, googleError }: { next: string; google: { enabled: boolean; httpsUrl: string | null }; googleError: string | null }) {
+export function LoginForm({ next, google, googleError, canRegister }: { next: string; google: { enabled: boolean; httpsUrl: string | null }; googleError: string | null; canRegister: boolean }) {
   const t = useTranslations("auth");
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -86,6 +87,14 @@ export function LoginForm({ next, google, googleError }: { next: string; google:
             </Button>
           )}
         </div>
+      )}
+      {/* Only offered while the admin has registration open (Settings > Registration). */}
+      {canRegister && (
+        <p className="mt-4 text-center text-sm text-muted">
+          <Link href="/register" className="font-medium text-text underline underline-offset-4">
+            {t("register.link")}
+          </Link>
+        </p>
       )}
     </Card>
   );

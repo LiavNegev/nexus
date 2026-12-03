@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeFormat } from "@/components/display-prefs";
 import type { Brief, BriefFigure, BriefItem } from "@panel/core/briefs/types";
 import { RESOURCE_HIGH_PCT } from "@panel/core/briefs/types";
 import type { EventView } from "@panel/core/calendar-store";
@@ -249,7 +250,7 @@ function emptyText(brief: Brief, t: T): string | null {
 function Items({ items, more, empty }: { items: BriefItem[]; more: number; empty: string | null }) {
   const t = useTranslations("briefs");
   const locale = useLocale();
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const time = useTimeFormat();
   const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   if (items.length === 0) return empty ? <p className="text-sm text-muted">{empty}</p> : null;
   return (
@@ -278,8 +279,7 @@ function Items({ items, more, empty }: { items: BriefItem[]; more: number; empty
 }
 
 function CalendarBody({ brief, t }: { brief: Brief; t: T }) {
-  const locale = useLocale();
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const time = useTimeFormat();
   const detail = (brief.detail ?? {}) as { today?: EventView[]; tomorrow?: EventView[] };
   const groups = [
     { label: t("calendar.today"), events: detail.today ?? [] },

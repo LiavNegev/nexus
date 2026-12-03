@@ -13,6 +13,10 @@ x-app-env: &app-env
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
   # "Sign in with Google" (needs the client above and an https address, docs/google-oauth.md). Off by default.
   FEATURE_GOOGLE_LOGIN: ${FEATURE_GOOGLE_LOGIN:-false}
+  # Outgoing e-mail (optional, docs/settings.md). Only the e-mail change confirmation uses it. Without
+  # both values the panel sends nothing and an e-mail change applies at once.
+  SMTP_URL: ${SMTP_URL:-}
+  SMTP_FROM: ${SMTP_FROM:-}
 
 # Images: published to GitHub Container Registry on every version tag
 # (.github/workflows/release.yml). Pin a version with NEXUS_VERSION=2.0.0 in .env.

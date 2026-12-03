@@ -1,5 +1,6 @@
 import { checkInvite } from "@panel/core/invites";
 import { createInviteMarker, googleLoginStatus, INVITE_COOKIE, INVITE_COOKIE_PATH, INVITE_MARKER_TTL_SECONDS } from "@panel/core/google-login";
+import { getRegistrationMode } from "@panel/core/registration";
 import { LIMITS } from "@panel/core/rate-limit";
 import { arrivedOverHttps } from "@panel/core/security";
 import { getDb } from "@panel/db";
@@ -17,6 +18,7 @@ import { jsonError, notFoundResponse, rateLimited } from "@/lib/http";
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const limited = rateLimited(request, "invite", LIMITS.invite);
   if (limited) return limited;
+  if ((await getRegistrationMode(getDb())) === "closed") return jsonError("registration_closed", 403);
   const status = googleLoginStatus();
   if (!status.enabled) return notFoundResponse();
   const { token } = await params;

@@ -30,8 +30,17 @@ same network can in principle watch the traffic, so prefer the HTTPS address.
   cross-site form posts) and `Secure` when the panel address is `https://`.
 - Sessions last 30 days and are renewed at most once a day while you use them. Signing out
   deletes the session on the server.
-- Sign-up is closed after the first user. Everyone else joins through an invite link created
-  by an admin; the link is single-use and expires.
+- Sign-up is closed after the first user. By default everyone else joins through an invite link
+  created by an admin; the link is single-use and expires. An admin can switch registration to
+  `open` (anyone who can reach the panel may create a member account, rate limited, strength
+  checked) or `closed` (no new accounts, invites stop working). Default and fallback is
+  invite only. The generic sign-up endpoint of the login library stays shut in every mode.
+  See [settings.md](settings.md).
+- Changing the password or the e-mail needs the current password (same lockout as above). A
+  password change signs out every other session of that person. A new password must pass a
+  strength check (length, not common, not built from your name or e-mail). Without SMTP an
+  e-mail change applies at once and is audited; with SMTP it waits for a single-use link
+  (24 hours, only its SHA-256 stored).
 - Sensitive actions (installing or removing apps) ask for the password again, with a lockout
   after 5 wrong tries.
 - **Sign in with Google** (optional, off by default, HTTPS address only; see
@@ -149,7 +158,7 @@ Never commit `.env`, and rotate a key only on purpose (changing `BETTER_AUTH_SEC
 everyone out; changing `APP_ENCRYPTION_KEY` makes stored credentials unreadable).
 
 ## Known limits
-Two-step sign-in is optional, not enforced for admins. No e-mail verification or password reset by e-mail (an admin
+Two-step sign-in is optional, not enforced for admins. No password reset by e-mail (an admin
 resets access through a new invite), no per-account lockout, no list of active sessions in the
-UI, changing a password does not sign out other devices by default. See the gaps column in
+UI. See the gaps column in
 [asvs-l2.md](asvs-l2.md).

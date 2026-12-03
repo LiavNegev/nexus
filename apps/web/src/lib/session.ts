@@ -16,6 +16,10 @@ export interface SessionUser {
   role: UserRole;
   locale: "he" | "en" | null;
   theme: "system" | "light" | "dark";
+  username: string | null;
+  timeFormat: "24h" | "12h";
+  dateFormat: "dmy" | "mdy" | "ymd";
+  weekStart: "sunday" | "monday";
   createdAt: string;
 }
 
@@ -23,7 +27,7 @@ export interface SessionUser {
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const session = await getAuth().api.getSession({ headers: await headers() });
   if (!session) return null;
-  const u = session.user as typeof session.user & { role?: string; locale?: string | null; theme?: string };
+  const u = session.user as typeof session.user & { role?: string; locale?: string | null; theme?: string; username?: string | null; timeFormat?: string; dateFormat?: string; weekStart?: string };
   return {
     id: u.id,
     name: u.name,
@@ -31,6 +35,10 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     role: u.role === "admin" ? "admin" : "member",
     locale: u.locale === "he" || u.locale === "en" ? u.locale : null,
     theme: u.theme === "light" || u.theme === "dark" ? u.theme : "system",
+    username: u.username ?? null,
+    timeFormat: u.timeFormat === "12h" ? "12h" : "24h",
+    dateFormat: u.dateFormat === "mdy" || u.dateFormat === "ymd" ? u.dateFormat : "dmy",
+    weekStart: u.weekStart === "monday" ? "monday" : "sunday",
     createdAt: new Date(u.createdAt).toISOString(),
   };
 });

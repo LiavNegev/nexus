@@ -11,8 +11,8 @@ Plain-language background: [security-model.md](security-model.md).
 |---|---|---|---|
 | 2.1.1 | Passwords at least 12 characters (L2 text: 12) | Partly | `minPasswordLength: 10` in `apps/web/src/lib/auth.ts`; existing shorter passwords still work. Gap: 10, not 12 |
 | 2.1.2 | Long passwords allowed (64+) | Met | Max 200 characters in the forms |
-| 2.1.7 | Check against breached passwords | Partly | Not done (needs an external service or big list). Gap |
-| 2.1.8 | Strength meter | N/A | Length rule only |
+| 2.1.7 | Check against breached passwords | Partly | New passwords (registration, password change) are checked against a small built-in list of common passwords and against the person's own name/e-mail (`packages/core/src/password-strength.ts`). No big breach list or external service. Gap |
+| 2.1.8 | Strength meter | N/A | A rule check with reasons, no meter |
 | 2.2.1 | Anti-automation against credential stuffing | Met | 8 sign-ins/min per address (better-auth rate limit), tests in `tests/api/security.api.ts`. Gap: no per-account lockout |
 | 2.2.3 | Notify user of authentication events | Partly | Audit log for admins (`auth.sign_in`, `auth.sign_in_failed`), no e-mail/push |
 | 2.3.1 | System-generated initial passwords | N/A | Users choose passwords; invites carry no password |
@@ -31,7 +31,7 @@ Plain-language background: [security-model.md](security-model.md).
 | 3.2.3 | Tokens random, 64+ bits | Met | 32-character random ids |
 | 3.3.1 | Logout invalidates the session | Met | Server-side delete; app uses `POST /auth/mobile/revoke` |
 | 3.3.2 | Re-authentication timeout (L2: 12 h idle / 30 days) | Met | 30-day sessions renewed daily |
-| 3.3.3 | Option to end other sessions after password change | Partly | better-auth supports `revokeOtherSessions`; UI does not offer it. Gap |
+| 3.3.3 | Option to end other sessions after password change | Met | Changing the password (Settings, `POST /me/password`) always ends every other session. Test: `settings.api.ts` |
 | 3.4.1-3.4.3 | Cookie `Secure`, `HttpOnly`, `SameSite` | Met | HttpOnly + SameSite=Lax always; Secure (and `__Secure-` prefix) when the panel URL is https. Test: `security.api.ts` |
 | 3.4.4 | `__Host-` prefix | Partly | `__Secure-` used; not `__Host-`. Gap |
 | 3.5.x | Token-based sessions | Met | Mobile bearer token = server-side session, revocable |

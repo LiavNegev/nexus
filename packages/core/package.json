@@ -61,7 +61,12 @@
     "./spaces/layout": "./src/spaces/layout.ts",
     "./spaces/store": "./src/spaces/store.ts",
     "./spaces/widgets": "./src/spaces/widgets.ts",
-    "./two-factor": "./src/two-factor.ts"
+    "./two-factor": "./src/two-factor.ts",
+    "./password-strength": "./src/password-strength.ts",
+    "./registration": "./src/registration.ts",
+    "./account-settings": "./src/account-settings.ts",
+    "./email-change": "./src/email-change.ts",
+    "./mailer": "./src/mailer.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
@@ -70,10 +75,12 @@
     "@panel/db": "workspace:*",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "@types/node": "^24",
+    "@types/nodemailer": "^8.0.2",
     "@types/ws": "^8.18.2",
     "typescript": "^5",
     "ws": "^8.23.1"

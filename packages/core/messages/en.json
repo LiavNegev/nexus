@@ -19,7 +19,8 @@
       "lab": "Home & lab",
       "system": "System"
     },
-    "accountMenu": "Account menu"
+    "accountMenu": "Account menu",
+    "settings": "Settings"
   },
   "status": {
     "active": "Active",
@@ -185,7 +186,8 @@
       "errors": {
         "no_account": "No Nexus account for this Google account. Ask the admin for an invite.",
         "unverified": "Google has not verified this email address, so it cannot be used to sign in.",
-        "failed": "Google sign-in did not work. Try again, or sign in with your password."
+        "failed": "Google sign-in did not work. Try again, or sign in with your password.",
+        "closed": "Registration is closed, so new accounts cannot be created right now."
       },
       "accountTitle": "Google sign-in",
       "linked": "Google is linked to your account.",
@@ -217,6 +219,35 @@
         "expired": "This sign-in has expired. Sign in again.",
         "slowDown": "Too many tries. Wait a minute, then try again.",
         "failed": "That did not work. Try again."
+      }
+    },
+    "register": {
+      "link": "Create account",
+      "title": "Create an account",
+      "intro": "Registration is open. Choose your name and a password to create your account.",
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least 10 characters, with two kinds of characters (or 16 or more)",
+      "submit": "Create account",
+      "submitting": "Creating...",
+      "haveAccount": "Already have an account?",
+      "toLogin": "Go to sign in",
+      "closedTitle": "Registration is not open",
+      "closedBody": "New accounts are created by invitation only. Ask the person who runs this panel for an invite link.",
+      "errors": {
+        "email_taken": "An account with this email already exists.",
+        "registration_closed": "Registration is not open.",
+        "weak_password": "This password is too weak.",
+        "rate_limited": "Too many attempts. Wait a minute and try again.",
+        "failed": "Could not create the account. Check the details and try again."
+      },
+      "reasons": {
+        "too_short": "It is too short.",
+        "too_long": "It is too long.",
+        "too_simple": "Mix letters, digits or symbols, or make it 16 characters or longer.",
+        "common": "It is a very common password.",
+        "contains_personal": "It contains your name or e-mail."
       }
     }
   },
@@ -974,8 +1005,11 @@
       "email_mismatch": "This invite is for a different email address.",
       "not_found": "This invite link no longer works.",
       "failed": "Could not create the account. Check the details and try again.",
-      "google_failed": "Could not start Google sign-in. Try again."
-    }
+      "google_failed": "Could not start Google sign-in. Try again.",
+      "registration_closed": "Registration is closed, so this invite cannot be used right now."
+    },
+    "closedTitle": "Registration is closed",
+    "closedBody": "The administrator has closed registration, so this invite cannot be used right now. Ask them to open it again."
   },
   "admin": {
     "title": "Admin",
@@ -1054,7 +1088,9 @@
         "user": {
           "role_change": "Role changed",
           "delete": "User deleted",
-          "two_factor_reset": "Two-step sign-in turned off by admin"
+          "two_factor_reset": "Two-step sign-in turned off by admin",
+          "email_change": "E-mail address changed",
+          "email_change_requested": "E-mail change requested"
         },
         "share": {
           "create": "Shared",
@@ -1076,7 +1112,8 @@
           "two_factor_challenge": "Password correct, code requested",
           "two_factor_enabled": "Two-step sign-in turned on",
           "two_factor_disabled": "Two-step sign-in turned off",
-          "backup_codes_regenerated": "New backup codes"
+          "backup_codes_regenerated": "New backup codes",
+          "register": "Account created (open registration)"
         },
         "finance": {
           "connection_create": "Bank connection added",
@@ -1099,6 +1136,9 @@
           "install": "App installed",
           "uninstall": "App removed",
           "action": "App action"
+        },
+        "settings": {
+          "registration": "Registration mode changed"
         }
       }
     }
@@ -1583,6 +1623,98 @@
         "progress": "Progress",
         "remaining": "Time left"
       }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "account": "Account",
+      "display": "Display",
+      "registration": "Registration"
+    },
+    "noPassword": "Your account signs in with Google only, so there is no password to change and no e-mail address to confirm with one.",
+    "profile": {
+      "title": "Name and username",
+      "name": "Display name",
+      "username": "Username (optional)",
+      "usernamePlaceholder": "for example dana.levi",
+      "usernameHint": "3 to 32 characters: lower-case letters, digits, dot, dash or underscore. It is a handle shown next to your name, not a sign-in name. Leave empty to have none.",
+      "save": "Save",
+      "saving": "Saving...",
+      "saved": "Saved.",
+      "taken": "This username is already taken.",
+      "invalid": "Check the details: the username must be 3 to 32 characters, letters, digits, dot, dash or underscore.",
+      "failed": "Could not save. Try again."
+    },
+    "email": {
+      "title": "E-mail address",
+      "current": "Current address:",
+      "new": "New address",
+      "password": "Your current password",
+      "submit": "Change e-mail",
+      "sending": "Working...",
+      "changed": "Your e-mail address was changed.",
+      "sent": "We sent a confirmation link to {email}. Your address changes when you open it (valid for 24 hours).",
+      "wrongPassword": "The password is not right.",
+      "taken": "This e-mail address is already used by another account.",
+      "tooMany": "Too many attempts. Wait a minute and try again.",
+      "invalid": "Enter a valid e-mail address and your password.",
+      "failed": "Could not change the e-mail address. Try again.",
+      "changedBanner": "Your e-mail address was changed.",
+      "invalidBanner": "This confirmation link does not work. It may have been used already, or it expired. Request the change again.",
+      "noSmtp": "This panel cannot send e-mail, so the change applies at once without confirming the new address. Take care to type it correctly."
+    },
+    "password": {
+      "title": "Password",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "New password again",
+      "hint": "At least 10 characters, with two kinds of characters (or 16 or more), not a common password and not containing your name or e-mail.",
+      "signsOut": "After you change it, every other device and browser is signed out. This one stays signed in.",
+      "submit": "Change password",
+      "saving": "Changing...",
+      "changed": "Password changed. All your other sessions were signed out.",
+      "mismatch": "The two new passwords are not the same.",
+      "wrongPassword": "The current password is not right.",
+      "tooMany": "Too many attempts. Wait a minute and try again.",
+      "failed": "Could not change the password. Try again.",
+      "weak": "This password is too weak.",
+      "reasons": {
+        "too_short": "It is too short.",
+        "too_long": "It is too long.",
+        "too_simple": "Mix letters, digits or symbols, or make it 16 characters or longer.",
+        "common": "It is a very common password.",
+        "contains_personal": "It contains your name, username or e-mail."
+      }
+    },
+    "display": {
+      "language": "Language",
+      "languageHe": "עברית (right to left)",
+      "languageEn": "English (left to right)",
+      "timeFormat": "Time",
+      "time24": "24-hour (14:30)",
+      "time12": "12-hour (2:30 PM)",
+      "dateFormat": "Numeric dates",
+      "dateDmy": "Day / month / year",
+      "dateMdy": "Month / day / year",
+      "dateYmd": "Year - month - day",
+      "weekStart": "First day of the week",
+      "sunday": "Sunday",
+      "monday": "Monday",
+      "failed": "Could not save. Try again."
+    },
+    "registration": {
+      "intro": "Who may create an account on this panel. A change applies immediately and is recorded in the audit log.",
+      "mode": "Registration",
+      "open": "Open",
+      "inviteOnly": "Invite only",
+      "closed": "Closed",
+      "openDesc": "Anyone who can reach this panel can create a member account from the sign-in page. They see only their own data and what is shared with them.",
+      "inviteOnlyDesc": "New accounts are created only through an invite link that you generate below. This is the safe default.",
+      "closedDesc": "No new accounts at all. Invite links that are still outstanding stop working until you change this.",
+      "openWarning": "Open registration lets anyone on your network, or anyone on the VPN, create an account. Use it only for a short time or on a network you fully trust.",
+      "saved": "Saved. This applies now.",
+      "failed": "Could not save the change. Try again."
     }
   }
 }

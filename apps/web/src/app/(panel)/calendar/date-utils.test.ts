@@ -35,6 +35,27 @@ describe("date helpers", () => {
   });
 });
 
+describe("week start setting", () => {
+  it("starts the week on Monday when asked", () => {
+    expect(toDateString(startOfWeek(at(18, 14), "monday"))).toBe("2026-11-16");
+    expect(toDateString(startOfWeek(at(16), "monday"))).toBe("2026-11-16");
+    // A Sunday belongs to the week that began the Monday before.
+    expect(toDateString(startOfWeek(at(15), "monday"))).toBe("2026-11-09");
+    expect(toDateString(startOfWeek(at(15), "sunday"))).toBe("2026-11-15");
+  });
+
+  it("lays the month grid and the visible range out from Monday", () => {
+    const days = monthGrid(at(18), "monday");
+    expect(days).toHaveLength(42);
+    expect(toDateString(days[0]!)).toBe("2026-10-26");
+    expect(days[0]!.getDay()).toBe(1);
+    expect(days[6]!.getDay()).toBe(0);
+    const week = visibleRange("week", at(18, 14), "monday");
+    expect([toDateString(week.from), toDateString(week.to)]).toEqual(["2026-11-16", "2026-11-23"]);
+    expect(toDateString(visibleRange("month", at(18), "monday").from)).toBe("2026-10-26");
+  });
+});
+
 describe("monthGrid / visibleRange / shiftAnchor", () => {
   it("shows six full weeks around the month", () => {
     const days = monthGrid(at(18));

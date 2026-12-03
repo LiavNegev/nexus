@@ -40,3 +40,20 @@ export function formatDuration(seconds: number | null | undefined, locale: strin
 export function relativeTime(format: { relativeTime(date: Date, now: Date): string }, date: Date, now: Date): string {
   return format.relativeTime(date, now).replace(/\s*\(\d+\)/, "");
 }
+
+export type DateOrder = "dmy" | "mdy" | "ymd";
+
+/**
+ * A numeric date in the person's chosen order (Settings > Display): "15/11/26", "11/15/26" or
+ * "26-11-15". Year-less forms drop the year. `utc` reads the day in UTC for values that are plain
+ * calendar days stored as midnight UTC. Digits only, so it reads the same in Hebrew and English.
+ */
+export function formatNumericDate(date: Date, order: DateOrder, year: "full" | "short" | "none" = "none", utc = false): string {
+  const y = utc ? date.getUTCFullYear() : date.getFullYear();
+  const m = String((utc ? date.getUTCMonth() : date.getMonth()) + 1).padStart(2, "0");
+  const d = String(utc ? date.getUTCDate() : date.getDate()).padStart(2, "0");
+  const yy = year === "full" ? String(y) : String(y % 100).padStart(2, "0");
+  if (order === "ymd") return year === "none" ? `${m}-${d}` : `${yy}-${m}-${d}`;
+  if (order === "mdy") return year === "none" ? `${m}/${d}` : `${m}/${d}/${yy}`;
+  return year === "none" ? `${d}/${m}` : `${d}/${m}/${yy}`;
+}

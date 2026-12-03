@@ -25,11 +25,14 @@ Service names are the Compose services: `db`, `migrate`, `web`, `worker`, `docke
 | `PANEL_APPS_CONTAINER_PREFIX` | `app-agent` (as `APPS_CONTAINER_PREFIX`) | empty | No | No |
 | `PANEL_MEDIA_UID` | `app-agent` (as `APPS_MEDIA_UID`) | `1000` | No | No |
 | `PANEL_MEDIA_GID` | `app-agent` (as `APPS_MEDIA_GID`) | `1000` | No | No |
+| `SMTP_URL` | `migrate`, `web`, `worker` | empty | No | Yes |
+| `SMTP_FROM` | `migrate`, `web`, `worker` | empty | No | No |
 | `FEATURE_GOOGLE_LOGIN` | `web` reads it, but see the note below | unset (off) | No | No |
 
 Notes:
 
 - `PANEL_URL` should be the address you normally type. Add every other address to `PANEL_TRUSTED_ORIGINS` (comma-separated). Requests that change data from an address in neither list are refused with `403 csrf`.
+- `SMTP_URL` and `SMTP_FROM` (both needed) turn on the confirmation e-mail for an e-mail address change; see [settings.md](../settings.md). Without them nothing is sent.
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are commented out in `.env.example`. Setup steps are in [google-oauth.md](../google-oauth.md).
 - `FEATURE_GOOGLE_LOGIN`: `.env.example` lists it, and the web code checks for the value `true`. The current `docker-compose.yml` does not pass this variable into the `web` container, so setting it in `.env` alone has no effect. This is reported to the architect; until it is resolved, do not rely on it.
 - `COMPOSE_PROJECT_NAME`: an install that started as `home-panel` must keep `COMPOSE_PROJECT_NAME=home-panel`, or Docker creates a new, empty database volume.
