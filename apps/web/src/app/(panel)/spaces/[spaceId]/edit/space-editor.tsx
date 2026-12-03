@@ -210,7 +210,7 @@ export function SpaceEditor({ initial, instances, isAdmin }: { initial: Space; i
         </div>
       )}
       {message && (
-        <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "text-sm text-danger" : "text-sm text-accent"}>
+        <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "text-sm text-danger" : "text-sm text-success"}>
           {message.text}
         </p>
       )}
@@ -230,7 +230,7 @@ export function SpaceEditor({ initial, instances, isAdmin }: { initial: Space; i
               type="button"
               aria-pressed={layout.columns === c}
               onClick={() => setColumns(c)}
-              className={`h-9 min-w-9 cursor-pointer rounded-lg border px-2 text-sm font-medium ${layout.columns === c ? "border-accent bg-accent-soft text-accent" : "border-border hover:bg-surface-2"}`}
+              className={`h-9 min-w-9 cursor-pointer rounded-lg border px-2 text-sm font-medium ${layout.columns === c ? "border-accent bg-accent-soft text-accent-soft-fg" : "border-border hover:bg-surface-2"}`}
             >
               {new Intl.NumberFormat(locale).format(c)}
             </button>

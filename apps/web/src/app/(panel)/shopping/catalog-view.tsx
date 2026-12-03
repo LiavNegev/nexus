@@ -64,7 +64,7 @@ export function CatalogView({ shopping }: { shopping: Shopping }) {
                   <Plus aria-hidden className="size-4" />
                 </Button>
               )) : (
-                <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">{t("onList")}</span>
+                <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-text">{t("onList")}</span>
               )}
               {!readOnly && (
               <Button

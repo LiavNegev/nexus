@@ -286,3 +286,20 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   - real-browser walk: Hebrew desktop and English phone, wrong codes, backup code. Full
     suites 549 + 137 green.
 
+## Liav Lab redesign (architect, owner's brief) (2026-12-03)
+- Followed `docs/design/redesign-brief.md` (copied from the owner's file) in its order:
+  tokens, colour meanings, layout, signature, quality floor. Decision record: ADR-019; the
+  colour rules: `docs/design-tokens.md`.
+- Every token pair was re-measured. One value was below 4.5:1 for text: light `warning` on
+  `warning-soft` (4.42). `warning-soft` became `#FFFBEB` (4.75).
+- No new npm dependency. JetBrains Mono comes from `next/font` (downloaded at build time,
+  served by the panel).
+- Checked in a real browser on a scratch DB with synthetic data:
+  - Hebrew and English, dark and light, desktop, phone and 200% zoom;
+  - account menu (Escape closes it and returns focus);
+  - focus ring ends orange (6.1:1 dark) and Ember (5.2:1 light);
+  - LED pulse and all transitions off with reduced motion.
+- Found and fixed during the check: Hebrew money mixed "49,000₪" and "49,000 ₪" because Intl
+  adds right-to-left marks. `formatMoney` drops them; unit tests cover it.
+- Tests: unit, DB and API suites green; Android `:shared:allTests :androidApp:assembleDebug` green.
+

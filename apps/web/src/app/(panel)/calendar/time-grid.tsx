@@ -71,7 +71,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
         <div className="relative grid" style={{ ...columns, height: 24 * HOUR_PX }}>
           <div className="relative">
             {HOURS.slice(1).map((hour) => (
-              <div key={hour} className="absolute inset-x-0 -translate-y-1/2 pe-2 text-end text-[11px] text-muted tabular-nums" style={{ top: hour * HOUR_PX }}>
+              <div key={hour} className="absolute inset-x-0 -translate-y-1/2 pe-2 text-end font-mono text-xs text-muted tabular-nums" style={{ top: hour * HOUR_PX }}>
                 {time.format(new Date(2000, 0, 1, hour))}
               </div>
             ))}

@@ -114,11 +114,11 @@ export function ConnectPanel({
           <div className="flex flex-wrap gap-2">
             {serverClient.redirectUri !== null &&
               (elsewhere ? (
-                <a href={`${returnOrigin}/calendar`} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+                <a href={`${returnOrigin}/calendar`} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
                   {t("openThere")}
                 </a>
               ) : (
-                <a href={START_PATH} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+                <a href={START_PATH} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
                   {t("connectGoogle")}
                 </a>
               ))}
@@ -145,11 +145,11 @@ export function ConnectPanel({
           )}
           <div className="flex flex-wrap gap-2">
             {elsewhere ? (
-              <a href={`${returnOrigin}/calendar`} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+              <a href={`${returnOrigin}/calendar`} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
                 {t("openThere")}
               </a>
             ) : (
-              <a href={START_PATH} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+              <a href={START_PATH} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
                 {t("authorize")}
               </a>
             )}

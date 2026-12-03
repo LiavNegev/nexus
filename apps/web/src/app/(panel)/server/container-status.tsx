@@ -1,6 +1,7 @@
 import type { ContainerInfo } from "@panel/core/docker";
-import { CircleAlert, CircleCheck, CircleDashed, CircleStop, LoaderCircle } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Led } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 type StatusInput = Pick<ContainerInfo, "state" | "health" | "exitCode" | "oomKilled">;
@@ -16,27 +17,33 @@ export function statusTone(c: StatusInput): StatusTone {
   return "idle";
 }
 
-const toneStyles: Record<StatusTone, string> = {
-  good: "text-accent",
+const labelStyles: Record<StatusTone, string> = {
+  good: "text-text",
   warning: "text-warning",
   bad: "text-danger",
   idle: "text-muted",
 };
 
-/** Icon plus words, so the state never depends on color alone. */
+/**
+ * LED plus words, so the state never depends on colour alone: a glowing green LED for running,
+ * a yellow one (pulsing while it is busy restarting or starting) for warnings, an alert icon for
+ * failures, and a hollow ring for stopped.
+ */
 export function ContainerStatus({ container, className }: { container: StatusInput; className?: string }) {
   const t = useTranslations("server");
   const tone = statusTone(container);
-  const Icon =
-    tone === "good" ? CircleCheck : tone === "bad" ? CircleAlert : container.state === "restarting" ? LoaderCircle : tone === "warning" ? CircleDashed : CircleStop;
 
   let label = t(`state.${container.state}`);
   if (container.state === "running" && container.health) label = `${label} · ${t(`health.${container.health}`)}`;
   if (tone === "bad" && container.state === "exited") label = `${label} · ${t("exitCode", { code: container.exitCode })}`;
 
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap", toneStyles[tone], className)}>
-      <Icon aria-hidden className="size-4 shrink-0" />
+    <span className={cn("inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap", labelStyles[tone], className)}>
+      {tone === "bad" ? (
+        <CircleAlert aria-hidden className="size-4 shrink-0" />
+      ) : (
+        <Led tone={tone === "good" ? "ok" : tone === "warning" ? "warning" : "off"} working={tone === "warning"} />
+      )}
       {label}
     </span>
   );

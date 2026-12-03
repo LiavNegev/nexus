@@ -12,7 +12,7 @@ It is optional and per person. Turn it on at least for admin accounts.
 
 ## Turn it on (about 2 minutes)
 
-1. Open **Account** (the person icon in the top bar) > **Two-step sign-in** > **Turn on**.
+1. Open the person icon in the top bar > **My account** > **Two-step sign-in** > **Turn on**.
 2. Enter your password.
 3. In your authenticator app, add a new account and **scan the QR code**. If you can't scan,
    press **Can't scan? Type this key instead** and type the key into the app.

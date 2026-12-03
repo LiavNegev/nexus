@@ -74,7 +74,7 @@ export function AddWidget({ instances, isAdmin, onAdd, onCancel }: { instances: 
             type="button"
             onClick={() => choose(b)}
             aria-pressed={type === b}
-            className={cn("cursor-pointer rounded-lg border px-3 py-2 text-start text-sm font-medium hover:bg-surface-2", type === b ? "border-accent bg-accent-soft text-accent" : "border-border")}
+            className={cn("cursor-pointer rounded-lg border px-3 py-2 text-start text-sm font-medium hover:bg-surface-2", type === b ? "border-accent bg-accent-soft text-accent-soft-fg" : "border-border")}
           >
             {tw(`types.${typeKey(b)}`)}
           </button>

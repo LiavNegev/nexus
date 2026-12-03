@@ -14,10 +14,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import io.github.liavnegev.nexus.data.ThemeChoice
 
-/** Token colors with no Material 3 role (nutrition macros, warning). */
+/** Token colors with no Material 3 role (nutrition macros, warning, success). */
 val LocalNexusPalette = compositionLocalOf { NexusLightPalette }
 
 private fun NexusPalette.toScheme(dark: Boolean): ColorScheme {
@@ -25,7 +26,7 @@ private fun NexusPalette.toScheme(dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = accent, onPrimary = accentFg,
-        primaryContainer = accentSoft, onPrimaryContainer = text,
+        primaryContainer = accentSoft, onPrimaryContainer = accentSoftFg,
         secondary = muted, onSecondary = surface,
         secondaryContainer = surface2, onSecondaryContainer = text,
         tertiary = warning, onTertiary = onError,
@@ -80,6 +81,12 @@ fun NexusTheme(dark: Boolean, content: @Composable () -> Unit) {
         )
     }
 }
+
+/**
+ * Numbers (temperatures, percentages, amounts, times) in a monospace face with tabular figures,
+ * so they read like an instrument and do not jump as they change (redesign brief §4).
+ */
+val NexusNumbers = TextStyle(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum")
 
 @Composable
 @ReadOnlyComposable

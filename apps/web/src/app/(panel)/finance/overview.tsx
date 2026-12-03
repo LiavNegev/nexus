@@ -8,7 +8,7 @@ import { Button, Card, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { relativeTime } from "@/lib/format";
 import { CashFlowCard } from "./cash-flow";
-import { useMoney } from "./money";
+import { Money, useMoney } from "@/lib/money";
 import { NetWorthCard } from "./net-worth";
 import { useTransactions, type Finance } from "./use-finance";
 
@@ -108,7 +108,7 @@ function AccountRow({ account, money, updated }: { account: AccountView; money: 
   const Icon = KIND_ICON[account.kind];
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <span className="rounded-lg bg-accent-soft p-2 text-accent">
+      <span className="rounded-lg bg-surface-2 p-2 text-muted">
         <Icon aria-hidden className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
@@ -118,8 +118,8 @@ function AccountRow({ account, money, updated }: { account: AccountView; money: 
         </div>
       </div>
       <div className="text-end">
-        <div className="font-semibold tabular-nums" dir="ltr">
-          {account.balance === null ? "–" : money(account.balance, account.currency)}
+        <div className="font-semibold">
+          <Money value={account.balance === null ? "–" : money(account.balance, account.currency)} />
         </div>
         {updated && (
           <div className="text-xs text-muted" suppressHydrationWarning>
@@ -134,7 +134,7 @@ function AccountRow({ account, money, updated }: { account: AccountView; money: 
 function TransactionRow({ txn, account, money }: { txn: TransactionView; account: AccountView | undefined; money: (amount: number, currency?: string) => string }) {
   const t = useTranslations("finance");
   const locale = useLocale();
-  const signedMoney = useMoney(2, { signed: true });
+  const signedMoney = useMoney("exact", { signed: true });
   const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "2-digit" }).format(new Date(txn.date));
   const details = [
     account ? `${account.connectionLabel} ${maskNumber(account.externalId)}` : null,
@@ -144,7 +144,7 @@ function TransactionRow({ txn, account, money }: { txn: TransactionView; account
   ].filter(Boolean);
   return (
     <div className="flex items-start gap-3 px-4 py-2.5">
-      <div className="w-20 shrink-0 pt-0.5 text-xs text-muted tabular-nums">{day}</div>
+      <div className="w-20 shrink-0 pt-0.5 font-mono text-xs text-muted tabular-nums">{day}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2">
           <span className="font-medium" dir="auto">
@@ -156,8 +156,8 @@ function TransactionRow({ txn, account, money }: { txn: TransactionView; account
       </div>
       {/* Money in is marked with a plus sign and color; money out stays in the normal text color.
           The sign comes from Intl, which places it correctly in Hebrew too. */}
-      <div className={cn("shrink-0 font-semibold tabular-nums", txn.amount > 0 && "text-accent")} dir="ltr">
-        <bdi>{signedMoney(txn.amount, txn.currency)}</bdi>
+      <div className={cn("shrink-0 font-semibold", txn.amount > 0 && "text-success")}>
+        <Money value={signedMoney(txn.amount, txn.currency)} />
       </div>
     </div>
   );

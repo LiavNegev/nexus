@@ -77,6 +77,7 @@ fun SetupScreen(app: AppController) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NexusSpace.xl),
         verticalArrangement = Arrangement.spacedBy(NexusSpace.lg, Alignment.CenterVertically),
     ) {
+        Wordmark()
         Text(stringResource(Res.string.setup_title), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(Res.string.setup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(
@@ -217,7 +218,7 @@ private fun SharedInstanceCard(i: Instance) {
         Text(stringResource(Res.string.home_owner_by, i.owner.name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             stringResource(if (i.permission == Instance.Permission.EDIT) Res.string.permission_edit else Res.string.permission_view),
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -365,7 +366,8 @@ fun SettingsScreen(app: AppController, versionName: String) {
                     ChoiceRow(app.themeChoice == ThemeChoice.Dark, stringResource(Res.string.theme_dark)) { app.chooseTheme(ThemeChoice.Dark) }
                 }
             }
-            Button(onClick = { app.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.settings_sign_out)) }
+            // Not the orange main-action style: signing out is not what this screen is for.
+            OutlinedButton(onClick = { app.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.settings_sign_out)) }
             Text(stringResource(Res.string.settings_version, versionName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

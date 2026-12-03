@@ -9,7 +9,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 type ButtonVariant = "primary" | "ghost" | "outline";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg hover:opacity-90",
+  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
   outline: "border border-border bg-surface hover:bg-surface-2",
   ghost: "hover:bg-surface-2",
 };
@@ -44,7 +44,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 }
 
 const statusStyles: Record<ModuleStatus, string> = {
-  active: "bg-accent-soft text-accent",
+  active: "bg-success-soft text-success",
   building: "bg-warning-soft text-warning",
   planned: "bg-surface-2 text-muted",
 };
@@ -55,4 +55,25 @@ export function StatusBadge({ status, label }: { status: ModuleStatus; label: st
       {label}
     </span>
   );
+}
+
+export type LedTone = "ok" | "live" | "warning" | "danger" | "off";
+
+const ledTones: Record<LedTone, string> = {
+  ok: "bg-success text-success led-glow",
+  // Live: something happening right now that deserves attention (a print in progress).
+  live: "bg-accent text-accent led-glow",
+  warning: "bg-warning text-warning led-glow",
+  danger: "bg-danger text-danger led-glow",
+  // Stopped: a hollow ring, no glow.
+  off: "border-[1.5px] border-muted",
+};
+
+/**
+ * An 8px status "LED". Colour is never the only signal: always put a text label next to it.
+ * `working` adds a slow pulse for things that are busy right now (printing, a backup running);
+ * it is off when the person prefers reduced motion.
+ */
+export function Led({ tone, working = false, className }: { tone: LedTone; working?: boolean; className?: string }) {
+  return <span aria-hidden className={cn("inline-block size-2 shrink-0 rounded-full", ledTones[tone], working && "led-pulse", className)} />;
 }

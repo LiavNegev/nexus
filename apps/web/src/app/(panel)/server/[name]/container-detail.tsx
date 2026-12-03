@@ -22,7 +22,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
   const container = overview.containers.find((c) => c.name === name);
 
   const back = (
-    <Link href="/server" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-accent">
+    <Link href="/server" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
       <ArrowRight aria-hidden className="size-4 ltr:-scale-x-100" />
       {t("back")}
     </Link>
@@ -88,7 +88,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
                   })}</div>
           </div>
           {container.storeApp && (
-            <Link href={`/apps/${encodeURIComponent(container.storeApp)}`} className="text-sm font-medium text-accent hover:underline">
+            <Link href={`/apps/${encodeURIComponent(container.storeApp)}`} className="inline-flex items-center gap-0.5 text-sm font-medium text-text underline-offset-4 hover:underline">
               {t("openInStore")}
             </Link>
           )}
@@ -130,7 +130,7 @@ function Fact({ label, children, className }: { label: string; children: ReactNo
   return (
     <div className={className}>
       <div className="text-xs font-medium text-muted">{label}</div>
-      <div className="mt-0.5 font-medium tabular-nums">{children}</div>
+      <div className="mt-0.5 font-medium font-mono tabular-nums">{children}</div>
     </div>
   );
 }

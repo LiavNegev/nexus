@@ -2,6 +2,7 @@
 
 import type { FinanceSummaryData } from "@panel/core/spaces/widgets";
 import { useLocale, useTranslations } from "next-intl";
+import { Money, useMoney } from "@/lib/money";
 import type { WidgetProps } from "./types";
 import { WidgetFrame } from "./widget-frame";
 
@@ -9,7 +10,7 @@ export function FinanceWidget({ title, data, href }: WidgetProps<FinanceSummaryD
   const t = useTranslations("widgets.finance");
   const tf = useTranslations("finance");
   const locale = useLocale();
-  const money = (value: number, currency = "ILS") => new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+  const money = useMoney("whole");
   const rows = [
     { label: t("cardSpending"), value: data.month.cardSpending },
     { label: t("bankIncome"), value: data.month.bankIncome },
@@ -27,7 +28,7 @@ export function FinanceWidget({ title, data, href }: WidgetProps<FinanceSummaryD
                 <span className="min-w-0 truncate">
                   {tf(`kind.${group.kind}`)} <span className="text-xs text-muted">· {t("accounts", { count: group.accounts })}</span>
                 </span>
-                <span className="font-semibold tabular-nums" dir="ltr">{money(group.total, group.currency)}</span>
+                <Money value={money(group.total, group.currency)} className="font-semibold" />
               </li>
             ))}
           </ul>
@@ -36,7 +37,7 @@ export function FinanceWidget({ title, data, href }: WidgetProps<FinanceSummaryD
           {rows.map((row) => (
             <div key={row.label} className="flex justify-between gap-2">
               <dt className="text-muted">{row.label}</dt>
-              <dd className="font-medium tabular-nums" dir="ltr">{money(row.value)}</dd>
+              <dd className="font-medium"><Money value={money(row.value)} /></dd>
             </div>
           ))}
         </dl>

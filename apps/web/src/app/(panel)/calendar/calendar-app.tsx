@@ -136,7 +136,7 @@ export function CalendarApp({
             type="button"
             aria-pressed={tab === value}
             onClick={() => setTab(value)}
-            className={cn("flex-1 cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition", tab === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text")}
+            className={cn("flex-1 cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition", tab === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {t(`tabs.${value}`)}
           </button>
@@ -182,7 +182,7 @@ export function CalendarApp({
                 onClick={() => setView(value)}
                 className={cn(
                   "cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition",
-                  view === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text",
+                  view === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
                 )}
               >
                 {t(`views.${value}`)}
@@ -242,7 +242,7 @@ export function CalendarApp({
                   onChange={async (event) => setError(await request("PATCH", `/calendars/${c.id}`, { selected: event.target.checked }))}
                   className="size-4 accent-(--accent)"
                 />
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: c.color ?? "var(--accent)" }} />
+                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: c.color ?? "var(--muted)" }} />
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
                 {!c.writable && <span className="text-xs text-muted">{t("readOnly")}</span>}
               </label>

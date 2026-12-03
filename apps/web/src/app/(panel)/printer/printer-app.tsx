@@ -1,10 +1,10 @@
 "use client";
 
 import type { PrinterStatus } from "@panel/core/printer/bambu";
-import { Box, Pause, Play, Square } from "lucide-react";
+import { Box, CircleAlert, Pause, Play, Square } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Card } from "@/components/ui";
+import { Button, Card, Led, type LedTone } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import * as api from "@/lib/printer-api";
 import type { PrinterApiError } from "@/lib/printer-api";
@@ -15,12 +15,24 @@ const POLL_MS = 10_000;
 const STATE_STYLE: Record<PrinterStatus["state"], string> = {
   idle: "bg-surface-2 text-muted",
   preparing: "bg-warning-soft text-warning",
-  printing: "bg-accent-soft text-accent",
+  printing: "bg-accent-soft text-accent-soft-fg",
   paused: "bg-warning-soft text-warning",
-  finished: "bg-accent-soft text-accent",
+  finished: "bg-success-soft text-success",
   failed: "bg-danger-soft text-danger",
   offline: "bg-surface-2 text-muted",
   unknown: "bg-surface-2 text-muted",
+};
+
+/** The LED in the state chip; printing pulses (only when motion is welcome). Failed shows an alert icon instead. */
+const STATE_LED: Record<PrinterStatus["state"], LedTone> = {
+  idle: "off",
+  preparing: "warning",
+  printing: "live",
+  paused: "warning",
+  finished: "ok",
+  failed: "danger",
+  offline: "off",
+  unknown: "off",
 };
 
 function Notice({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {
@@ -99,7 +111,7 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="font-medium" dir="auto">{children}</dd>
+      <dd className="font-mono font-medium tabular-nums" dir="auto">{children}</dd>
     </div>
   );
 }
@@ -143,7 +155,10 @@ function StatusCard({ status, instance, canControl, onStatus }: { status: Printe
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <Card className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-3">
-          <span className={cn("rounded-full px-3 py-1 text-sm font-medium", STATE_STYLE[status.state])}>{t(`state.${status.state}`)}</span>
+          <span className={cn("inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium", STATE_STYLE[status.state])}>
+            {status.state === "failed" ? <CircleAlert aria-hidden className="size-4" /> : <Led tone={STATE_LED[status.state]} working={status.state === "printing"} />}
+            {t(`state.${status.state}`)}
+          </span>
           <p className="min-w-0 truncate font-semibold" dir="auto">{status.jobName ?? t("noJob")}</p>
         </div>
         {!status.online && <p className="text-sm text-muted">{t("offlineNote")}</p>}
@@ -151,10 +166,10 @@ function StatusCard({ status, instance, canControl, onStatus }: { status: Printe
         <div>
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted">{t("progress")}</span>
-            <span className="font-medium">{status.progress === null ? "–" : `${Math.round(status.progress)}%`}</span>
+            <span className="font-mono font-medium tabular-nums">{status.progress === null ? "–" : `${Math.round(status.progress)}%`}</span>
           </div>
           <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={status.progress ?? undefined} className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full bg-accent transition-[inline-size]" style={{ inlineSize: `${status.progress ?? 0}%` }} />
+            <div className="h-full bg-muted transition-[inline-size] motion-reduce:transition-none" style={{ inlineSize: `${status.progress ?? 0}%` }} />
           </div>
         </div>
 
@@ -269,7 +284,7 @@ export function PrinterApp({ instance, access, initial }: { instance: string | n
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">
-        <span className="rounded-xl bg-accent-soft p-3 text-accent"><Box className="size-7" /></span>
+        <span className="rounded-xl bg-surface-2 p-3 text-muted"><Box className="size-7" /></span>
         <div className="min-w-0">
           <h1 className="text-2xl font-bold">{tModule("name")}</h1>
           <p className="mt-1 text-muted">{tModule("description")}</p>

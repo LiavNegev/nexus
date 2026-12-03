@@ -26,7 +26,7 @@ export function AppDetail({ appId, initial }: { appId: string; initial: StoreOve
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/apps" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted hover:text-accent">
+      <Link href="/apps" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
         <ArrowRight aria-hidden className="size-4 ltr:-scale-x-100" />
         {t("back")}
       </Link>
@@ -44,13 +44,13 @@ export function AppDetail({ appId, initial }: { appId: string; initial: StoreOve
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-3">
             <p>{app.description[locale]}</p>
-            {app.suggestion && <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">{app.suggestion[locale]}</p>}
+            {app.suggestion && <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-text">{app.suggestion[locale]}</p>}
             {app.state === "running-elsewhere" && !app.install && <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">{t("runningElsewhereHint")}</p>}
             <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               <Fact label={t("categoryLabel")}>{t(`category.${app.category}`)}</Fact>
               <Fact label={t("memory")}>{t("memoryValue", { mb: app.memoryMb })}</Fact>
               <Fact label={t("homepage")}>
-                <a href={app.homepage} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline" dir="ltr">
+                <a href={app.homepage} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-text underline underline-offset-4" dir="ltr">
                   {new URL(app.homepage).hostname}
                   <ExternalLink aria-hidden className="size-3.5" />
                 </a>
@@ -202,7 +202,7 @@ function Manage({ app, busy, send }: { app: StoreApp; busy: boolean; send: Send 
     <Card className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">{t("manage")}</h2>
       {url && install.status === "running" && (
-        <a href={url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+        <a href={url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
           {t("openApp")}
           <ExternalLink aria-hidden className="size-4" />
         </a>
@@ -297,7 +297,7 @@ function JobLog({ job }: { job: JobView }) {
     <Card className="flex flex-col gap-2 p-4">
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="font-semibold">{t("log", { action: t(`action.${job.action}`) })}</span>
-        <span className={cn("font-medium", job.status === "failed" ? "text-danger" : job.status === "done" ? "text-accent" : "text-warning")}>
+        <span className={cn("font-medium", job.status === "failed" ? "text-danger" : job.status === "done" ? "text-success" : "text-warning")}>
           {t(`jobStatus.${job.status}`)}
         </span>
       </div>

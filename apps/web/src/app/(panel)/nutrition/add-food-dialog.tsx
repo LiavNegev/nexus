@@ -219,7 +219,7 @@ function AmountStep({ nutrition, candidate, meal: initialMeal, onBack, onDone }:
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto p-5">
-      <button type="button" onClick={onBack} className="inline-flex cursor-pointer items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-accent">
+      <button type="button" onClick={onBack} className="inline-flex cursor-pointer items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-text">
         <ArrowRight aria-hidden className="size-4 ltr:-scale-x-100" />
         {t("backToSearch")}
       </button>
@@ -244,7 +244,7 @@ function AmountStep({ nutrition, candidate, meal: initialMeal, onBack, onDone }:
             key={preset}
             type="button"
             onClick={() => setAmount(String(preset))}
-            className={cn("cursor-pointer rounded-full border px-3 py-1 text-xs font-medium", value === preset ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:text-text")}
+            className={cn("cursor-pointer rounded-full border px-3 py-1 text-xs font-medium", value === preset ? "border-accent bg-accent-soft text-accent-soft-fg" : "border-border text-muted hover:text-text")}
           >
             {amountText(t, preset, candidate.unit, candidate.unitLabel)}
           </button>
@@ -271,12 +271,12 @@ function Totals({ totals, number }: { totals: Nutrients | null; number: (value: 
   return (
     <div className="grid grid-cols-4 gap-2 rounded-lg bg-surface-2 p-3 text-center">
       <div>
-        <div className="text-lg font-bold tabular-nums">{totals ? number(totals.calories) : "–"}</div>
+        <div className="text-lg font-bold font-mono tabular-nums">{totals ? number(totals.calories) : "–"}</div>
         <div className="text-xs text-muted">{t("kcalUnit")}</div>
       </div>
       {MACROS.map((macro) => (
         <div key={macro.key}>
-          <div className={cn("text-lg font-bold tabular-nums", macro.text)}>{totals ? number(totals[macro.key]) : "–"}</div>
+          <div className={cn("text-lg font-bold font-mono tabular-nums", macro.text)}>{totals ? number(totals[macro.key]) : "–"}</div>
           <div className="text-xs text-muted">{t(`macros.${macro.key}`)}</div>
         </div>
       ))}
@@ -323,7 +323,7 @@ function ManualStep({ nutrition, meal: initialMeal, initialName, onBack, onDone 
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto p-5">
-      <button type="button" onClick={onBack} className="inline-flex cursor-pointer items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-accent">
+      <button type="button" onClick={onBack} className="inline-flex cursor-pointer items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-text">
         <ArrowRight aria-hidden className="size-4 ltr:-scale-x-100" />
         {t("backToSearch")}
       </button>
@@ -339,7 +339,7 @@ function ManualStep({ nutrition, meal: initialMeal, initialName, onBack, onDone 
             role="radio"
             aria-checked={per100 === option}
             onClick={() => setPer100(option)}
-            className={cn("cursor-pointer rounded-md py-1.5 text-xs font-medium", per100 === option ? "bg-accent-soft text-accent" : "text-muted hover:text-text")}
+            className={cn("cursor-pointer rounded-md py-1.5 text-xs font-medium", per100 === option ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {option ? t("per100") : t("perServing")}
           </button>

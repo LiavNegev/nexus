@@ -15,7 +15,7 @@ export async function ModulePlaceholder({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">
-        <span className="rounded-xl bg-accent-soft p-3 text-accent">
+        <span className="rounded-xl bg-surface-2 p-3 text-muted">
           <ModuleIcon name={panelModule.icon} className="size-7" />
         </span>
         <div className="min-w-0">

@@ -40,12 +40,12 @@ export function FinanceApp({ initial, providers, initialTab, instance }: { initi
             onClick={() => setTab(value)}
             className={cn(
               "flex cursor-pointer items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition",
-              tab === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text",
+              tab === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
             )}
           >
             {t(`tabs.${value}`)}
             {value === "connections" && problems > 0 && (
-              <span className="min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-danger-fg">{problems}</span>
+              <span className="min-w-4 rounded-full bg-danger px-1 text-center font-mono text-[11px] leading-4 font-bold tabular-nums text-danger-fg">{problems}</span>
             )}
           </button>
         ))}

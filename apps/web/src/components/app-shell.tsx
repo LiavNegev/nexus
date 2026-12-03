@@ -1,7 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Languages, LayoutDashboard, LayoutGrid, LogOut, Monitor, Moon, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, Boxes, Check, Languages, LayoutDashboard, LogOut, Monitor, Moon, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,6 +21,35 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+/** Side-menu groups (redesign brief §3.2). Modules not listed here fall into the last group. */
+const GROUPS = [
+  { id: "life", modules: ["calendar", "tasks", "finance", "nutrition", "shopping"] },
+  { id: "lab", modules: ["server", "apps", "smartHome", "printer"] },
+] as const;
+
+function byGroup(modules: readonly PanelModule[]) {
+  const listed = new Set<string>(GROUPS.flatMap((g) => g.modules));
+  const groups = GROUPS.map((g) => ({
+    id: g.id,
+    // Keep the group's own order, and only modules this person can see.
+    modules: g.modules.flatMap((id) => modules.filter((m) => m.id === id)),
+  }));
+  return { groups, rest: modules.filter((m) => !listed.has(m.id)) };
+}
+
+/** The wordmark, used once: the name in capitals, split after three letters (NEX | US), the end in orange. */
+function Wordmark({ name }: { name: string }) {
+  const caps = name.toUpperCase();
+  return (
+    <span dir="ltr" aria-label={name} className="font-mono text-lg font-bold tracking-[0.2em]">
+      <span aria-hidden>{caps.slice(0, 3)}</span>
+      <span aria-hidden className="text-accent">
+        {caps.slice(3)}
+      </span>
+    </span>
+  );
+}
+
 export function AppShell({ modules, userName, unreadCount, isAdmin = false, children }: AppShellProps) {
   const t = useTranslations();
   const pathname = usePathname();
@@ -28,34 +57,44 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
 
   // Every module that works is in the phone's bar; planned ones are only in the side menu.
   const mobileModules = modules.filter((m) => m.status !== "planned");
+  const { groups, rest } = byGroup(modules);
+  const moduleLink = (m: PanelModule) => (
+    <NavLink key={m.id} href={m.href} active={isActive(m.href)} label={t(`modules.${m.id}.name`)} dimmed={m.status === "planned"}>
+      <ModuleIcon name={m.icon} className="size-5" />
+    </NavLink>
+  );
+  // The phone bar follows the same order as the side menu.
+  const ordered = [...groups.flatMap((g) => g.modules), ...rest].filter((m) => mobileModules.includes(m));
 
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-e border-border bg-surface desk:flex">
-        <div className="px-5 py-5 text-lg font-bold">{t("app.name")}</div>
-        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3">
+        <div className="px-5 py-5">
+          <Wordmark name={t("app.name")} />
+        </div>
+        <nav aria-label={t("nav.main")} className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3">
           <NavLink href="/" active={isActive("/")} label={t("nav.home")}>
             <LayoutDashboard aria-hidden className="size-5" />
           </NavLink>
-          {modules.map((m) => (
-            <NavLink
-              key={m.id}
-              href={m.href}
-              active={isActive(m.href)}
-              label={t(`modules.${m.id}.name`)}
-              dimmed={m.status === "planned"}
-            >
-              <ModuleIcon name={m.icon} className="size-5" />
-            </NavLink>
-          ))}
-          <NavLink href="/spaces" active={isActive("/spaces")} label={t("nav.spaces")}>
-            <LayoutGrid aria-hidden className="size-5" />
-          </NavLink>
-          {isAdmin && (
-            <NavLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
-              <ShieldCheck aria-hidden className="size-5" />
-            </NavLink>
+          {groups.map(
+            (g) =>
+              g.modules.length > 0 && (
+                <NavGroup key={g.id} label={t(`nav.groups.${g.id}`)}>
+                  {g.modules.map(moduleLink)}
+                </NavGroup>
+              ),
           )}
+          <NavGroup label={t("nav.groups.system")}>
+            {rest.map(moduleLink)}
+            <NavLink href="/spaces" active={isActive("/spaces")} label={t("nav.spaces")}>
+              <Boxes aria-hidden className="size-5" />
+            </NavLink>
+            {isAdmin && (
+              <NavLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
+                <ShieldCheck aria-hidden className="size-5" />
+              </NavLink>
+            )}
+          </NavGroup>
         </nav>
         <div className="truncate border-t border-border px-5 py-4 text-sm text-muted">{userName}</div>
       </aside>
@@ -64,7 +103,7 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
         <header className="sticky top-0 z-10 flex h-14 items-center gap-1 border-b border-border bg-surface/90 px-4 backdrop-blur">
           <div className="flex-1 font-bold desk:hidden">{t("app.name")}</div>
           <div className="hidden flex-1 desk:block" />
-          <Toolbar unreadCount={unreadCount} notificationsActive={isActive("/notifications")} />
+          <Toolbar unreadCount={unreadCount} notificationsActive={isActive("/notifications")} userName={userName} />
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:px-8 desk:pb-10">{children}</main>
@@ -74,13 +113,13 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
         <TabLink href="/" active={isActive("/")} label={t("nav.home")}>
           <LayoutDashboard aria-hidden className="size-5" />
         </TabLink>
-        {mobileModules.map((m) => (
+        {ordered.map((m) => (
           <TabLink key={m.id} href={m.href} active={isActive(m.href)} label={t(`modules.${m.id}.name`)}>
             <ModuleIcon name={m.icon} className="size-5" />
           </TabLink>
         ))}
         <TabLink href="/spaces" active={isActive("/spaces")} label={t("nav.spaces")}>
-          <LayoutGrid aria-hidden className="size-5" />
+          <Boxes aria-hidden className="size-5" />
         </TabLink>
         {isAdmin && (
           <TabLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
@@ -88,6 +127,17 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
           </TabLink>
         )}
       </MobileBar>
+    </div>
+  );
+}
+
+function NavGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="mt-4 flex flex-col gap-1">
+      <div aria-hidden className="px-3 pb-1 text-xs font-medium tracking-wide text-muted uppercase">
+        {label}
+      </div>
+      {children}
     </div>
   );
 }
@@ -110,8 +160,9 @@ function NavLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
-        active ? "bg-accent-soft text-accent" : "hover:bg-surface-2",
+        "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
+        // The current page: soft orange row, orange icon and label, and a 3px bar on the start edge.
+        active ? "bg-accent-soft text-accent-soft-fg before:absolute before:inset-y-1.5 before:start-0 before:w-[3px] before:rounded-full before:bg-accent" : "hover:bg-surface-2",
         dimmed && !active && "text-muted",
       )}
     >
@@ -174,8 +225,9 @@ function TabLink({ href, active, label, children }: { href: string; active: bool
       className={cn(
         // A fifth of the screen each: five in view, the rest one swipe away. On a wide screen
         // (a phone turned sideways) they all fit side by side.
-        "flex w-1/5 shrink-0 snap-start flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium sm:w-auto sm:min-w-20 sm:flex-1 sm:shrink",
-        active ? "text-accent" : "text-muted",
+        "relative flex w-1/5 shrink-0 snap-start flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium sm:w-auto sm:min-w-20 sm:flex-1 sm:shrink",
+        // The current tab: orange, with a short bar on its top edge.
+        active ? "text-accent before:absolute before:inset-x-1/4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent" : "text-muted",
       )}
     >
       {children}
@@ -189,19 +241,71 @@ const subscribeNever = () => () => {};
 const iconButton =
   "relative inline-flex size-10 cursor-pointer items-center justify-center rounded-lg transition hover:bg-surface-2";
 
-function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; notificationsActive: boolean }) {
+function Toolbar({ unreadCount, notificationsActive, userName }: { unreadCount: number; notificationsActive: boolean; userName: string }) {
   const t = useTranslations("nav");
+  return (
+    <>
+      <Link
+        href="/notifications"
+        aria-current={notificationsActive ? "page" : undefined}
+        className={cn(iconButton, notificationsActive && "text-accent")}
+        aria-label={unreadCount > 0 ? `${t("notifications")} (${unreadCount})` : t("notifications")}
+        title={t("notifications")}
+      >
+        <Bell aria-hidden className="size-5" />
+        {unreadCount > 0 && (
+          // Unread is attention, not an error: orange. Red stays for real failures.
+          <span aria-hidden className="absolute end-1 top-1 min-w-4 rounded-full bg-accent px-1 text-center font-mono text-[11px] leading-4 font-bold text-accent-fg tabular-nums">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        )}
+      </Link>
+      <AccountMenu userName={userName} />
+    </>
+  );
+}
+
+/**
+ * Account, language, theme and sign out live behind the account icon, so signing out is never a
+ * stray click next to everyday buttons (redesign brief §3.4).
+ */
+function AccountMenu({ userName }: { userName: string }) {
+  const t = useTranslations("nav");
+  const tTheme = useTranslations("theme");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const tTheme = useTranslations("theme");
   const { theme, setTheme } = useTheme();
+  // Remember the page the menu was opened on: moving to another page closes it by itself.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const setOpen = (value: boolean) => setOpenOn(value ? pathname : null);
   const [pending, startTransition] = useTransition();
-  // next-themes only knows the stored theme in the browser; render the icon after mount.
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // next-themes only knows the stored theme in the browser; mark the choice after mount.
   const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const current: Theme = mounted && (themes as readonly string[]).includes(theme ?? "") ? (theme as Theme) : "system";
-  const ThemeIcon = current === "light" ? Sun : current === "dark" ? Moon : Monitor;
-  const themeLabel = `${tTheme("label")}: ${tTheme(current)}`;
+
+  // Close on a click outside and on Escape (focus goes back to the button).
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpenOn(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenOn(null);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   // Both choices are saved on the account (PATCH /me), which also sets the language cookie.
   const savePreference = (body: { locale?: "he" | "en"; theme?: Theme }) =>
@@ -213,8 +317,7 @@ function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; no
       router.refresh();
     });
 
-  const cycleTheme = () => {
-    const next = themes[(themes.indexOf(current) + 1) % themes.length];
+  const chooseTheme = (next: Theme) => {
     setTheme(next);
     void savePreference({ theme: next }).then(() => router.refresh());
   };
@@ -225,40 +328,54 @@ function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; no
     router.refresh();
   };
 
+  const item = "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-start text-sm hover:bg-surface-2 disabled:opacity-50";
+  const ThemeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
+
   return (
-    <>
-      <Link
-        href="/notifications"
-        className={cn(iconButton, notificationsActive && "text-accent")}
-        aria-label={t("notifications")}
-        title={t("notifications")}
-      >
-        <Bell aria-hidden className="size-5" />
-        {unreadCount > 0 && (
-          <span className="absolute end-1 top-1 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-danger-fg">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        )}
-      </Link>
+    <div ref={root} className="relative">
       <button
+        ref={button}
         type="button"
-        className={iconButton}
-        onClick={switchLanguage}
-        disabled={pending}
-        aria-label={t("switchLanguage")}
-        title={t("switchLanguage")}
+        className={cn(iconButton, (open || pathname === "/account") && "text-accent")}
+        aria-label={t("accountMenu")}
+        title={t("accountMenu")}
+        aria-expanded={open}
+        aria-controls="account-menu"
+        onClick={() => setOpen(!open)}
       >
-        <Languages aria-hidden className="size-5" />
-      </button>
-      <button type="button" className={iconButton} onClick={cycleTheme} aria-label={themeLabel} title={themeLabel}>
-        <ThemeIcon aria-hidden className="size-5" />
-      </button>
-      <Link href="/account" className={cn(iconButton, pathname === "/account" && "text-accent")} aria-label={t("account")} title={t("account")}>
         <UserRound aria-hidden className="size-5" />
-      </Link>
-      <button type="button" className={iconButton} onClick={signOut} aria-label={t("signOut")} title={t("signOut")}>
-        <LogOut aria-hidden className="size-5 rtl:-scale-x-100" />
       </button>
-    </>
+      {open && (
+        <div id="account-menu" className="absolute end-0 top-12 z-20 w-64 rounded-lg border border-border bg-surface p-1.5 shadow-lg">
+          <div className="truncate px-3 pt-1.5 pb-2 text-xs text-muted">{userName}</div>
+          <Link href="/account" className={item} aria-current={pathname === "/account" ? "page" : undefined}>
+            <UserRound aria-hidden className="size-4 text-muted" />
+            {t("account")}
+          </Link>
+          <button type="button" className={item} onClick={switchLanguage} disabled={pending}>
+            <Languages aria-hidden className="size-4 text-muted" />
+            <span className="flex-1">{t("language")}</span>
+            <span className="text-muted">{t("switchLanguage")}</span>
+          </button>
+          <div role="group" aria-label={tTheme("label")} className="my-1 border-y border-border py-1">
+            <div aria-hidden className="px-3 pt-1 pb-0.5 text-xs text-muted">{tTheme("label")}</div>
+            {themes.map((choice) => {
+              const Icon = ThemeIcons[choice];
+              return (
+                <button key={choice} type="button" className={item} aria-pressed={current === choice} onClick={() => chooseTheme(choice)}>
+                  <Icon aria-hidden className="size-4 text-muted" />
+                  <span className="flex-1">{tTheme(choice)}</span>
+                  {current === choice && <Check aria-hidden className="size-4 text-accent" />}
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className={item} onClick={signOut}>
+            <LogOut aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
+            {t("signOut")}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

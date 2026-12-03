@@ -15,7 +15,7 @@ export interface ChartPoint {
   skipHover?: boolean;
 }
 
-export type ChartTone = "accent" | "danger" | "muted";
+export type ChartTone = "accent" | "success" | "danger" | "muted";
 
 export interface ChartSeries {
   id: string;
@@ -65,8 +65,13 @@ const MARGIN = { top: 8, right: 8, bottom: 22, left: 52 };
 /** Money labels on a fitted axis ("-₪10,000") need a little more room. */
 const WIDE_LEFT = 64;
 
+/**
+ * "accent" is the main series. It is drawn in the text colour (Silver in dark mode), not orange:
+ * orange marks only the hovered point, the crosshair and the selected time (redesign brief §2).
+ */
 export const TONE: Record<ChartTone, { stroke: string; fill: string; dot: string; text: string }> = {
-  accent: { stroke: "stroke-accent", fill: "fill-accent", dot: "bg-accent", text: "text-accent" },
+  accent: { stroke: "stroke-text", fill: "fill-text", dot: "bg-text", text: "text-text" },
+  success: { stroke: "stroke-success", fill: "fill-success", dot: "bg-success", text: "text-success" },
   danger: { stroke: "stroke-danger", fill: "fill-danger", dot: "bg-danger", text: "text-danger" },
   muted: { stroke: "stroke-muted", fill: "fill-muted", dot: "bg-muted", text: "text-muted" },
 };
@@ -277,7 +282,7 @@ export function LineChart({
                 strokeWidth={1}
                 strokeDasharray={smooth ? "2 4" : undefined}
               />
-              <text x={model.left - 8} y={model.y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-[11px]">
+              <text x={model.left - 8} y={model.y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-xs">
                 {formatValue(tick)}
               </text>
             </g>
@@ -289,7 +294,7 @@ export function LineChart({
               x={model.x(tick)}
               y={height - 5}
               textAnchor={index === 0 ? "start" : index === model.xTicks.length - 1 ? "end" : "middle"}
-              className="fill-muted text-[11px]"
+              className="fill-muted text-xs"
             >
               {model.timeFormat.format(tick)}
             </text>
@@ -299,7 +304,7 @@ export function LineChart({
               {model.paths.map(({ line }) =>
                 line.area ? (
                   <linearGradient key={line.id} id={`${gradientId}-${line.id}`} x1="0" y1="0" x2="0" y2="1" className={TONE[line.tone ?? "accent"].text}>
-                    <stop offset="0%" stopColor="currentColor" stopOpacity={model.areaCount > 1 ? 0.16 : 0.28} />
+                    <stop offset="0%" stopColor="currentColor" stopOpacity={model.areaCount > 1 ? 0.08 : 0.12} />
                     <stop offset="100%" stopColor="currentColor" stopOpacity={0.02} />
                   </linearGradient>
                 ) : null,
@@ -312,7 +317,7 @@ export function LineChart({
               (smooth ? (
                 <path key={`${line.id}-area`} d={area} fill={`url(#${gradientId}-${line.id})`} />
               ) : (
-                <path key={`${line.id}-area`} d={area} className={cn(TONE[line.tone ?? "accent"].fill, "opacity-10")} />
+                <path key={`${line.id}-area`} d={area} className={cn(TONE[line.tone ?? "accent"].fill, "opacity-[0.08]")} />
               )),
           )}
           {model.paths.map(({ line, d }, index) => (
@@ -328,8 +333,8 @@ export function LineChart({
           ))}
           {active && (
             <g pointerEvents="none">
-              <line x1={model.x(active.t)} x2={model.x(active.t)} y1={MARGIN.top} y2={model.baseline} className="stroke-muted" strokeWidth={1} strokeDasharray="3 3" />
-              <circle cx={model.x(active.t)} cy={model.y(active.v)} r={4.5} className={cn(TONE[lines[0]?.tone ?? "accent"].fill, "stroke-surface")} strokeWidth={2} />
+              <line x1={model.x(active.t)} x2={model.x(active.t)} y1={MARGIN.top} y2={model.baseline} className="stroke-accent" strokeWidth={1} strokeDasharray="3 3" />
+              <circle cx={model.x(active.t)} cy={model.y(active.v)} r={4.5} className="fill-accent stroke-surface" strokeWidth={2} />
             </g>
           )}
         </svg>
@@ -360,7 +365,7 @@ export function LineChart({
             })
           )}
           {showChange && change !== null && change !== 0 && (
-            <div className={cn("font-medium", change > 0 ? "text-accent" : "text-danger")}>
+            <div className={cn("font-mono font-medium tabular-nums", change > 0 ? "text-success" : "text-danger")}>
               <span aria-hidden>{change > 0 ? "▲" : "▼"}</span> <bdi>{formatChange(change)}</bdi>
             </div>
           )}

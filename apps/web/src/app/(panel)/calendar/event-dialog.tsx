@@ -193,7 +193,7 @@ export function EventDialog({
               onClick={() => setColorId(null)}
               className={cn(
                 "h-7 cursor-pointer rounded-full border border-border px-3 text-xs font-medium transition disabled:cursor-default disabled:opacity-60",
-                colorId === null ? "bg-accent-soft text-accent ring-2 ring-accent" : "hover:bg-surface-2",
+                colorId === null ? "bg-accent-soft text-accent-soft-fg ring-2 ring-accent" : "hover:bg-surface-2",
               )}
             >
               {t("colorDefault")}
@@ -249,7 +249,7 @@ export function EventDialog({
               href={editing.htmlLink}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent"
+              className="inline-flex items-center gap-1 text-sm text-muted hover:text-text"
             >
               <ExternalLink aria-hidden className="size-3.5" />
               {t("openInGoogle")}

@@ -46,7 +46,7 @@ export function EventChip({
         className,
       )}
     >
-      {showTime && !event.allDay && <span className="shrink-0 tabular-nums opacity-85">{time.format(event.start)}</span>}
+      {showTime && !event.allDay && <span className="shrink-0 font-mono tabular-nums opacity-85">{time.format(event.start)}</span>}
       <span className="min-w-0 flex-1 truncate font-medium">{event.title || "—"}</span>
       {event.recurring && <Repeat aria-hidden className="size-3 shrink-0 opacity-85" />}
     </button>

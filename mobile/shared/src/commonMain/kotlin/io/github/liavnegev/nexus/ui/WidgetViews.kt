@@ -32,6 +32,7 @@ import io.github.liavnegev.nexus.layout.WidgetContent
 import io.github.liavnegev.nexus.layout.Widgets
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.nexusPalette
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -183,9 +184,26 @@ private fun PrinterView(s: PrinterStatus) {
             PrinterStatus.State.UNKNOWN -> Res.string.printer_state_unknown
         },
     )
-    Text(listOfNotNull(stateText, s.jobName).joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+        Led(
+            when (s.state) {
+                PrinterStatus.State.PRINTING -> LedTone.Live
+                PrinterStatus.State.FINISHED -> LedTone.Ok
+                PrinterStatus.State.PREPARING, PrinterStatus.State.PAUSED -> LedTone.Warning
+                PrinterStatus.State.FAILED -> LedTone.Danger
+                else -> LedTone.Off
+            },
+        )
+        Text(listOfNotNull(stateText, s.jobName).joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
+    }
     s.progress?.let { p ->
-        LinearProgressIndicator(progress = { (p / 100.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+        // Meters are gray; orange is kept for selection and attention (redesign brief §2).
+        LinearProgressIndicator(
+            progress = { (p / 100.0).toFloat().coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = nexusPalette().muted,
+            trackColor = nexusPalette().border,
+        )
         Muted(stringResource(Res.string.printer_progress, p.toInt().toString()) + (s.remainingMinutes?.let { " · " + stringResource(Res.string.printer_remaining, it.toString()) } ?: ""))
     }
     s.layer?.let { l ->

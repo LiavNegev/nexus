@@ -95,7 +95,7 @@ missing, the login page simply shows no Google button.
 `openid email profile`). Signing in does **not** give Nexus access to your calendar or tasks;
 those are connected separately on the Calendar page (section 3).
 
-**Unlink Google:** the account icon in the top bar > **Unlink Google**. This is only possible
+**Unlink Google:** the person icon in the top bar > **My account** > **Unlink Google**. This is only possible
 while the account also has a password, so nobody can lock themselves out.
 
 **The Android app** signs in through the phone's browser, so the Google button works there too.

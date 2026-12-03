@@ -56,7 +56,7 @@ export function ShoppingWidget({ block, title, data, permission, reload, href }:
                     onClick={() => void toggle(item.id, item.state as "needed" | "in_cart")}
                     aria-pressed={checked}
                     aria-label={t("check", { name: item.name })}
-                    className={cn("flex size-5 shrink-0 items-center justify-center rounded border border-border", checked && "bg-accent text-accent-fg", canEdit && "cursor-pointer")}
+                    className={cn("flex size-5 shrink-0 items-center justify-center rounded border border-border", checked && "border-text bg-text text-bg", canEdit && "cursor-pointer")}
                   >
                     {checked && <Check aria-hidden className="size-3.5" />}
                   </button>

@@ -6,8 +6,7 @@ import { useState } from "react";
 import { LineChart, type ChartSeries } from "@/components/line-chart";
 import { Button, Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { useMoney } from "./money";
-import { evenlySpaced } from "./sampling";
+import { Money, useMoney } from "@/lib/money";
 import { useNetWorth } from "./use-finance";
 
 type Range = "1m" | "3m" | "1y" | "all";
@@ -24,9 +23,8 @@ const line = (points: NetWorthPoint[], field: Field) => points.map((p) => ({ t: 
 export function NetWorthCard({ version, instanceId }: { version: string; instanceId: string | null }) {
   const t = useTranslations("finance.netWorth");
   const money = useMoney();
-  const signedMoney = useMoney(2, { signed: true });
-  const wholeMoney = useMoney(0);
-  const signedWholeMoney = useMoney(0, { signed: true });
+  const wholeMoney = useMoney("whole");
+  const signedWholeMoney = useMoney("whole", { signed: true });
   const { points, failed, retry } = useNetWorth(version, instanceId);
   const [range, setRange] = useState<Range | null>(null);
   const [extra, setExtra] = useState<{ assets: boolean; liabilities: boolean }>({ assets: false, liabilities: false });
@@ -62,37 +60,35 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
   // With nothing owed, assets and net worth are the same line: no point offering them.
   const hasLiabilities = visible.some((p) => p.liabilities > 0);
 
-  // A point every few days lets the curve bend softly instead of jumping within a few pixels.
-  const drawn = evenlySpaced(visible);
-  const series: ChartSeries[] = [{ id: "net", label: t("net"), tone: "accent", area: true, points: line(drawn, "net") }];
-  if (hasLiabilities && extra.assets) series.push({ id: "assets", label: t("assets"), tone: "muted", points: line(drawn, "assets") });
-  if (hasLiabilities && extra.liabilities) series.push({ id: "liabilities", label: t("liabilities"), tone: "danger", points: line(drawn, "liabilities") });
+  const series: ChartSeries[] = [{ id: "net", label: t("net"), tone: "accent", area: true, points: line(visible, "net") }];
+  if (hasLiabilities && extra.assets) series.push({ id: "assets", label: t("assets"), tone: "muted", points: line(visible, "assets") });
+  if (hasLiabilities && extra.liabilities) series.push({ id: "liabilities", label: t("liabilities"), tone: "danger", points: line(visible, "liabilities") });
 
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
         <div className="me-auto flex flex-col gap-0.5">
           <h2 className="text-sm font-medium text-muted">{t("title")}</h2>
-          <div className="text-3xl font-bold tabular-nums" dir="ltr">
-            <span className="block text-start">{money(latest.net)}</span>
+          <div className="text-3xl font-bold">
+            <Money value={money(latest.net)} />
           </div>
           {change !== null && (
-            <div className={cn("text-sm font-medium", change >= 0 ? "text-accent" : "text-danger")}>
-              <span aria-hidden>{change >= 0 ? "▲" : "▼"}</span> <bdi>{signedMoney(change)}</bdi> {t("last30")}
+            <div className={cn("text-sm font-medium", change >= 0 ? "text-success" : "text-danger")}>
+              <span aria-hidden>{change >= 0 ? "▲" : "▼"}</span> <Money value={signedWholeMoney(change)} /> {t("last30")}
             </div>
           )}
         </div>
         <dl className="flex gap-8 text-sm">
           <div>
             <dt className="text-muted">{t("assets")}</dt>
-            <dd className="font-semibold tabular-nums" dir="ltr">
-              {money(latest.assets)}
+            <dd className="font-semibold">
+              <Money value={money(latest.assets)} />
             </dd>
           </div>
           <div>
             <dt className="text-muted">{t("liabilities")}</dt>
-            <dd className={cn("font-semibold tabular-nums", latest.liabilities > 0 && "text-danger")} dir="ltr">
-              {money(latest.liabilities)}
+            <dd className={cn("font-semibold", latest.liabilities > 0 && "text-danger")}>
+              <Money value={money(latest.liabilities)} />
             </dd>
           </div>
         </dl>
@@ -125,7 +121,7 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
               onClick={() => setRange(value)}
               className={cn(
                 "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
-                active === value ? "bg-accent-soft text-accent" : "text-muted enabled:hover:text-text",
+                active === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted enabled:hover:text-text",
               )}
             >
               {t(`ranges.${value}`)}
@@ -141,7 +137,8 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
           formatValue={(value) => wholeMoney(value)}
           formatChange={(value) => signedWholeMoney(value)}
           min="auto"
-          curve="smooth"
+          // A balance changes in jumps, at transactions: a step line with every day shows exactly that.
+          curve="step"
           daily
           showChange
           height={240}

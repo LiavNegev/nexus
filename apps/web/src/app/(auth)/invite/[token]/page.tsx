@@ -19,7 +19,7 @@ export default async function InvitePage({ params }: Props) {
       <Card>
         <h1 className="text-lg font-semibold">{t("invalidTitle")}</h1>
         <p className="mt-2 text-sm text-muted">{t("invalidBody")}</p>
-        <Link href="/login" className="mt-4 inline-block text-sm font-medium text-accent hover:underline">
+        <Link href="/login" className="mt-4 inline-block text-sm font-medium text-text underline underline-offset-4">
           {t("toLogin")}
         </Link>
       </Card>
