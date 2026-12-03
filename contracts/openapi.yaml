@@ -1183,7 +1183,7 @@ components:
     WidgetData:
       type: object
       required: [type]
-      description: "`data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {tasks: Task[]}; smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); heading → {}. See docs/custom-spaces.md."
+      description: "`data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {list: TaskList, tasks: Task[]} (chosen list, else the first); smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); heading → {}. See docs/custom-spaces.md."
       properties:
         type: { type: string }
         permission: { type: string, enum: [owner, view, edit] }

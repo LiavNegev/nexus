@@ -6,6 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { completeAuthorization, ensureOAuthClient, getAccount, saveOAuthClient, usesServerClient } from "./calendar-store";
 import { createTask, createTaskList, getTaskLists, listTasks, TasksError, updateTask } from "./tasks-store";
 import { startFakeGoogle, type FakeGoogle } from "./testing/fake-google";
+import { ensureInstances, ownInstance } from "./authz";
+import { loadWidgetData } from "./spaces/widgets";
 
 // Needs Postgres (TEST_DATABASE_URL); skipped otherwise. Google is a fake over HTTP.
 const suite = testDatabaseUrl ? describe : describe.skip;
@@ -123,5 +125,36 @@ suite("tasks store (fake Google, real database)", () => {
     expect(await ensureOAuthClient(t.db, "ownclient")).toEqual({ clientId: "my-own-client-id", clientSecret: "my-own-secret-1", redirectUri: "https://mine.example/api/v1/calendar/oauth/callback" });
     expect(usesServerClient((await getAccount(t.db, "ownclient"))!)).toBe(false);
     await t.db.delete(schema.calendarAccounts).where(eq(schema.calendarAccounts.userId, "ownclient"));
+  });
+  it("feeds the tasks.list space widget: default list, chosen list, shared view, missing list", async () => {
+    await connectedUser("wowner");
+    await t.db.insert(schema.user).values({ id: "wviewer", name: "wviewer", email: "wviewer@example.test" });
+    await ensureInstances(t.db, "wowner");
+    await ensureInstances(t.db, "wviewer");
+    const first = await createTaskList(t.db, "wowner", "Home");
+    const second = await createTaskList(t.db, "wowner", "Work");
+    await createTask(t.db, "wowner", second.id, { title: "Report" });
+    const instanceId = (await ownInstance(t.db, "wowner", "tasks")).instanceId;
+    const block = (config: Record<string, unknown>) => ({ id: "t", type: "tasks.list", grid: { x: 0, y: 0, w: 4, h: 2 }, source: { instanceId }, config });
+    const owner = { id: "wowner", role: "member" as const };
+
+    const lists = (await getTaskLists(t.db, "wowner")).lists;
+    const byDefault = await loadWidgetData(t.db, owner, block({}));
+    expect(byDefault).toMatchObject({ type: "tasks.list", permission: "owner", data: { list: { id: lists[0]?.id } } });
+
+    const chosen = await loadWidgetData(t.db, owner, block({ taskListId: second.id }));
+    expect(chosen).toMatchObject({ data: { list: { id: second.id, title: "Work" }, tasks: [{ title: "Report" }] } });
+
+    // Not shared yet → no access; shared for viewing → data with permission "view".
+    const viewer = { id: "wviewer", role: "member" as const };
+    expect(await loadWidgetData(t.db, viewer, block({ taskListId: second.id }))).toEqual({ type: "tasks.list", error: "not_found" });
+    await t.db.insert(schema.shares).values({ instanceId, granteeId: "wviewer", permission: "view" });
+    expect(await loadWidgetData(t.db, viewer, block({ taskListId: second.id }))).toMatchObject({ permission: "view", data: { tasks: [{ title: "Report" }] } });
+
+    // A list that no longer exists → not_found; Tasks scope missing → unavailable.
+    expect(await loadWidgetData(t.db, owner, block({ taskListId: "gone" }))).toEqual({ type: "tasks.list", error: "not_found" });
+    fake.tasksScope = false;
+    expect(await loadWidgetData(t.db, owner, block({}))).toEqual({ type: "tasks.list", error: "unavailable" });
+    expect(first.id).toBeTruthy();
   });
 });

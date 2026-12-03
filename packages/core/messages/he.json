@@ -428,7 +428,9 @@
       "connectGoogle": "התחברות ל-Google",
       "ownClient": "שימוש ב-OAuth Client משלי",
       "useServerClient": "חזרה לחיבור של השרת",
-      "tasksNote": "כולל גישה ל-Google Tasks."
+      "tasksNote": "כולל גישה ל-Google Tasks.",
+      "clientId": "Client ID",
+      "clientSecret": "Client Secret"
     },
     "color": "צבע",
     "colorDefault": "צבע היומן",
@@ -1152,7 +1154,9 @@
       "tomorrow": "מחר"
     },
     "tasks": {
-      "soon": "משימות יהיו זמינות בעדכון עתידי."
+      "open": "{count, plural, =0 {אין משימות פתוחות} one {משימה פתוחה אחת} other {# פתוחות}}",
+      "empty": "אין משימות ברשימה הזו.",
+      "check": "סימון “{name}” כבוצעה"
     },
     "smartHome": {
       "roomMissing": "החדר הזה כבר לא קיים",

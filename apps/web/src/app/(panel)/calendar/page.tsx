@@ -1,12 +1,15 @@
 import { getCalendarState } from "@panel/core/calendar-store";
 import { getDb } from "@panel/db";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { OWN_INSTANCE } from "@/lib/instance";
 import { requireModulePage } from "@/lib/module-page";
 import { connectHrefFor } from "../tasks/connect-href";
 import { CalendarApp } from "./calendar-app";
 
-export const metadata: Metadata = { title: "Calendar" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations())("modules.calendar.name") };
+}
 
 const FLASH_ERRORS = new Set(["denied", "state", "exchange", "no_client"]);
 

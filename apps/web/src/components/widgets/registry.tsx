@@ -14,8 +14,9 @@ import { PrinterWidget } from "./printer-widget";
 import { ServerWidget } from "./server-widget";
 import { EntityWidget, RoomWidget } from "./smart-home-widgets";
 import { ShoppingWidget } from "./shopping-widget";
+import { TasksWidget } from "./tasks-widget";
 import type { WidgetProps } from "./types";
-import { WidgetFrame, WidgetPlaceholder } from "./widget-frame";
+import { WidgetPlaceholder } from "./widget-frame";
 
 /** "shopping.list" → "shoppingList": next-intl treats dots in keys as nesting. */
 export const typeKey = (type: string) => type.replace(/\.(.)/g, (_m, c: string) => c.toUpperCase());
@@ -24,6 +25,7 @@ export const typeKey = (type: string) => type.replace(/\.(.)/g, (_m, c: string) 
 const COMPONENTS: Partial<Record<BlockType, (props: WidgetProps<any>) => ReactNode>> = {
   "shopping.list": ShoppingWidget,
   "calendar.agenda": CalendarWidget,
+  "tasks.list": TasksWidget,
   "smartHome.room": RoomWidget,
   "smartHome.entity": EntityWidget,
   "printer.status": PrinterWidget,
@@ -67,13 +69,6 @@ export function Widget({ block, result, reload }: { block: LayoutBlock; result: 
     return <HeadingWidget text={text} />;
   }
   if (!isBlockType(block.type) || !COMPONENTS[block.type]) {
-    if (block.type === "tasks.list" && result?.error !== "not_found") {
-      return (
-        <WidgetFrame title={title}>
-          <p className="text-muted">{t("tasks.soon")}</p>
-        </WidgetFrame>
-      );
-    }
     return result?.error === "not_found" ? placeholder("noAccess") : placeholder("unsupported");
   }
   if (!result) return placeholder("loading");

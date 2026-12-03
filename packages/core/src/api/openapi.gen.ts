@@ -1481,7 +1481,7 @@ export interface components {
             sortOrder?: number;
             layout: components["schemas"]["Layout"];
         };
-        /** @description `data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {tasks: Task[]}; smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); heading → {}. See docs/custom-spaces.md. */
+        /** @description `data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {list: TaskList, tasks: Task[]} (chosen list, else the first); smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); heading → {}. See docs/custom-spaces.md. */
         WidgetData: {
             type: string;
             /** @enum {string} */

@@ -242,7 +242,7 @@ export function CalendarApp({
                   onChange={async (event) => setError(await request("PATCH", `/calendars/${c.id}`, { selected: event.target.checked }))}
                   className="size-4 accent-(--accent)"
                 />
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: c.color ?? "#0f766e" }} />
+                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: c.color ?? "var(--accent)" }} />
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
                 {!c.writable && <span className="text-xs text-muted">{t("readOnly")}</span>}
               </label>

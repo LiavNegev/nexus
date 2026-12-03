@@ -15,6 +15,7 @@ import type { PrinterStatus } from "../printer/bambu";
 import { getPrinterStatus } from "../printer/store";
 import { HOST_STATE_KEY, type DiskUsage, type HostState } from "../server-metrics";
 import { getShoppingData, type ShoppingData } from "../shopping-store";
+import { getTaskLists, listTasks, TasksError, type TaskListView, type TaskView } from "../tasks-store";
 import { isBlockType, moduleForBlock, type BlockType, type LayoutBlock, type Role } from "./grid";
 
 /**
@@ -75,6 +76,12 @@ export interface ServerStatsData {
   disks: Pick<DiskUsage, "label" | "total" | "used">[];
   /** null when Docker could not be reached. */
   containers: { total: number; running: number; unhealthy: number; restarting: number } | null;
+}
+
+/** tasks.list: the chosen (or default) list and its tasks, in Google's order. */
+export interface TasksListData {
+  list: TaskListView;
+  tasks: TaskView[];
 }
 
 export interface CalendarAgendaData {
@@ -171,11 +178,24 @@ export const WIDGETS: Record<BlockType, WidgetDefinition> = {
       return { events: await listEventsInRange(ctx.db, ctx.access.ownerId, from, to) } satisfies CalendarAgendaData;
     },
   },
-  // Google Tasks lands in a later work package; the entry stays so it can be filled in.
   "tasks.list": {
     module: "tasks",
-    async load() {
-      throw new Error("tasks are not available yet");
+    async load(ctx): Promise<TasksListData> {
+      const { db, access, block } = ctx;
+      const state = await getTaskLists(db, access.ownerId);
+      // Not connected / Tasks scope missing: the owner has to (re)connect Google on the calendar page.
+      if (!state.connected) throw new Error("tasks not connected");
+      const wanted = str(block.config?.taskListId);
+      // No list chosen = the owner's first (default) list, like Google's own apps.
+      const list = wanted ? state.lists.find((l) => l.id === wanted) : state.lists[0];
+      if (!list) throw new Missing();
+      try {
+        const tasks = await listTasks(db, access.ownerId, list.id, { showCompleted: block.config?.showCompleted === true });
+        return { list, tasks };
+      } catch (error) {
+        if (error instanceof TasksError && error.code === "not_found") throw new Missing();
+        throw error;
+      }
     },
   },
   "smartHome.room": {
