@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 // Tables used by better-auth. Column names follow its core schema.
 
@@ -16,11 +16,20 @@ export const user = pgTable("user", {
   locale: text("locale").$type<"he" | "en">(),
   /** "system" follows the device setting. */
   theme: text("theme").$type<"system" | "light" | "dark">().notNull().default("system"),
+  /**
+   * Optional handle shown next to the display name (settings, ADR-021). Stored lower-case;
+   * unique when set. Not used to sign in.
+   */
+  username: text("username"),
+  /** Display preferences (ADR-021): 24h or 12h clock, numeric date order, first day of the week. */
+  timeFormat: text("time_format").$type<"24h" | "12h">().notNull().default("24h"),
+  dateFormat: text("date_format").$type<"dmy" | "mdy" | "ymd">().notNull().default("dmy"),
+  weekStart: text("week_start").$type<"sunday" | "monday">().notNull().default("sunday"),
   /** Two-step sign-in (TOTP) is on. Set by better-auth's two-factor plugin once a code is verified. */
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("user_username_idx").on(t.username)]);
 
 export const session = pgTable("session", {
   id: text("id").primaryKey(),

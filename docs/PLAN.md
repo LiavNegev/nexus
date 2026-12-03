@@ -214,6 +214,42 @@ error has an icon and a "Try again" button. Choices the brief left open:
 3. Weekend tint is Friday and Saturday (the Israeli weekend).
 4. Android gets the 20dp cards and the event colour bar in the agenda widget; the cursor glow is web-only (no pointer on a phone).
 
+**ADR-020 Module briefs on the home page (2026-12-04).** Owner's request: every module shows a
+short brief on the home page; the calendar card is the reference. Contract: `Brief` and
+`BriefTile` (`/briefs`, `/briefs/{module}`), plus the layout block type `brief`, so the same card
+can be placed in a space. Decisions:
+1. Briefs are built in `packages/core/src/briefs/` on top of the existing readers (the widget
+   loaders' stores), and every read goes through the same authorisation as widgets
+   (`resolveAnyAccess` for shareable modules, role for server). No new integration code.
+2. A brief never throws for an integration problem: it returns `status: error` with a `reason`,
+   or `not_configured`. The home page loads each tile on its own (client side, own interval from
+   `refreshSeconds`), so one slow or broken integration cannot hold up the page.
+3. The briefs replace the home "Modules" grid: every module still has a card that links to its
+   page. smartHome and apps opt out and stay plain link tiles. Shared instances appear as briefs
+   labelled "shared by X" (they replace the "Shared with me" cards on home).
+4. The calendar card keeps its look (today and tomorrow), fed by the brief's `detail`.
+5. Finance figures are `private`: blurred until tapped, every time the page loads (nothing is
+   stored). The numbers still reach the browser; this is a shoulder-surfing guard, not access control.
+
+**ADR-021 Settings page (2026-12-04).** One page, `/settings`, with Account, Display and (admins
+only) Registration; `/account` redirects there and keeps two-step sign-in and Google sections.
+1. Username: optional, unique, lower-case, 3-32 characters; a display handle, not a sign-in name
+   (the owner did not ask for username sign-in).
+2. E-mail change needs the current password. Optional SMTP (`SMTP_URL`, `SMTP_FROM`; new
+   dependency `nodemailer`, the standard Node mailer, actively maintained): with it, a single-use
+   link (24 h, stored hashed in `verification`) goes to the new address; without it, the change
+   applies at once. Both are audited.
+3. Password change needs the current password, runs the strength check
+   (`packages/core/src/password-strength.ts`: length, variety, not a common password, not the
+   person's own name or e-mail), and signs out every other session.
+4. Display: language, theme, 24h/12h clock, numeric date order, first day of the week (Sunday by
+   default), stored on the user and applied by a client provider in the panel layout.
+5. Registration mode lives in `system_state` (`registration.mode`), default `invite_only` (what
+   the panel does today). `open` adds a public "Create account" page (role member, rate
+   limited, same strength check); `closed` also refuses accepting invites. First-admin setup is
+   not affected. Changes are audited and take effect at once. Admin endpoints check the role on
+   the server (404 for members), as everywhere else.
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

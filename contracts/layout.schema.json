@@ -51,7 +51,8 @@
         { "$ref": "#/$defs/printerStatus" },
         { "$ref": "#/$defs/nutritionToday" },
         { "$ref": "#/$defs/financeSummary" },
-        { "$ref": "#/$defs/serverStats" }
+        { "$ref": "#/$defs/serverStats" },
+        { "$ref": "#/$defs/brief" }
       ]
     },
     "heading": {
@@ -131,6 +132,17 @@
         "type": { "const": "server.stats" },
         "config": { "type": "object", "additionalProperties": false }
       }
+    },
+    "brief": {
+      "description": "A module's brief (contract: Brief), the same card as on the home page. config.module picks the module; source (the instance) is required for every module except server, which has none and is admin only.",
+      "required": ["config"],
+      "properties": {
+        "type": { "const": "brief" },
+        "config": { "type": "object", "additionalProperties": false, "required": ["module"], "properties": { "module": { "enum": ["calendar", "tasks", "server", "shopping", "finance", "nutrition", "printer"] } } }
+      },
+      "if": { "properties": { "config": { "properties": { "module": { "const": "server" } } } } },
+      "then": { "not": { "required": ["source"] } },
+      "else": { "required": ["source"] }
     }
   }
 }
