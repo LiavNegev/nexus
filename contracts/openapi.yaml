@@ -74,7 +74,7 @@ paths:
       tags: [system]
       operationId: updateMe
       x-contract: strict
-      summary: Change own display name, language or theme.
+      summary: Change own display name, username, language, theme and display formats.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MeUpdate" } } }
@@ -82,6 +82,94 @@ paths:
         "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/MeResponse" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /me/email:
+    post:
+      tags: [system]
+      operationId: changeMyEmail
+      x-contract: strict
+      summary: Change own e-mail. Needs the current password. With SMTP configured a link goes to the new address and nothing changes until it is opened; without SMTP the change applies at once (audited).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EmailChange" } } }
+      responses:
+        "200": { description: Changed or link sent, content: { application/json: { schema: { $ref: "#/components/schemas/EmailChangeResult" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Wrong current password: {\"error\":\"wrong_password\"}", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "E-mail already in use: {\"error\":\"email_taken\"}", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /me/email/verify:
+    get:
+      tags: [system]
+      operationId: verifyMyEmail
+      x-contract: loose
+      security: []
+      summary: The link from the verification e-mail. Applies the pending change and redirects to /settings?email=changed (or ?email=invalid).
+      parameters: [{ name: token, in: query, required: true, schema: { type: string, minLength: 20, maxLength: 200 } }]
+      responses:
+        "303": { description: Redirect to the settings page }
+  /me/password:
+    post:
+      tags: [system]
+      operationId: changeMyPassword
+      x-contract: strict
+      summary: Change own password. Needs the current one; the new one must pass the strength check. Every other session of this user is signed out.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PasswordChange" } } }
+      responses:
+        "204": { description: Changed; other sessions signed out }
+        "400": { description: "Invalid input, or {\"error\":\"weak_password\",\"reasons\":[...]}", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Wrong current password: {\"error\":\"wrong_password\"}", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /briefs:
+    get:
+      tags: [system]
+      operationId: listBriefs
+      x-contract: strict
+      summary: The home page tiles for the caller, in menu order. Own modules first, then instances shared with the caller (sharedBy set). System modules only for admins. Modules that opt out (smartHome, apps) are link tiles.
+      responses:
+        "200": { description: Tiles, content: { application/json: { schema: { type: object, required: [briefs], properties: { briefs: { type: array, items: { $ref: "#/components/schemas/BriefTile" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /briefs/{module}:
+    get:
+      tags: [system]
+      operationId: getBrief
+      x-contract: strict
+      summary: One module's brief. Never fails because an integration is down; that is status "error" with a reason. 404 when the caller has no access (or the module has no brief).
+      parameters:
+        - { name: module, in: path, required: true, schema: { $ref: "#/components/schemas/BriefModule" } }
+        - $ref: "#/components/parameters/Instance"
+      responses:
+        "200": { description: The brief, content: { application/json: { schema: { $ref: "#/components/schemas/Brief" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /registration:
+    get:
+      tags: [auth]
+      operationId: getRegistration
+      x-contract: strict
+      security: []
+      summary: Whether the sign-in page offers "Create account". Public.
+      responses:
+        "200": { description: Mode, content: { application/json: { schema: { type: object, required: [mode], properties: { mode: { $ref: "#/components/schemas/RegistrationMode" } } } } } }
+  /register:
+    post:
+      tags: [auth]
+      operationId: register
+      x-contract: strict
+      security: []
+      summary: Create an account (role member) while registration is open. Rate limited. Signs the new user in.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Registration" } } }
+      responses:
+        "201": { description: Created and signed in (session cookie set) }
+        "400": { description: "Invalid input, or weak_password with reasons", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Registration is not open: {\"error\":\"registration_closed\"}", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "E-mail already in use: {\"error\":\"email_taken\"}", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /modules:
     get:
       tags: [system]
@@ -233,6 +321,26 @@ paths:
       parameters: [{ name: inviteId, in: path, required: true, schema: { type: string, format: uuid } }]
       responses:
         "204": { description: Revoked }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/settings:
+    get:
+      tags: [admin]
+      operationId: getAdminSettings
+      x-contract: strict
+      responses:
+        "200": { description: Settings, content: { application/json: { schema: { $ref: "#/components/schemas/AdminSettings" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [admin]
+      operationId: updateAdminSettings
+      x-contract: strict
+      summary: Admin only (404 for everyone else). Takes effect at once; audited.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AdminSettingsUpdate" } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/AdminSettings" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
   /admin/audit:
     get:
@@ -1007,6 +1115,91 @@ components:
     Permission: { type: string, enum: [view, edit] }
     Locale: { type: string, enum: [he, en] }
     Theme: { type: string, enum: [system, light, dark] }
+    TimeFormat: { type: string, enum: ["24h", "12h"] }
+    DateFormat: { type: string, enum: [dmy, mdy, ymd], description: "Order of day, month and year in numeric dates." }
+    WeekStart: { type: string, enum: [sunday, monday] }
+    Username: { type: string, pattern: "^[a-z0-9](?:[a-z0-9._-]{1,30})[a-z0-9]$", description: "3-32 characters: lower-case letters, digits, dot, dash, underscore; starts and ends with a letter or digit. Sent in any case, stored lower-case." }
+    RegistrationMode: { type: string, enum: [open, invite_only, closed], description: "open: anyone who can reach the panel may create an account (role member). invite_only: only through an invite (default). closed: no new accounts, invites cannot be accepted either." }
+    AdminSettings:
+      type: object
+      required: [registration]
+      properties: { registration: { type: object, required: [mode], properties: { mode: { $ref: "#/components/schemas/RegistrationMode" } } } }
+    AdminSettingsUpdate:
+      type: object
+      additionalProperties: false
+      required: [registration]
+      properties: { registration: { type: object, additionalProperties: false, required: [mode], properties: { mode: { $ref: "#/components/schemas/RegistrationMode" } } } }
+    Registration:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email, maxLength: 200 }
+        password: { type: string, minLength: 10, maxLength: 200 }
+    EmailChange:
+      type: object
+      additionalProperties: false
+      required: [email, currentPassword]
+      properties:
+        email: { type: string, format: email, maxLength: 200 }
+        currentPassword: { type: string, minLength: 1, maxLength: 200 }
+    EmailChangeResult:
+      type: object
+      required: [status, email]
+      properties:
+        status: { type: string, enum: [changed, verification_sent] }
+        email: { type: string, format: email, description: "The address now in use (changed) or the one the link went to (verification_sent)." }
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 200 }
+        newPassword: { type: string, minLength: 10, maxLength: 200 }
+    BriefModule: { type: string, enum: [calendar, tasks, server, shopping, finance, nutrition, printer], description: "Modules with a brief. smartHome and apps opt out (link tiles)." }
+    BriefTile:
+      type: object
+      required: [module, kind, instanceId, href, title, sharedBy]
+      properties:
+        module: { type: string, description: "A module id from /modules." }
+        kind: { type: string, enum: [brief, link], description: "link = the module opts out; show a plain link tile." }
+        instanceId: { type: [string, "null"], format: uuid, description: "null for the caller's own instance and for system modules." }
+        href: { type: string, description: "The module's full page (with ?instance= for a shared one)." }
+        title: { type: [string, "null"], description: "The instance's custom name; null = the module's translated name." }
+        sharedBy: { oneOf: [{ type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }, { type: "null" }] }
+    BriefFigure:
+      type: object
+      required: [key, value, unit]
+      properties:
+        key: { type: string, description: "Translation key under briefs.<module>.figures." }
+        value: { type: [number, "null"] }
+        unit: { type: string, enum: [count, percent, money, duration_s, kcal] }
+        currency: { type: string, description: "ISO 4217, when unit is money." }
+        max: { type: [number, "null"], description: "A goal or limit: draw a progress bar (value of max)." }
+    BriefItem:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, description: "User data (a title, an item name); shown as-is with dir=auto." }
+        meta: { type: [string, "null"], description: "A short machine value the client formats, e.g. an ISO date-time or a date." }
+        tone: { type: [string, "null"], enum: [ok, warning, danger, null] }
+    Brief:
+      type: object
+      required: [module, instanceId, status, reason, figures, items, more, updatedAt, href, refreshSeconds, private, detail]
+      properties:
+        module: { $ref: "#/components/schemas/BriefModule" }
+        instanceId: { type: [string, "null"], format: uuid }
+        status: { type: string, enum: [ok, warning, error, not_configured] }
+        reason: { type: [string, "null"], description: "Why the status is not ok: a key under briefs.reasons (e.g. not_connected, sync_failed, resource_high, container_down, unavailable)." }
+        figures: { type: array, maxItems: 4, items: { $ref: "#/components/schemas/BriefFigure" } }
+        items: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/BriefItem" } }
+        more: { type: integer, minimum: 0, description: "How many items did not fit (the \"+N more\")." }
+        updatedAt: { type: [string, "null"], format: date-time, description: "When the underlying data was last refreshed (sync, sample); null if never." }
+        href: { type: string }
+        refreshSeconds: { type: integer, minimum: 10, description: "How often the client should ask again." }
+        private: { type: boolean, description: "Figures are sensitive (finances): the client hides them until tapped." }
+        detail: { type: [object, "null"], description: "Module-specific extra for the module's own card. calendar: {today: CalendarEvent[], tomorrow: CalendarEvent[]}; nutrition: {meals: string[]} (meal keys with at least one entry today); printer: {state, jobName, progressPct, remainingS}; server: {containers: {running, stopped} | null}." }
     ShareableModule: { type: string, enum: [shopping, calendar, tasks, finance, nutrition, smartHome, printer] }
     UserRef:
       type: object
@@ -1033,8 +1226,14 @@ components:
           allOf:
             - $ref: "#/components/schemas/UserSummary"
             - type: object
-              required: [locale, theme]
-              properties: { locale: { oneOf: [{ $ref: "#/components/schemas/Locale" }, { type: "null" }] }, theme: { $ref: "#/components/schemas/Theme" } }
+              required: [locale, theme, username, timeFormat, dateFormat, weekStart]
+              properties:
+                locale: { oneOf: [{ $ref: "#/components/schemas/Locale" }, { type: "null" }] }
+                theme: { $ref: "#/components/schemas/Theme" }
+                username: { type: [string, "null"] }
+                timeFormat: { $ref: "#/components/schemas/TimeFormat" }
+                dateFormat: { $ref: "#/components/schemas/DateFormat" }
+                weekStart: { $ref: "#/components/schemas/WeekStart" }
         features:
           type: object
           required: [googleLogin]
@@ -1045,8 +1244,12 @@ components:
       minProperties: 1
       properties:
         name: { type: string, minLength: 1, maxLength: 80 }
+        username: { oneOf: [{ $ref: "#/components/schemas/Username" }, { type: "null" }], description: "null removes it. 409 {error: username_taken} when someone else has it." }
         locale: { $ref: "#/components/schemas/Locale" }
         theme: { $ref: "#/components/schemas/Theme" }
+        timeFormat: { $ref: "#/components/schemas/TimeFormat" }
+        dateFormat: { $ref: "#/components/schemas/DateFormat" }
+        weekStart: { $ref: "#/components/schemas/WeekStart" }
     Module:
       type: object
       required: [id, href, icon, status, kind]
@@ -1205,7 +1408,7 @@ components:
     WidgetData:
       type: object
       required: [type]
-      description: "`data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {list: TaskList, tasks: Task[]} (chosen list, else the first); smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); heading → {}. See docs/custom-spaces.md."
+      description: "`data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {list: TaskList, tasks: Task[]} (chosen list, else the first); smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); brief → Brief (config.module picks the module; source required except for server, admin only); heading → {}. See docs/custom-spaces.md."
       properties:
         type: { type: string }
         permission: { type: string, enum: [owner, view, edit] }

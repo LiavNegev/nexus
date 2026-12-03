@@ -34,8 +34,127 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change own display name, language or theme. */
+        /** Change own display name, username, language, theme and display formats. */
         patch: operations["updateMe"];
+        trace?: never;
+    };
+    "/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change own e-mail. Needs the current password. With SMTP configured a link goes to the new address and nothing changes until it is opened; without SMTP the change applies at once (audited). */
+        post: operations["changeMyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The link from the verification e-mail. Applies the pending change and redirects to /settings?email=changed (or ?email=invalid). */
+        get: operations["verifyMyEmail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change own password. Needs the current one; the new one must pass the strength check. Every other session of this user is signed out. */
+        post: operations["changeMyPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/briefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The home page tiles for the caller, in menu order. Own modules first, then instances shared with the caller (sharedBy set). System modules only for admins. Modules that opt out (smartHome, apps) are link tiles. */
+        get: operations["listBriefs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/briefs/{module}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One module's brief. Never fails because an integration is down; that is status "error" with a reason. 404 when the caller has no access (or the module has no brief). */
+        get: operations["getBrief"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the sign-in page offers "Create account". Public. */
+        get: operations["getRegistration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an account (role member) while registration is open. Rate limited. Signs the new user in. */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/modules": {
@@ -210,6 +329,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAdminSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin only (404 for everyone else). Takes effect at once; audited. */
+        patch: operations["updateAdminSettings"];
         trace?: never;
     };
     "/admin/audit": {
@@ -1309,6 +1445,127 @@ export interface components {
         /** @enum {string} */
         Theme: "system" | "light" | "dark";
         /** @enum {string} */
+        TimeFormat: "24h" | "12h";
+        /**
+         * @description Order of day, month and year in numeric dates.
+         * @enum {string}
+         */
+        DateFormat: "dmy" | "mdy" | "ymd";
+        /** @enum {string} */
+        WeekStart: "sunday" | "monday";
+        /** @description 3-32 characters: lower-case letters, digits, dot, dash, underscore; starts and ends with a letter or digit. Sent in any case, stored lower-case. */
+        Username: string;
+        /**
+         * @description open: anyone who can reach the panel may create an account (role member). invite_only: only through an invite (default). closed: no new accounts, invites cannot be accepted either.
+         * @enum {string}
+         */
+        RegistrationMode: "open" | "invite_only" | "closed";
+        AdminSettings: {
+            registration: {
+                mode: components["schemas"]["RegistrationMode"];
+            };
+        };
+        AdminSettingsUpdate: {
+            registration: {
+                mode: components["schemas"]["RegistrationMode"];
+            };
+        };
+        Registration: {
+            name: string;
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        EmailChange: {
+            /** Format: email */
+            email: string;
+            currentPassword: string;
+        };
+        EmailChangeResult: {
+            /** @enum {string} */
+            status: "changed" | "verification_sent";
+            /**
+             * Format: email
+             * @description The address now in use (changed) or the one the link went to (verification_sent).
+             */
+            email: string;
+        };
+        PasswordChange: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        /**
+         * @description Modules with a brief. smartHome and apps opt out (link tiles).
+         * @enum {string}
+         */
+        BriefModule: "calendar" | "tasks" | "server" | "shopping" | "finance" | "nutrition" | "printer";
+        BriefTile: {
+            /** @description A module id from /modules. */
+            module: string;
+            /**
+             * @description link = the module opts out; show a plain link tile.
+             * @enum {string}
+             */
+            kind: "brief" | "link";
+            /**
+             * Format: uuid
+             * @description null for the caller's own instance and for system modules.
+             */
+            instanceId: string | null;
+            /** @description The module's full page (with ?instance= for a shared one). */
+            href: string;
+            /** @description The instance's custom name; null = the module's translated name. */
+            title: string | null;
+            sharedBy: {
+                id: string;
+                name: string;
+            } | null;
+        };
+        BriefFigure: {
+            /** @description Translation key under briefs.<module>.figures. */
+            key: string;
+            value: number | null;
+            /** @enum {string} */
+            unit: "count" | "percent" | "money" | "duration_s" | "kcal";
+            /** @description ISO 4217, when unit is money. */
+            currency?: string;
+            /** @description A goal or limit: draw a progress bar (value of max). */
+            max?: number | null;
+        };
+        BriefItem: {
+            /** @description User data (a title, an item name); shown as-is with dir=auto. */
+            text: string;
+            /** @description A short machine value the client formats, e.g. an ISO date-time or a date. */
+            meta?: string | null;
+            /** @enum {string|null} */
+            tone?: "ok" | "warning" | "danger" | null;
+        };
+        Brief: {
+            module: components["schemas"]["BriefModule"];
+            /** Format: uuid */
+            instanceId: string | null;
+            /** @enum {string} */
+            status: "ok" | "warning" | "error" | "not_configured";
+            /** @description Why the status is not ok: a key under briefs.reasons (e.g. not_connected, sync_failed, resource_high, container_down, unavailable). */
+            reason: string | null;
+            figures: components["schemas"]["BriefFigure"][];
+            items: components["schemas"]["BriefItem"][];
+            /** @description How many items did not fit (the "+N more"). */
+            more: number;
+            /**
+             * Format: date-time
+             * @description When the underlying data was last refreshed (sync, sample); null if never.
+             */
+            updatedAt: string | null;
+            href: string;
+            /** @description How often the client should ask again. */
+            refreshSeconds: number;
+            /** @description Figures are sensitive (finances): the client hides them until tapped. */
+            private: boolean;
+            /** @description Module-specific extra for the module's own card. calendar: {today: CalendarEvent[], tomorrow: CalendarEvent[]}; nutrition: {meals: string[]} (meal keys with at least one entry today); printer: {state, jobName, progressPct, remainingS}; server: {containers: {running, stopped} | null}. */
+            detail: Record<string, never> | null;
+        };
+        /** @enum {string} */
         ShareableModule: "shopping" | "calendar" | "tasks" | "finance" | "nutrition" | "smartHome" | "printer";
         UserRef: {
             id: string;
@@ -1330,6 +1587,10 @@ export interface components {
             user: components["schemas"]["UserSummary"] & {
                 locale: components["schemas"]["Locale"] | null;
                 theme: components["schemas"]["Theme"];
+                username: string | null;
+                timeFormat: components["schemas"]["TimeFormat"];
+                dateFormat: components["schemas"]["DateFormat"];
+                weekStart: components["schemas"]["WeekStart"];
             };
             features: {
                 googleLogin: boolean;
@@ -1337,8 +1598,13 @@ export interface components {
         };
         MeUpdate: {
             name?: string;
+            /** @description null removes it. 409 {error: username_taken} when someone else has it. */
+            username?: components["schemas"]["Username"] | null;
             locale?: components["schemas"]["Locale"];
             theme?: components["schemas"]["Theme"];
+            timeFormat?: components["schemas"]["TimeFormat"];
+            dateFormat?: components["schemas"]["DateFormat"];
+            weekStart?: components["schemas"]["WeekStart"];
         };
         Module: {
             id: string;
@@ -1503,7 +1769,7 @@ export interface components {
             sortOrder?: number;
             layout: components["schemas"]["Layout"];
         };
-        /** @description `data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {list: TaskList, tasks: Task[]} (chosen list, else the first); smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); heading → {}. See docs/custom-spaces.md. */
+        /** @description `data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {list: TaskList, tasks: Task[]} (chosen list, else the first); smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); brief → Brief (config.module picks the module; source required except for server, admin only); heading → {}. See docs/custom-spaces.md. */
         WidgetData: {
             type: string;
             /** @enum {string} */
@@ -1958,6 +2224,235 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    changeMyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChange"];
+            };
+        };
+        responses: {
+            /** @description Changed or link sent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Wrong current password: {"error":"wrong_password"} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description E-mail already in use: {"error":"email_taken"} */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    verifyMyEmail: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the settings page */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeMyPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Changed; other sessions signed out */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid input, or {"error":"weak_password","reasons":[...]} */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Wrong current password: {"error":"wrong_password"} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listBriefs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tiles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        briefs: components["schemas"]["BriefTile"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getBrief: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                module: components["schemas"]["BriefModule"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The brief */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brief"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mode */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mode: components["schemas"]["RegistrationMode"];
+                    };
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description Created and signed in (session cookie set) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid input, or weak_password with reasons */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Registration is not open: {"error":"registration_closed"} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description E-mail already in use: {"error":"email_taken"} */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     listModules: {
         parameters: {
             query?: never;
@@ -2287,6 +2782,53 @@ export interface operations {
                 };
                 content?: never;
             };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAdminSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSettings"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAdminSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
         };
     };

@@ -92,6 +92,13 @@
       "when": 1796325349195,
       "tag": "0012_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796337118138,
+      "tag": "0013_settings_prefs",
+      "breakpoints": true
     }
   ]
 }
