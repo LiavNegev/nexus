@@ -1563,7 +1563,9 @@
       },
       "figures": {
         "calories": "קלוריות"
-      }
+      },
+      "logged": "נרשמה",
+      "notLogged": "עוד לא נרשמה"
     },
     "printer": {
       "idle": "במנוחה",

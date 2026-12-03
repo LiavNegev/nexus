@@ -366,6 +366,8 @@ function NutritionBody({ brief, t }: { brief: Brief; t: T }) {
           <li key={meal} className={cn("flex items-center gap-1", logged.has(meal) ? "font-medium text-text" : "text-muted")}>
             {logged.has(meal) ? <Check aria-hidden className="size-3.5" /> : <span aria-hidden className="inline-block size-3.5" />}
             {t(`nutrition.meals.${meal}`)}
+            {/* The check mark is visual only: say it in words for screen readers. */}
+            <span className="sr-only">{logged.has(meal) ? t("nutrition.logged") : t("nutrition.notLogged")}</span>
           </li>
         ))}
       </ul>

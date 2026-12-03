@@ -1563,7 +1563,9 @@
       },
       "figures": {
         "calories": "Calories"
-      }
+      },
+      "logged": "logged",
+      "notLogged": "not logged yet"
     },
     "printer": {
       "idle": "Idle",
