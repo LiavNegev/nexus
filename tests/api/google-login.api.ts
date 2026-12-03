@@ -16,6 +16,9 @@ import { BASE_URL, Client, connect, randomIp, seedUser } from "./helpers";
 const FAKE_PORT = 3202;
 const OFF_PORT = 3203;
 const HTTPS_ORIGIN = "https://panel.test.ts.net:8443";
+// Unique per run: other test files seed users with names like "Stranger" (same e-mail pattern).
+const STRANGER = `nobody-${randomBytes(4).toString("hex")}@example.test`;
+const STRANGER2 = `nobody-${randomBytes(4).toString("hex")}@example.test`;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const db = connect();
@@ -193,29 +196,35 @@ describe("existing users", () => {
       body: JSON.stringify({ provider: "google", callbackURL: "https://evil.example/steal" }),
     });
     expect(bad.status).toBe(403);
-    // The login page itself drops an absolute ?next= before it ever reaches Google.
+    // The login page itself drops an absolute ?next= before it ever reaches Google: the form gets "/".
+    // (The raw URL still appears in Next's router state, which is only the address being shown.)
     const page = await (await fetch(`${BASE_URL}/login?next=https://evil.example/x`, { headers: { "x-forwarded-proto": "https" } })).text();
-    expect(page).not.toContain("evil.example");
+    expect(page).toMatch(/\\"next\\":\\"\/\\"/);
+    expect(page).not.toMatch(/\\"next\\":\\"https?:/);
+    expect(page).not.toContain('href="https://evil.example');
+    // And the same-origin path survives.
+    const good = await (await fetch(`${BASE_URL}/login?next=%2Fshopping`, { headers: { "x-forwarded-proto": "https" } })).text();
+    expect(good).toMatch(/\\"next\\":\\"\/shopping\\"/);
   });
 });
 
 describe("people without an account", () => {
   it("a Google account nobody invited is refused with a friendly redirect and creates nothing", async () => {
-    identity("stranger@example.test");
+    identity(STRANGER);
     const back = await comeBack(await startFlow());
     expect(back.status).toBe(302);
     expect(back.location).toContain("error=NO_NEXUS_ACCOUNT");
     expect(back.signedIn).toBe(false);
-    expect(await userByEmail("stranger@example.test")).toBeUndefined();
+    expect(await userByEmail(STRANGER)).toBeUndefined();
     const page = await (await fetch(`${BASE_URL}/login?error=NO_NEXUS_ACCOUNT`)).text();
     expect(page).toContain(">אין חשבון Nexus");
   });
 
   it("an unverified e-mail is refused even for a stranger", async () => {
-    identity("stranger2@example.test", { email_verified: false });
+    identity(STRANGER2, { email_verified: false });
     const back = await comeBack(await startFlow());
     expect(back.signedIn).toBe(false);
-    expect(await userByEmail("stranger2@example.test")).toBeUndefined();
+    expect(await userByEmail(STRANGER2)).toBeUndefined();
   });
 });
 

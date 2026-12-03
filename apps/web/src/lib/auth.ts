@@ -44,6 +44,9 @@ function createAuth() {
       .split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
+    // better-auth switches its origin and callbackURL checks off by itself whenever NODE_ENV=test or
+    // TEST is set. Pin them on, so no environment variable can open redirects or cross-site posts.
+    advanced: { disableOriginCheck: false },
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {

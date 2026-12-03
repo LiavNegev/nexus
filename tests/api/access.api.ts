@@ -268,7 +268,8 @@ describe("/me", () => {
     expect(status).toBe(200);
     expect(body.user).toMatchObject({ id: ids.owner, name: "Owner", email: "owner@example.test", role: "member", locale: null, theme: "system" });
     expect(typeof body.user.createdAt).toBe("string");
-    expect(body.features).toEqual({ googleLogin: false });
+    // The API test server runs with Google sign-in enabled (see global-setup.ts).
+    expect(body.features).toEqual({ googleLogin: true });
   });
 
   it("PATCH changes name, locale and theme, sets the locale cookie, and refuses role", async () => {

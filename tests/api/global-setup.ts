@@ -60,9 +60,12 @@ export default async function setup() {
   const database = await createTestDatabase();
   ensureBuild();
 
+  // Vitest sets TEST/VITEST*; libraries (better-auth) relax security checks when they see them, so
+  // the server under test must not inherit them: it has to behave exactly like production.
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "TEST" && !key.startsWith("VITEST")));
   // Throwaway secrets: they exist only for this run.
   const env = {
-    ...process.env,
+    ...inherited,
     NODE_ENV: "production",
     PORT: String(PORT),
     DATABASE_URL: database.url,
