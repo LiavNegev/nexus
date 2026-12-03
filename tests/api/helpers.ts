@@ -19,7 +19,8 @@ export async function seedUser(db: TestDb, name: string, role: "admin" | "member
   return { id, name, email };
 }
 
-let hop = 10;
+// A random start, so test files running in parallel do not share the per-address sign-in limit.
+let hop = 10 + Math.floor(Math.random() * 200);
 
 export interface Reply {
   status: number;
