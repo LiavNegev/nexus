@@ -9,18 +9,6 @@
  */
 @custom-variant desk (@media (min-width: 48rem) and (min-height: 32rem));
 
-/*
- * Local until the architect adds it to contracts/design-tokens.json (proposed token
- * "danger-fg": text on a solid danger fill; light #ffffff, dark #2a0a0a). White on the dark
- * theme's light red would be unreadable.
- */
-:root {
-  --danger-fg: #ffffff;
-}
-:root[data-theme="dark"] {
-  --danger-fg: #2a0a0a;
-}
-
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

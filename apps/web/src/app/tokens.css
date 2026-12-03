@@ -15,6 +15,7 @@
   --warning-soft: #fdecc8;
   --danger: #b91c1c;
   --danger-soft: #fbdcdc;
+  --danger-fg: #ffffff;
   --protein: #0f766e;
   --carbs: #c2410c;
   --fat: #6d28d9;
@@ -55,6 +56,7 @@
   --warning-soft: #3d2f0b;
   --danger: #f87171;
   --danger-soft: #401a1a;
+  --danger-fg: #2a0a0a;
   --protein: #2dd4bf;
   --carbs: #fb923c;
   --fat: #a78bfa;
