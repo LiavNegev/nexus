@@ -6,11 +6,21 @@ import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, google, googleError }: { next: string; google: { enabled: boolean; httpsUrl: string | null }; googleError: string | null }) {
   const t = useTranslations("auth");
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  async function continueWithGoogle() {
+    setPending(true);
+    // next goes through Google and back as the callback URL (same-origin path only, checked by better-auth too).
+    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: next, newUserCallbackURL: next, errorCallbackURL: "/login" });
+    if (error) {
+      setFailed(true);
+      setPending(false);
+    }
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,6 +61,27 @@ export function LoginForm({ next }: { next: string }) {
           {pending ? t("signingIn") : t("signIn")}
         </Button>
       </form>
+      {googleError && (
+        <p role="alert" className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+          {t(`google.errors.${googleError}`)}
+        </p>
+      )}
+      {google.enabled && (
+        <div className="mt-4 border-t border-border pt-4">
+          {google.httpsUrl ? (
+            <p className="text-sm text-muted">
+              {t("google.needsHttps")}{" "}
+              <a href={google.httpsUrl} className="font-medium text-accent hover:underline">
+                {t("google.openHttps")}
+              </a>
+            </p>
+          ) : (
+            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={continueWithGoogle}>
+              {t("google.continue")}
+            </Button>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

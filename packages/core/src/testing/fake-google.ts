@@ -22,8 +22,20 @@ export interface FakeList {
   updated: string;
 }
 
+/** Who the fake says just signed in (OIDC id token claims). */
+export interface FakeIdentity {
+  sub: string;
+  email: string;
+  email_verified: boolean;
+  name: string;
+}
+
 export interface FakeGoogle {
   url: string;
+  /** The identity in the id_token of the next authorization_code exchange. */
+  identity: FakeIdentity;
+  /** The form of the last authorization_code request (client id, redirect_uri, code_verifier...). */
+  lastCodeExchange: Record<string, string>;
   lists: FakeList[];
   tasks: Map<string, FakeTask[]>;
   /** Every API request as "METHOD path?query" (token endpoint included). */
@@ -61,11 +73,21 @@ const send = (response: ServerResponse, status: number, body?: unknown) => {
 const googleError = (response: ServerResponse, status: number, message: string, reasons: string[] = [], code = "ERROR") =>
   send(response, status, { error: { code: status, message, status: code, errors: reasons.map((reason) => ({ reason })), details: reasons.map((reason) => ({ reason })) } });
 
+const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+function fakeIdToken(identity: FakeIdentity, audience: string): string {
+  const now = Math.floor(Date.now() / 1000);
+  const claims = { iss: "https://accounts.google.com", aud: audience, azp: audience, iat: now, exp: now + 3600, picture: "", ...identity };
+  return `${b64({ alg: "RS256", typ: "JWT", kid: "fake" })}.${b64(claims)}.${Buffer.from("fake-signature").toString("base64url")}`;
+}
+
 export async function startFakeGoogle(port = 0): Promise<FakeGoogle> {
   let counter = 0;
   const now = () => new Date().toISOString();
   const state: FakeGoogle = {
     url: "",
+    identity: { sub: "google-sub-1", email: "someone@example.test", email_verified: true, name: "Some One" },
+    lastCodeExchange: {},
     lists: [{ id: "L1", title: "My tasks", updated: now() }],
     tasks: new Map([["L1", []]]),
     requests: [],
@@ -107,7 +129,11 @@ export async function startFakeGoogle(port = 0): Promise<FakeGoogle> {
       }
       const token = `access-${++counter}`;
       state.issued.push(token);
+      const isCode = form.get("grant_type") === "authorization_code";
+      if (isCode) state.lastCodeExchange = Object.fromEntries(form.entries());
       return send(response, 200, {
+        // Unsigned on purpose: better-auth reads the claims from the id token of the token response.
+        ...(isCode ? { id_token: fakeIdToken(state.identity, form.get("client_id") ?? "") } : {}),
         access_token: token,
         expires_in: state.expiresIn,
         refresh_token: form.get("grant_type") === "authorization_code" ? "refresh-1" : undefined,

@@ -1,6 +1,7 @@
-# Connecting Google (Calendar and Tasks)
+# Connecting Google (Calendar, Tasks and sign-in)
 
-Nexus talks to your Google account for **Google Calendar** and **Google Tasks**. Google
+Nexus talks to your Google account for **Google Calendar**, **Google Tasks** and, if you turn
+it on, **Sign in with Google**. Google
 requires every app to identify itself with an *OAuth client* that you create once in Google
 Cloud Console. This page walks through it. No programming is needed.
 
@@ -24,8 +25,8 @@ Cloud Console. This page walks through it. No programming is needed.
    **Web application** (or open your existing one).
 5. Under **Authorized redirect URIs** add, with your real Tailscale name:
    - `https://<host>.<tailnet>.ts.net:8443/api/v1/calendar/oauth/callback`  (Calendar and Tasks)
-   - `https://<host>.<tailnet>.ts.net:8443/api/auth/callback/google`  (for the Google sign-in
-     feature that comes later; adding it now saves a second visit)
+   - `https://<host>.<tailnet>.ts.net:8443/api/auth/callback/google`  (Sign in with Google,
+     section 4; harmless to add even if you never turn it on)
 6. Save, then copy the **Client ID** and **Client secret**.
 
 ## 2. Tell Nexus about the client
@@ -63,6 +64,45 @@ Calendar page says so.)
 - Tasks has its own sharing. Sharing Tasks does not share your calendar and the other way
   round; guests use the owner's Google connection, so only the owner has to connect.
 
+## 4. Sign in with Google (optional)
+
+People can sign in with their Google account instead of a password. It is **off** until you
+turn it on, and it only works through the Tailscale HTTPS address.
+
+**Turn it on** (in `.env`, then `docker compose up -d`):
+
+```
+FEATURE_GOOGLE_LOGIN=true
+```
+
+It switches on only when all three are true: the flag is `true`, `GOOGLE_CLIENT_ID` /
+`GOOGLE_CLIENT_SECRET` are set (section 2), and an `https://` address is configured. If one is
+missing, the login page simply shows no Google button.
+
+**Who can sign in with Google.** Google never creates accounts on its own:
+
+- **Someone who already has a Nexus account**, with the same e-mail address as their Google
+  account: the first Google sign-in links Google to their account. From then on either way
+  works. Google must confirm it has verified that e-mail address, otherwise Nexus refuses.
+- **Someone you invite** (Admin > Invites): the invite page has an **Accept with Google** button.
+  The account is created with the role from the invite, and the invite is used up. If the
+  invite is for a specific e-mail address, the Google account must have that address.
+- **Anyone else** sees *"No Nexus account for this Google account. Ask the admin for an
+  invite."*. Nothing is created.
+- The very first account (the `/setup` page) is always created with an e-mail and password.
+
+**What Google shares for sign-in:** only your name, e-mail address and profile picture (scopes
+`openid email profile`). Signing in does **not** give Nexus access to your calendar or tasks;
+those are connected separately on the Calendar page (section 3).
+
+**Unlink Google:** the account icon in the top bar > **Unlink Google**. This is only possible
+while the account also has a password, so nobody can lock themselves out.
+
+**The Android app** signs in through the phone's browser, so the Google button works there too.
+
+All of this is written to the audit log (Admin > Audit log): Google sign-ins, failed attempts,
+linking and unlinking.
+
 ## What the permissions mean
 
 | Permission asked | What Nexus does with it |
@@ -70,6 +110,7 @@ Calendar page says so.)
 | `calendar.calendarlist.readonly` | Reads the list of your calendars (names, colors). |
 | `calendar.events` | Reads, creates, edits and deletes events. |
 | `tasks` | Reads, creates, edits and deletes task lists and tasks. |
+| `openid email profile` (sign-in only) | Learns who you are: name, e-mail, picture. Nothing else. |
 
 Nexus cannot read your mail, Drive files or contacts. Tokens are stored encrypted on your
 server (`APP_ENCRYPTION_KEY`).
@@ -89,3 +130,8 @@ server (`APP_ENCRYPTION_KEY`).
   `PANEL_TRUSTED_ORIGINS` and open the panel through it.
 - *Connect returns to a page where you are signed out*: Google returns to the https address, and
   the browser session there is separate from the plain-IP address. Sign in there once.
+- *Google sign-in says "No Nexus account for this Google account"*: that Google e-mail
+  has no Nexus account. Ask the admin for an invite, or sign in with your password and check
+  that your Nexus e-mail is the same as your Google e-mail.
+- *There is no Google button on the login page*: the flag is off, the client is missing, or
+  you opened the panel at the plain-IP address. Use the Tailscale HTTPS address.

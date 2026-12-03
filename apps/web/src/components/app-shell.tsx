@@ -1,7 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Languages, LayoutDashboard, LayoutGrid, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Bell, Languages, LayoutDashboard, LayoutGrid, LogOut, Monitor, Moon, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -193,6 +193,7 @@ function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; no
   const t = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
   const tTheme = useTranslations("theme");
   const { theme, setTheme } = useTheme();
   const [pending, startTransition] = useTransition();
@@ -252,6 +253,9 @@ function Toolbar({ unreadCount, notificationsActive }: { unreadCount: number; no
       <button type="button" className={iconButton} onClick={cycleTheme} aria-label={themeLabel} title={themeLabel}>
         <ThemeIcon aria-hidden className="size-5" />
       </button>
+      <Link href="/account" className={cn(iconButton, pathname === "/account" && "text-accent")} aria-label={t("account")} title={t("account")}>
+        <UserRound aria-hidden className="size-5" />
+      </Link>
       <button type="button" className={iconButton} onClick={signOut} aria-label={t("signOut")} title={t("signOut")}>
         <LogOut aria-hidden className="size-5 rtl:-scale-x-100" />
       </button>

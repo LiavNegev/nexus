@@ -1,3 +1,4 @@
+import { googleLoginStatus } from "@panel/core/google-login";
 import { schema, getDb } from "@panel/db";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
@@ -18,7 +19,7 @@ const updateSchema = z
 function meBody(user: SessionUser) {
   return {
     user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt, locale: user.locale, theme: user.theme },
-    features: { googleLogin: process.env.FEATURE_GOOGLE_LOGIN === "true" },
+    features: { googleLogin: googleLoginStatus().enabled },
   };
 }
 

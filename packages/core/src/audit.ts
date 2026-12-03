@@ -25,6 +25,8 @@ export type AuditAction =
   | "auth.sign_in_failed"
   | "auth.sign_out"
   | "auth.password_change"
+  | "auth.account_linked"
+  | "auth.account_unlinked"
   | "auth.mobile_token_issued"
   | "auth.mobile_token_revoked"
   | "finance.connection_create"

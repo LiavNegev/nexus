@@ -12,7 +12,8 @@
     "themeLight": "Light mode",
     "themeDark": "Dark mode",
     "admin": "Admin",
-    "spaces": "Spaces"
+    "spaces": "Spaces",
+    "account": "Account"
   },
   "status": {
     "active": "Active",
@@ -170,7 +171,26 @@
     "creating": "Creating...",
     "passwordHint": "At least 10 characters",
     "setupFailed": "Could not create the user. Check the details and try again.",
-    "setupClosed": "A user already exists."
+    "setupClosed": "A user already exists.",
+    "google": {
+      "continue": "Continue with Google",
+      "needsHttps": "Google sign-in works on the secure address only.",
+      "openHttps": "Open the secure address",
+      "errors": {
+        "no_account": "No Nexus account for this Google account. Ask the admin for an invite.",
+        "unverified": "Google has not verified this email address, so it cannot be used to sign in.",
+        "failed": "Google sign-in did not work. Try again, or sign in with your password."
+      },
+      "accountTitle": "Google sign-in",
+      "linked": "Google is linked to your account.",
+      "notLinked": "Google is not linked. It links automatically the first time you continue with Google using the same email.",
+      "unlink": "Unlink Google",
+      "unlinking": "Unlinking...",
+      "unlinkConfirm": "Unlink Google from your account? You can still sign in with your password.",
+      "needsPassword": "Unlinking is only possible while your account has a password.",
+      "unlinkFailed": "Could not unlink Google.",
+      "unavailable": "Google sign-in is not turned on for this panel."
+    }
   },
   "offline": {
     "title": "No connection",
@@ -919,11 +939,16 @@
     "invalidTitle": "This invite link does not work",
     "invalidBody": "It may have been used already, or it expired. Ask the person who invited you for a new one.",
     "toLogin": "Go to sign in",
+    "acceptWithGoogle": "Accept with Google",
+    "googleRestricted": "Use the Google account with the email this invite is for.",
+    "googleNeedsHttps": "Accepting with Google works on the secure address only.",
+    "googleOpenHttps": "Open the secure address",
     "errors": {
       "email_taken": "An account with this email already exists.",
       "email_mismatch": "This invite is for a different email address.",
       "not_found": "This invite link no longer works.",
-      "failed": "Could not create the account. Check the details and try again."
+      "failed": "Could not create the account. Check the details and try again.",
+      "google_failed": "Could not start Google sign-in. Try again."
     }
   },
   "admin": {
@@ -1010,6 +1035,8 @@
           "sign_in_failed": "Failed sign-in",
           "sign_out": "Signed out",
           "password_change": "Password changed",
+          "account_linked": "Google linked",
+          "account_unlinked": "Google unlinked",
           "mobile_token_issued": "Mobile app signed in",
           "mobile_token_revoked": "Mobile app signed out"
         },

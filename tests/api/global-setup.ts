@@ -60,9 +60,12 @@ export default async function setup() {
   const database = await createTestDatabase();
   ensureBuild();
 
+  // Vitest sets TEST/VITEST*; libraries (better-auth) relax security checks when they see them, so
+  // the server under test must not inherit them: it has to behave exactly like production.
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "TEST" && !key.startsWith("VITEST")));
   // Throwaway secrets: they exist only for this run.
   const env = {
-    ...process.env,
+    ...inherited,
     NODE_ENV: "production",
     PORT: String(PORT),
     DATABASE_URL: database.url,
@@ -78,6 +81,8 @@ export default async function setup() {
     GOOGLE_CLIENT_ID: "server-client-id-for-tests",
     GOOGLE_CLIENT_SECRET: "server-client-secret-for-tests",
     PANEL_TRUSTED_ORIGINS: "https://panel.test.ts.net:8443",
+    // Sign in with Google is on for the main test server (google-login.api.ts starts its own with it off).
+    FEATURE_GOOGLE_LOGIN: "true",
   };
   const server = spawn(path.join(web, "node_modules/.bin/next"), ["start", "-p", String(PORT), "-H", "127.0.0.1"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
   const log: string[] = [];

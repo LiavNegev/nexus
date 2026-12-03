@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
 
-export function InviteForm({ token, email }: { token: string; email: string | null }) {
+export function InviteForm({ token, email, google }: { token: string; email: string | null; google: { enabled: boolean; httpsUrl: string | null } }) {
   const t = useTranslations("invite");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -32,6 +32,24 @@ export function InviteForm({ token, email }: { token: string; email: string | nu
     } catch {
       setError("failed");
     }
+    setBusy(false);
+  };
+
+  // Starts Google sign-in with the invite attached (server side, in a cookie), then follows Google's address.
+  const acceptWithGoogle = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/invite/${encodeURIComponent(token)}/google`, { method: "POST" });
+      const body = (await response.json().catch(() => ({}))) as { url?: string };
+      if (response.ok && body.url) {
+        window.location.assign(body.url);
+        return;
+      }
+    } catch {
+      // fall through to the generic message
+    }
+    setError("google_failed");
     setBusy(false);
   };
 
@@ -63,6 +81,25 @@ export function InviteForm({ token, email }: { token: string; email: string | nu
           {busy ? t("submitting") : t("submit")}
         </Button>
       </form>
+      {google.enabled && (
+        <div className="mt-4 border-t border-border pt-4">
+          {google.httpsUrl ? (
+            <p className="text-sm text-muted">
+              {t("googleNeedsHttps")}{" "}
+              <a href={google.httpsUrl} className="font-medium text-accent hover:underline">
+                {t("googleOpenHttps")}
+              </a>
+            </p>
+          ) : (
+            <>
+              <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={acceptWithGoogle}>
+                {t("acceptWithGoogle")}
+              </Button>
+              {email !== null && <p className="mt-2 text-xs text-muted">{t("googleRestricted")}</p>}
+            </>
+          )}
+        </div>
+      )}
     </Card>
   );
 }
