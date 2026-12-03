@@ -1,3 +1,4 @@
+import { googleLoginStatus } from "@panel/core/google-login";
 import { recordAudit } from "@panel/core/audit";
 import { acceptInvite, checkInvite } from "@panel/core/invites";
 import { getUser } from "@panel/core/users";
@@ -45,7 +46,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const response = NextResponse.json(
     {
       user: { id: result.userId, name: body.name.trim(), email: body.email.toLowerCase(), role: result.role, createdAt: (await getUser(db, result.userId))?.createdAt ?? new Date().toISOString(), locale: null, theme: "system" },
-      features: { googleLogin: process.env.FEATURE_GOOGLE_LOGIN === "true" },
+      features: { googleLogin: googleLoginStatus().enabled },
     },
     { status: 201 },
   );

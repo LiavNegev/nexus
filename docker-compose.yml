@@ -11,6 +11,8 @@ x-app-env: &app-env
   # too: it refreshes Google tokens for connections that use it.
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  # "Sign in with Google" (needs the client above and an https address, docs/google-oauth.md). Off by default.
+  FEATURE_GOOGLE_LOGIN: ${FEATURE_GOOGLE_LOGIN:-false}
 
 # Images: published to GitHub Container Registry on every version tag
 # (.github/workflows/release.yml). Pin a version with NEXUS_VERSION=v2.0.0 in .env.

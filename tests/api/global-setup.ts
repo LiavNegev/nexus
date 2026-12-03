@@ -78,6 +78,8 @@ export default async function setup() {
     GOOGLE_CLIENT_ID: "server-client-id-for-tests",
     GOOGLE_CLIENT_SECRET: "server-client-secret-for-tests",
     PANEL_TRUSTED_ORIGINS: "https://panel.test.ts.net:8443",
+    // Sign in with Google is on for the main test server (google-login.api.ts starts its own with it off).
+    FEATURE_GOOGLE_LOGIN: "true",
   };
   const server = spawn(path.join(web, "node_modules/.bin/next"), ["start", "-p", String(PORT), "-H", "127.0.0.1"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
   const log: string[] = [];

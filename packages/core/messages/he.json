@@ -170,7 +170,26 @@
     "creating": "יוצר...",
     "passwordHint": "לפחות 10 תווים",
     "setupFailed": "יצירת המשתמש נכשלה. בדוק את הפרטים ונסה שוב.",
-    "setupClosed": "כבר קיים משתמש במערכת."
+    "setupClosed": "כבר קיים משתמש במערכת.",
+    "google": {
+      "continue": "המשך עם Google",
+      "needsHttps": "התחברות עם Google עובדת רק בכתובת המאובטחת.",
+      "openHttps": "פתח את הכתובת המאובטחת",
+      "errors": {
+        "no_account": "אין חשבון Nexus לחשבון Google הזה. בקש הזמנה מהמנהל.",
+        "unverified": "Google לא אימתה את כתובת המייל הזו, ולכן אי אפשר להתחבר איתה.",
+        "failed": "ההתחברות עם Google לא הצליחה. נסה שוב, או התחבר עם סיסמה."
+      },
+      "accountTitle": "התחברות עם Google",
+      "linked": "Google מקושר לחשבון שלך.",
+      "notLinked": "Google לא מקושר. הקישור נוצר אוטומטית בפעם הראשונה שתמשיך עם Google באותה כתובת מייל.",
+      "unlink": "נתק את Google",
+      "unlinking": "מנתק...",
+      "unlinkConfirm": "לנתק את Google מהחשבון? עדיין אפשר להתחבר עם סיסמה.",
+      "needsPassword": "אפשר לנתק רק כשיש לחשבון סיסמה.",
+      "unlinkFailed": "לא ניתן היה לנתק את Google.",
+      "unavailable": "התחברות עם Google לא מופעלת בפאנל הזה."
+    }
   },
   "offline": {
     "title": "אין חיבור",
@@ -919,11 +938,16 @@
     "invalidTitle": "קישור ההזמנה אינו תקף",
     "invalidBody": "ייתכן שכבר נעשה בו שימוש או שפג תוקפו. בקשו מהמזמין קישור חדש.",
     "toLogin": "למסך הכניסה",
+    "acceptWithGoogle": "קבל הזמנה עם Google",
+    "googleRestricted": "השתמש בחשבון Google עם כתובת המייל שההזמנה מיועדת לה.",
+    "googleNeedsHttps": "קבלת הזמנה עם Google עובדת רק בכתובת המאובטחת.",
+    "googleOpenHttps": "פתח את הכתובת המאובטחת",
     "errors": {
       "email_taken": "כבר קיים חשבון עם האימייל הזה.",
       "email_mismatch": "ההזמנה מיועדת לכתובת אימייל אחרת.",
       "not_found": "קישור ההזמנה כבר לא תקף.",
-      "failed": "לא ניתן ליצור את החשבון. בדקו את הפרטים ונסו שוב."
+      "failed": "לא ניתן ליצור את החשבון. בדקו את הפרטים ונסו שוב.",
+      "google_failed": "לא ניתן היה להתחיל התחברות עם Google. נסה שוב."
     }
   },
   "admin": {
@@ -1010,6 +1034,8 @@
           "sign_in_failed": "ניסיון התחברות שנכשל",
           "sign_out": "התנתקות",
           "password_change": "סיסמה שונתה",
+          "account_linked": "Google קושר",
+          "account_unlinked": "Google נותק",
           "mobile_token_issued": "אפליקציית המובייל התחברה",
           "mobile_token_revoked": "אפליקציית המובייל נותקה"
         },

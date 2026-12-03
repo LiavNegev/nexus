@@ -135,6 +135,34 @@ export async function acceptInvite(
   }
 }
 
+export type ClaimResult = { ok: true; role: Role; inviteId: string } | { ok: false; error: "not_found" | "email_mismatch" };
+
+/**
+ * Sign-in with Google creates the user inside better-auth, so the invite is claimed first (same
+ * single conditional UPDATE as acceptInvite: unused, unexpired, e-mail matches when restricted)
+ * and `finishGoogleInvite` records who used it once the user row exists.
+ */
+export async function claimInvite(db: Database, input: { token: string; email: string }): Promise<ClaimResult> {
+  const email = input.email.trim().toLowerCase();
+  const tokenHash = hashToken(input.token);
+  const [claimed] = await db
+    .update(invites)
+    .set({ usedAt: sql`now()` })
+    .where(and(eq(invites.tokenHash, tokenHash), isNull(invites.usedAt), gt(invites.expiresAt, sql`now()`), sql`(${invites.email} is null or lower(${invites.email}) = ${email})`))
+    .returning({ id: invites.id, role: invites.role });
+  if (claimed) return { ok: true, role: claimed.role, inviteId: claimed.id };
+  const [open] = await db
+    .select({ id: invites.id })
+    .from(invites)
+    .where(and(eq(invites.tokenHash, tokenHash), isNull(invites.usedAt), gt(invites.expiresAt, sql`now()`)))
+    .limit(1);
+  return { ok: false, error: open ? "email_mismatch" : "not_found" };
+}
+
+export async function finishGoogleInvite(db: Database, inviteId: string, userId: string): Promise<void> {
+  await db.update(invites).set({ usedBy: userId }).where(eq(invites.id, inviteId));
+}
+
 function isUniqueViolation(error: unknown): boolean {
   const e = error as { code?: string; cause?: { code?: string } } | null;
   return (e?.code ?? e?.cause?.code) === "23505";

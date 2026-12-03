@@ -28,6 +28,7 @@
     "./google-calendar": "./src/google-calendar.ts",
     "./calendar-store": "./src/calendar-store.ts",
     "./google-oauth": "./src/google-oauth.ts",
+    "./google-login": "./src/google-login.ts",
     "./google-tasks": "./src/google-tasks.ts",
     "./tasks-store": "./src/tasks-store.ts",
     "./finance": "./src/finance.ts",

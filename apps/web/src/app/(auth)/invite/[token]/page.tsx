@@ -3,6 +3,7 @@ import { getDb } from "@panel/db";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
+import { googleLoginView } from "@/lib/google-login-view";
 import { InviteForm } from "./invite-form";
 
 type Props = { params: Promise<{ token: string }> };
@@ -24,5 +25,6 @@ export default async function InvitePage({ params }: Props) {
       </Card>
     );
   }
-  return <InviteForm token={token} email={invite.email} />;
+  const google = await googleLoginView(`/invite/${encodeURIComponent(token)}`);
+  return <InviteForm token={token} email={invite.email} google={google} />;
 }
