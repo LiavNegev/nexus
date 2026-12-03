@@ -268,3 +268,21 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   - after that, `/setup` redirects to login and sign-up returns 403.
 - Test project, volume, folder and pulled images removed.
 
+## Two-step sign-in (architect, at the owner's request) (2026-12-03)
+- Built with better-auth's `twoFactor` plugin: TOTP plus 10 backup codes, optional per user,
+  "trust this device" for 30 days. ADR-018 and `docs/guides/two-factor.md`.
+- Closed three gaps in the plugin:
+  - Google sign-in skipped the second step;
+  - a TOTP code could be replayed for ~90 s (`totp_used_code`, claimed atomically);
+  - the audit log had no record of the second step.
+- Added an admin "turn off two-step" for lost phones: needs the admin's password, signs the
+  user out, audited.
+- Migration 0012 is additive: 2 tables and 1 column.
+- New dependency: `uqr` (QR as SVG).
+- Tests:
+  - 5 DB tests (replay claim incl. a race, reset);
+  - 13 API tests, with codes computed from the otpauth URI, covering setup, sign-in, replay,
+    attempt limit, backup codes, trusted device, disable, admin reset and Google;
+  - real-browser walk: Hebrew desktop and English phone, wrong codes, backup code. Full
+    suites 549 + 137 green.
+

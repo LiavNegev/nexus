@@ -71,7 +71,7 @@ Every variable in `.env.example`, in file order. A shorter lookup table with the
 | Variable | What it is and why | Example | Required? |
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | Password of the database user `panel`. It is placed inside a connection URL, so use letters and digits only. | output of `openssl rand -hex 24` | Yes |
-| `BETTER_AUTH_SECRET` | Signs login sessions. If it changes, everyone is signed out. | output of `openssl rand -hex 32` | Yes |
+| `BETTER_AUTH_SECRET` | Signs login sessions and encrypts two-step sign-in secrets. If it changes, everyone is signed out and two-step sign-in must be set up again. | output of `openssl rand -hex 32` | Yes |
 | `APP_ENCRYPTION_KEY` | The key that encrypts stored secrets (bank logins, Google and Home Assistant tokens) in the database. 32 random bytes, base64. **If you lose it, those secrets cannot be recovered.** | output of `openssl rand -base64 32` | Yes |
 | `APP_AGENT_DB_PASSWORD` | Password of a second, very limited database role used only by the app store installer. At least 16 characters. | output of `openssl rand -hex 24` | Needed for the app store; the `migrate` service sets the role's password from it |
 

@@ -27,13 +27,18 @@ export function LoginForm({ next, google, googleError }: { next: string; google:
     const form = new FormData(event.currentTarget);
     setPending(true);
     setFailed(false);
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: String(form.get("email")),
       password: String(form.get("password")),
     });
     if (error) {
       setFailed(true);
       setPending(false);
+      return;
+    }
+    // Two-step sign-in is on: the password was right, the code comes next (ADR-018).
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      router.replace(next === "/" ? "/login/two-factor" : `/login/two-factor?next=${encodeURIComponent(next)}`);
       return;
     }
     router.replace(next);

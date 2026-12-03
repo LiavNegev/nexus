@@ -159,7 +159,7 @@ paths:
       operationId: listUsers
       x-contract: strict
       responses:
-        "200": { description: All users, content: { application/json: { schema: { type: object, required: [users], properties: { users: { type: array, items: { $ref: "#/components/schemas/UserSummary" } } } } } } }
+        "200": { description: All users, content: { application/json: { schema: { type: object, required: [users], properties: { users: { type: array, items: { $ref: "#/components/schemas/AdminUser" } } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /admin/users/{userId}:
@@ -173,7 +173,7 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, additionalProperties: false, required: [role], properties: { role: { $ref: "#/components/schemas/Role" } } } } }
       responses:
-        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/UserSummary" } } } }
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/AdminUser" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
@@ -187,6 +187,21 @@ paths:
         content: { application/json: { schema: { $ref: "#/components/schemas/FreshAuth" } } }
       responses:
         "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { description: Wrong password, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/users/{userId}/two-factor:
+    delete:
+      tags: [admin]
+      operationId: resetUserTwoFactor
+      x-contract: strict
+      summary: "Turn off a user's two-step sign-in (lost authenticator and backup codes). Signs them out everywhere. Requires the admin's password (403 wrong_password | locked)."
+      parameters: [{ $ref: "#/components/parameters/UserId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FreshAuth" } } }
+      responses:
+        "204": { description: Two-step sign-in is off }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { description: Wrong password, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1003,6 +1018,13 @@ components:
         - type: object
           required: [role, createdAt]
           properties: { role: { $ref: "#/components/schemas/Role" }, createdAt: { type: string, format: date-time } }
+    AdminUser:
+      description: A user as the admin sees them.
+      allOf:
+        - $ref: "#/components/schemas/UserSummary"
+        - type: object
+          required: [twoFactorEnabled]
+          properties: { twoFactorEnabled: { type: boolean, description: "Two-step sign-in is on." } }
     MeResponse:
       type: object
       required: [user, features]

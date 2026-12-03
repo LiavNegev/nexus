@@ -19,7 +19,8 @@ signal drops.
    - A plain `http://192.0.2.10:3080` address only works in this debug build. The
      release build of the app accepts only `https://`.
 3. **Sign in.** The app opens the panel's sign-in page in the phone's browser. Sign in there
-   (password, or Google if it is enabled), then press **Allow**. The browser hands you back to
+   (password, or Google if it is enabled, plus your code if
+   [two-step sign-in](two-factor.md) is on), then press **Allow**. The browser hands you back to
    the app. The app never sees your password.
 4. You land on **Home**, which shows:
    - your spaces;

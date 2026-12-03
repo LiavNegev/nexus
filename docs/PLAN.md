@@ -159,6 +159,22 @@ actions. CI runs `pnpm audit` + gitleaks + OSV scanner.
 `DOCKER_PROXY_READONLY=true` (no start/stop) and the app-agent is disabled (profile), so
 testing v2 can never stop or install containers on the live host.
 
+**ADR-018 Two-step sign-in (TOTP), added after v2.0.0 at the owner's request.** better-auth's
+`twoFactor` plugin: authenticator-app codes (RFC 6238) plus 10 single-use backup codes; optional per
+user; turned on, off and re-coded only with the password; "trust this device" for 30 days.
+No new service; one small dependency (`uqr`, zero-dependency QR encoder, rendered as plain SVG
+so the CSP stays strict). Three gaps in the plugin are closed in our code:
+1. Google sign-in bypassed the second step (the plugin only guards password sign-in). The
+   callback now drops the session and starts the same challenge.
+2. A TOTP code could be reused within its ~90 s window. Used codes are now claimed atomically
+   in `totp_used_code` (ASVS 2.8.4).
+3. The audit log had no record of the second step. It now logs challenges, results, enable,
+   disable, new codes, and the admin reset.
+
+Recovery when both phone and codes are lost: an admin turns it off for that user (needs the
+admin's password; signs them out everywhere; audited). Secrets and backup codes are encrypted by
+better-auth with `BETTER_AUTH_SECRET`, so that secret must not be rotated casually.
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

@@ -18,7 +18,7 @@ Plain-language background: [security-model.md](security-model.md).
 | 2.3.1 | System-generated initial passwords | N/A | Users choose passwords; invites carry no password |
 | 2.5.x | Credential recovery | Partly | No self-service reset; admin issues a new invite. No password hints |
 | 2.7.x | Out-of-band verifiers | N/A | None used |
-| 2.8.x | One-time passwords / MFA | Partly | No second factor. Gap (accepted: LAN/VPN only) |
+| 2.8.x | One-time passwords / MFA | Met (optional) | TOTP two-step sign-in per user (ADR-018): RFC 6238, ±1 step; each code single use (2.8.4, `totp_used_code`); 5 tries per sign-in, 10 per account then 15 min lock; backup codes single use and encrypted; Google sign-in also asks for the code. Tests: `tests/api/two-factor.api.ts`. Gap: not mandatory for admins |
 | 2.9.x | Cryptographic verifiers | N/A | Not used |
 | 2.10.1 | No hard-coded service credentials | Met | gitleaks in the audit; secrets only in `.env` |
 | 2.4.1 | Passwords stored with approved hash | Met | scrypt via better-auth |

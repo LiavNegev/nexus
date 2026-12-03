@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, like, sql } from "drizzle-orm";
 import type { Database } from "@panel/db";
 import { schema } from "@panel/db";
 
@@ -13,10 +13,12 @@ export interface UserView {
   email: string;
   role: Role;
   createdAt: string;
+  /** Two-step sign-in is on (ADR-018). */
+  twoFactorEnabled: boolean;
 }
 
-const columns = { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt };
-const toView = (r: { id: string; name: string; email: string; role: Role; createdAt: Date }): UserView => ({ ...r, createdAt: r.createdAt.toISOString() });
+const columns = { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt, twoFactorEnabled: user.twoFactorEnabled };
+const toView = (r: { id: string; name: string; email: string; role: Role; createdAt: Date; twoFactorEnabled: boolean }): UserView => ({ ...r, createdAt: r.createdAt.toISOString() });
 
 export async function listUsers(db: Database): Promise<UserView[]> {
   return (await db.select(columns).from(user).orderBy(asc(user.createdAt))).map(toView);
@@ -53,4 +55,23 @@ export async function deleteUser(db: Database, actorId: string, userId: string):
   const result = await db.execute(sql`delete from "user" where id = ${userId} ${guard}`);
   if (!result.rowCount) return { ok: false, error: "last_admin" };
   return { ok: true, deleted: current };
+}
+
+export type ResetTwoFactorResult = { ok: true; wasEnabled: boolean } | { ok: false; error: "not_found" };
+
+/**
+ * Turns two-step sign-in off for someone who lost both their authenticator and their backup codes
+ * (admin action, ADR-018). Removes the secret, every "trust this device" record and all of the
+ * user's sessions, so the next sign-in is with the password only and they can set it up again.
+ */
+export async function resetTwoFactor(db: Database, userId: string): Promise<ResetTwoFactorResult> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select({ enabled: user.twoFactorEnabled }).from(user).where(eq(user.id, userId)).for("update");
+    if (!row) return { ok: false, error: "not_found" } as const;
+    await tx.update(user).set({ twoFactorEnabled: false, updatedAt: new Date() }).where(eq(user.id, userId));
+    await tx.delete(schema.twoFactor).where(eq(schema.twoFactor.userId, userId));
+    await tx.delete(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")));
+    await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+    return { ok: true, wasEnabled: row.enabled } as const;
+  });
 }

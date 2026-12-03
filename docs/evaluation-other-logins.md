@@ -46,7 +46,8 @@ e-mail and password, plus optional **Sign in with Google** ([google-oauth.md](go
    security and privacy fit for a private homelab, at no cost and with no outside party.
    Before adopting, check that the extra package is maintained. Then add it behind a flag, the
    same way as Google.
-3. **Before passkeys, consider better-auth's built-in two-factor plugin** (authenticator-app
-   codes) if the goal is only "a second factor for the admin". It needs no new dependency.
+3. **Done (2026-12-03): better-auth's two-factor plugin** (authenticator-app codes, backup
+   codes), optional per user. See ADR-018 in [PLAN.md](PLAN.md) and
+   [guides/two-factor.md](guides/two-factor.md).
 4. **Skip** Facebook and Apple (Apple costs money). Add **GitHub** only on request; it is cheap
    to add because Google's invite rules carry over unchanged.

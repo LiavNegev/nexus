@@ -10,7 +10,11 @@ interface UserRow {
   email: string;
   role: "admin" | "member";
   createdAt: string;
+  twoFactorEnabled: boolean;
 }
+
+/** Actions on another user that need the admin's password. */
+type Pending = { user: UserRow; mode: "delete" | "resetTwoFactor" };
 
 export function UsersTab({ currentUserId }: { currentUserId: string }) {
   const t = useTranslations("admin.users");
@@ -18,7 +22,7 @@ export function UsersTab({ currentUserId }: { currentUserId: string }) {
   const format = useFormatter();
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<UserRow | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -60,6 +64,7 @@ export function UsersTab({ currentUserId }: { currentUserId: string }) {
               <th className="px-4 py-2.5 text-start font-medium">{t("name")}</th>
               <th className="px-4 py-2.5 text-start font-medium">{t("email")}</th>
               <th className="px-4 py-2.5 text-start font-medium">{t("role")}</th>
+              <th className="px-4 py-2.5 text-start font-medium">{t("twoFactor")}</th>
               <th className="px-4 py-2.5 text-start font-medium">{t("created")}</th>
               <th className="px-4 py-2.5" />
             </tr>
@@ -85,10 +90,16 @@ export function UsersTab({ currentUserId }: { currentUserId: string }) {
                     <option value="member">{tRole("member")}</option>
                   </select>
                 </td>
+                <td className="px-4 py-2.5 whitespace-nowrap">{user.twoFactorEnabled ? t("twoFactorOn") : <span className="text-muted">{t("twoFactorOff")}</span>}</td>
                 <td className="px-4 py-2.5 whitespace-nowrap text-muted">{format.dateTime(new Date(user.createdAt), { dateStyle: "medium" })}</td>
-                <td className="px-4 py-2.5 text-end">
+                <td className="px-4 py-2.5 whitespace-nowrap text-end">
+                  {user.id !== currentUserId && user.twoFactorEnabled && (
+                    <Button variant="ghost" className="h-9" onClick={() => setPending({ user, mode: "resetTwoFactor" })}>
+                      {t("resetTwoFactor")}
+                    </Button>
+                  )}
                   {user.id !== currentUserId && (
-                    <Button variant="ghost" className="h-9 text-danger" onClick={() => setDeleting(user)}>
+                    <Button variant="ghost" className="h-9 text-danger" onClick={() => setPending({ user, mode: "delete" })}>
                       {t("delete")}
                     </Button>
                   )}
@@ -99,12 +110,12 @@ export function UsersTab({ currentUserId }: { currentUserId: string }) {
         </table>
         {users === null && !error && <p className="px-4 py-3 text-muted">{t("loading")}</p>}
       </Card>
-      {deleting && (
-        <DeleteDialog
-          user={deleting}
-          onClose={() => setDeleting(null)}
-          onDeleted={() => {
-            setDeleting(null);
+      {pending && (
+        <PasswordDialog
+          pending={pending}
+          onClose={() => setPending(null)}
+          onDone={() => {
+            setPending(null);
             void load();
           }}
         />
@@ -113,7 +124,7 @@ export function UsersTab({ currentUserId }: { currentUserId: string }) {
   );
 }
 
-function DeleteDialog({ user, onClose, onDeleted }: { user: UserRow; onClose: () => void; onDeleted: () => void }) {
+function PasswordDialog({ pending: { user, mode }, onClose, onDone }: { pending: Pending; onClose: () => void; onDone: () => void }) {
   const t = useTranslations("admin.users");
   const opened = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -132,12 +143,13 @@ function DeleteDialog({ user, onClose, onDeleted }: { user: UserRow; onClose: ()
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/v1/admin/users/${encodeURIComponent(user.id)}`, {
+      const path = `/api/v1/admin/users/${encodeURIComponent(user.id)}${mode === "resetTwoFactor" ? "/two-factor" : ""}`;
+      const response = await fetch(path, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      if (response.ok) return onDeleted();
+      if (response.ok) return onDone();
       setError(((await response.json().catch(() => ({}))) as { error?: string }).error ?? "failed");
     } catch {
       setError("failed");
@@ -153,8 +165,8 @@ function DeleteDialog({ user, onClose, onDeleted }: { user: UserRow; onClose: ()
       }}
       className="m-auto w-[min(92vw,26rem)] rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
     >
-      <h2 className="mb-2 text-lg font-semibold">{t("deleteTitle", { name: user.name })}</h2>
-      <p className="mb-4 text-sm text-muted">{t("deleteIntro")}</p>
+      <h2 className="mb-2 text-lg font-semibold">{t(mode === "delete" ? "deleteTitle" : "resetTitle", { name: user.name })}</h2>
+      <p className="mb-4 text-sm text-muted">{t(mode === "delete" ? "deleteIntro" : "resetIntro")}</p>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("password")}
@@ -170,7 +182,7 @@ function DeleteDialog({ user, onClose, onDeleted }: { user: UserRow; onClose: ()
             {t("cancel")}
           </Button>
           <Button type="submit" className="bg-danger text-danger-fg" disabled={busy}>
-            {t("confirmDelete")}
+            {t(mode === "delete" ? "confirmDelete" : "confirmReset")}
           </Button>
         </div>
       </form>
