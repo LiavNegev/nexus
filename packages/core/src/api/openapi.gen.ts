@@ -162,6 +162,23 @@ export interface paths {
         patch: operations["updateUserRole"];
         trace?: never;
     };
+    "/admin/users/{userId}/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Turn off a user's two-step sign-in (lost authenticator and backup codes). Signs them out everywhere. Requires the admin's password (403 wrong_password | locked). */
+        delete: operations["resetUserTwoFactor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/invites": {
         parameters: {
             query?: never;
@@ -1304,6 +1321,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @description A user as the admin sees them. */
+        AdminUser: components["schemas"]["UserSummary"] & {
+            /** @description Two-step sign-in is on. */
+            twoFactorEnabled: boolean;
+        };
         MeResponse: {
             user: components["schemas"]["UserSummary"] & {
                 locale: components["schemas"]["Locale"] | null;
@@ -2090,7 +2112,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        users: components["schemas"]["UserSummary"][];
+                        users: components["schemas"]["AdminUser"][];
                     };
                 };
             };
@@ -2156,10 +2178,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserSummary"];
+                    "application/json": components["schemas"]["AdminUser"];
                 };
             };
             400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    resetUserTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreshAuth"];
+            };
+        };
+        responses: {
+            /** @description Two-step sign-in is off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Wrong password */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             404: components["responses"]["NotFound"];
         };
     };

@@ -104,6 +104,8 @@ maintained.
 |---|---|---|
 | better-auth `bearer()` plugin | (part of better-auth 1.7) | Lets the Android app use a normal session as a token, without a second login system. |
 | better-auth Google provider | (part of better-auth 1.7) | Optional "Sign in with Google" with state + PKCE handled by the library ([google-oauth.md](google-oauth.md)). |
+| better-auth `twoFactor` plugin | (part of better-auth 1.7) | Optional two-step sign-in with authenticator-app codes and backup codes (ADR-018). |
+| `uqr` | 0.1 | Zero-dependency QR encoder (UnJS) for the authenticator setup code; drawn as plain SVG, so the CSP stays strict. |
 | `ajv` + `ajv-formats` | 8.x / 3.x | The standard JSON Schema validator: checks every saved space layout against `contracts/layout.schema.json` itself, so the rules live in one file. |
 
 **Contract tooling (developer only, not in the running app)**

@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 
 // Tables used by better-auth. Column names follow its core schema.
 
@@ -16,6 +16,8 @@ export const user = pgTable("user", {
   locale: text("locale").$type<"he" | "en">(),
   /** "system" follows the device setting. */
   theme: text("theme").$type<"system" | "light" | "dark">().notNull().default("system"),
+  /** Two-step sign-in (TOTP) is on. Set by better-auth's two-factor plugin once a code is verified. */
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -59,3 +61,41 @@ export const verification = pgTable("verification", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * better-auth two-factor plugin (ADR-018). `secret` and `backupCodes` are encrypted by better-auth
+ * with BETTER_AUTH_SECRET; this table never holds them in clear text. `verified` stays false
+ * between "turn on" and the first correct code, so an unfinished setup never blocks sign-in.
+ */
+export const twoFactor = pgTable(
+  "two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    verified: boolean("verified").notNull().default(true),
+    failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (table) => [index("two_factor_user_id_idx").on(table.userId), index("two_factor_secret_idx").on(table.secret)],
+);
+
+/**
+ * TOTP codes already used, so a code cannot be replayed inside its ~90 s validity window
+ * (ASVS 2.8.4; better-auth does not track this). Claimed atomically before a code is checked;
+ * rows expire after two minutes and are swept on the next claim.
+ */
+export const totpUsedCode = pgTable(
+  "totp_used_code",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.code] })],
+);

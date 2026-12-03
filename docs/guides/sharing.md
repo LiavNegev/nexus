@@ -68,6 +68,8 @@ with, and locking or unlocking smart locks.
 - **Deleting a user** asks for your password and permanently deletes their account and their
   data.
 - There must always be at least one admin, and you cannot delete yourself.
+- **Lost phone for two-step sign-in:** **Turn off two-step** next to the person (needs your
+  password) lets them sign in with their password again. See [two-factor.md](two-factor.md).
 - **Forgotten password:** there is no "reset by e-mail". Delete the account and send a new
   invite, or, if they can still sign in, they change it themselves.
 

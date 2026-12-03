@@ -190,6 +190,28 @@
       "needsPassword": "Unlinking is only possible while your account has a password.",
       "unlinkFailed": "Could not unlink Google.",
       "unavailable": "Google sign-in is not turned on for this panel."
+    },
+    "twoFactor": {
+      "title": "Two-step sign-in",
+      "intro": "Open your authenticator app and enter the 6-digit code for Nexus.",
+      "backupIntro": "Enter one of the backup codes you saved. Each code works once.",
+      "codeLabel": "Code from the app",
+      "backupLabel": "Backup code",
+      "trust": "Trust this device for 30 days",
+      "verify": "Continue",
+      "verifying": "Checking…",
+      "useBackup": "Use a backup code instead",
+      "useApp": "Use the authenticator app instead",
+      "startAgain": "Sign in again",
+      "errors": {
+        "invalid": "That code is not right. Codes change every 30 seconds; try the current one.",
+        "invalidBackup": "That backup code is not right, or it was already used.",
+        "tooMany": "Too many wrong codes. Sign in again to get a new chance.",
+        "locked": "Too many wrong codes on this account. Wait 15 minutes, then try again.",
+        "expired": "This sign-in has expired. Sign in again.",
+        "slowDown": "Too many tries. Wait a minute, then try again.",
+        "failed": "That did not work. Try again."
+      }
     }
   },
   "offline": {
@@ -977,7 +999,14 @@
         "wrong_password": "Wrong password.",
         "locked": "Too many wrong attempts. Try again in a few minutes.",
         "failed": "That did not work. Try again."
-      }
+      },
+      "twoFactor": "Two-step",
+      "twoFactorOn": "On",
+      "twoFactorOff": "Off",
+      "resetTwoFactor": "Turn off two-step",
+      "resetTitle": "Turn off two-step sign-in for {name}?",
+      "resetIntro": "Do this only if they lost their phone and their backup codes. They are signed out everywhere and can sign in with their password, then turn it on again. Enter your password to confirm.",
+      "confirmReset": "Turn off"
     },
     "invites": {
       "createTitle": "Invite someone",
@@ -1020,7 +1049,8 @@
         },
         "user": {
           "role_change": "Role changed",
-          "delete": "User deleted"
+          "delete": "User deleted",
+          "two_factor_reset": "Two-step sign-in turned off by admin"
         },
         "share": {
           "create": "Shared",
@@ -1038,7 +1068,11 @@
           "account_linked": "Google linked",
           "account_unlinked": "Google unlinked",
           "mobile_token_issued": "Mobile app signed in",
-          "mobile_token_revoked": "Mobile app signed out"
+          "mobile_token_revoked": "Mobile app signed out",
+          "two_factor_challenge": "Password correct, code requested",
+          "two_factor_enabled": "Two-step sign-in turned on",
+          "two_factor_disabled": "Two-step sign-in turned off",
+          "backup_codes_regenerated": "New backup codes"
         },
         "finance": {
           "connection_create": "Bank connection added",
@@ -1394,5 +1428,42 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "account": {
+    "twoFactor": {
+      "title": "Two-step sign-in",
+      "on": "On: signing in needs your password and a code from your phone.",
+      "off": "Off: signing in needs only your password.",
+      "explain": "With two-step sign-in, a stolen password is not enough to get in. You need an authenticator app, such as Google Authenticator, Microsoft Authenticator or Aegis.",
+      "needsPassword": "Set a password first: two-step sign-in is turned on and off with your password.",
+      "do_enable": "Turn on",
+      "do_disable": "Turn off",
+      "do_codes": "New backup codes",
+      "confirm_enable": "Enter your password to start.",
+      "confirm_disable": "Enter your password to turn two-step sign-in off.",
+      "confirm_codes": "Enter your password. Your old backup codes stop working.",
+      "password": "Your password",
+      "checking": "Checking…",
+      "cancel": "Cancel",
+      "setupTitle": "Connect your authenticator app",
+      "setupStep1": "Open your authenticator app and add a new account.",
+      "setupStep2": "Scan this QR code, or type the key shown under \"Can't scan?\".",
+      "setupStep3": "Enter the 6-digit code the app shows to finish.",
+      "qrLabel": "QR code for your authenticator app",
+      "manual": "Can't scan? Type this key instead",
+      "codeLabel": "Code from the app",
+      "confirm": "Turn on",
+      "codesTitle": "Your backup codes",
+      "codesHint": "If you lose your phone, each of these codes lets you sign in once. Save them somewhere safe, such as a password manager. They are shown only now.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "saved": "I saved them",
+      "errors": {
+        "wrongPassword": "Wrong password.",
+        "invalidCode": "That code is not right. Check the time on your phone and try the current code.",
+        "alreadyOn": "Two-step sign-in is already on.",
+        "failed": "That did not work. Try again."
+      }
+    }
   }
 }

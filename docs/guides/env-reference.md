@@ -78,7 +78,7 @@ Or run `scripts/init-env.sh <panel-url>` once to create a complete `.env`.
 
 | Change | Effect |
 |---|---|
-| `BETTER_AUTH_SECRET` | Everyone is signed out. Nothing is lost. |
+| `BETTER_AUTH_SECRET` | Everyone is signed out. **Two-step sign-in secrets and backup codes become unreadable**: turn two-step off for those users first (Admin > Users), or they are locked out until an admin resets it. |
 | `APP_ENCRYPTION_KEY` | Stored bank logins, Google and Home Assistant tokens become unreadable. You must re-enter them. Change it only on purpose. |
 | `POSTGRES_PASSWORD` | The database keeps the password it was first created with, so changing only `.env` breaks the connection. Change it inside Postgres first (`ALTER USER panel PASSWORD '...'`), then in `.env`. |
 | `APP_AGENT_DB_PASSWORD` | `migrate` resets the role's password to the new value on the next `docker compose up -d`. |

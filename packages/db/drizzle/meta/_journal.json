@@ -85,6 +85,13 @@
       "when": 1796189004916,
       "tag": "0011_v2_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796325349195,
+      "tag": "0012_two_factor",
+      "breakpoints": true
     }
   ]
 }

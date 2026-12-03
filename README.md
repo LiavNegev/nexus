@@ -14,7 +14,7 @@ Nexus is a self-hosted control panel for your homelab and your daily life. One w
 - **Shopping, Calendar, Tasks, Finance, Nutrition:** your own data, in your own database. Calendar and Tasks use Google; Finance reads Israeli banks and cards.
 - **Smart home and 3D printer:** rooms and devices from Home Assistant; Bambu A1 status through Home Assistant.
 - **Sharing:** invite people, then share a module with *view* or *edit* permission. Admins get no automatic access to other people's data.
-- **Sign-in:** e-mail and password; optionally *Sign in with Google* for invited people (off by default, see [Google setup](docs/google-oauth.md)).
+- **Sign-in:** e-mail and password; optional [two-step sign-in](docs/guides/two-factor.md) with an authenticator app; optionally *Sign in with Google* for invited people (off by default, see [Google setup](docs/google-oauth.md)).
 - **Custom spaces:** build your own dashboards from widgets in a drag-and-drop editor, with version history.
 - **Android app:** same spaces and shared items, sign-in through the browser, offline cache.
 - **Hebrew and English**, with right-to-left layout and light/dark themes, chosen per user.

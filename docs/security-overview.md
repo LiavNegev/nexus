@@ -8,6 +8,7 @@ item-by-item check against OWASP ASVS level 2 is in [asvs-l2.md](asvs-l2.md).
 | Threat | Protection |
 |---|---|
 | Someone on the internet | Nexus is **LAN / VPN only**: no port-forward and no public proxy. Remote access is through Tailscale. This is the most important protection. |
+| A stolen password | Optional two-step sign-in: a code from an authenticator app is needed too (account page). Turn it on at least for admins. |
 | Someone guessing passwords | Passwords of at least 10 characters, stored hashed. Sign-in is limited to 8 tries per minute per address. Every failed attempt is in the audit log. |
 | Strangers creating accounts | Sign-up is closed after the first admin. New people need a single-use, expiring invite. Google sign-in (if on) only admits existing users or invitees. |
 | Family members seeing each other's data | Every request is checked in one place (owner, or shared with view/edit). Admins get **no** automatic access to other people's data. |
@@ -30,10 +31,15 @@ item-by-item check against OWASP ASVS level 2 is in [asvs-l2.md](asvs-l2.md).
    compose up -d`. Back up first.
 4. **Look at Admin > Audit log** now and then: unexpected sign-ins, failed sign-ins from
    unknown addresses, new shares or invites.
-5. **Invite with care.** Give **admin** only to people who should manage the server; everyone
+5. **Turn on two-step sign-in** for your own (admin) account: **Account** (toolbar) >
+   **Two-step sign-in** > **Turn on**. Keep the backup codes in a password manager.
+6. **Invite with care.** Give **admin** only to people who should manage the server; everyone
    else is **member**. Revoke unused invites.
-6. **Rotate secrets only when there is a reason** (suspected leak):
-   - `BETTER_AUTH_SECRET`: change it in `.env` and restart. Everyone is signed out. Tokens
+7. **Rotate secrets only when there is a reason** (suspected leak):
+   - `BETTER_AUTH_SECRET`: **if anyone uses two-step sign-in, turn it off for them first**
+     (Admin > Users > Turn off two-step). Their authenticator secrets and backup codes are
+     encrypted with this secret and become unreadable, which would lock them out.
+     Then change it in `.env` and restart. Everyone is signed out. Tokens
      stored from *Sign in with Google* become unreadable and are replaced at the next Google
      sign-in. Calendar, Tasks, banks and Home Assistant are not affected: they use
      `APP_ENCRYPTION_KEY`.
@@ -46,7 +52,7 @@ item-by-item check against OWASP ASVS level 2 is in [asvs-l2.md](asvs-l2.md).
 
 ## Known limits
 
-- No two-factor authentication.
+- Two-step sign-in is optional; nothing forces admins to use it.
 - No password reset by e-mail.
 - No "sign out other devices" button.
 - Rate limits are per address and reset when Nexus restarts.

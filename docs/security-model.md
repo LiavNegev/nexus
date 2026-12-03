@@ -42,6 +42,17 @@ same network can in principle watch the traffic, so prefer the HTTPS address.
   expires after 10 minutes, so the invite token never appears in a URL or a log. Only the
   `openid email profile` scopes are requested. Google's tokens are stored encrypted. Unlinking
   Google needs a password on the account, so nobody can lock themselves out.
+- **Two-step sign-in** (optional, per person, on the account page; ADR-018). After the
+  password (or Google), a 6-digit code from an authenticator app is needed.
+  - **Limits:** each code works once, even within its 90-second window. A pending sign-in
+    ends after 5 wrong codes, and an account locks for 15 minutes after 10.
+  - **Backup codes:** there are 10 single-use codes for a lost phone, encrypted at rest with
+    `BETTER_AUTH_SECRET`.
+  - **Trusted devices:** "trust this device" skips the code on that browser for 30 days.
+  - **Changes need the password:** turning it on or off, and new backup codes.
+  - **Lost phone and codes:** an admin can turn it off for someone. That needs the admin's
+    password and signs the person out everywhere.
+  - **Audit:** every step is in the audit log.
 - better-auth's own checks on where a sign-in may return to (`callbackURL`) and where a request
   comes from are pinned on in `apps/web/src/lib/auth.ts`. The library would otherwise switch
   them off whenever a `TEST` environment variable is set.
@@ -138,7 +149,7 @@ Never commit `.env`, and rotate a key only on purpose (changing `BETTER_AUTH_SEC
 everyone out; changing `APP_ENCRYPTION_KEY` makes stored credentials unreadable).
 
 ## Known limits
-No two-factor authentication, no e-mail verification or password reset by e-mail (an admin
+Two-step sign-in is optional, not enforced for admins. No e-mail verification or password reset by e-mail (an admin
 resets access through a new invite), no per-account lockout, no list of active sessions in the
 UI, changing a password does not sign out other devices by default. See the gaps column in
 [asvs-l2.md](asvs-l2.md).

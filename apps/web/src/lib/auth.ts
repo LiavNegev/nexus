@@ -3,7 +3,9 @@ import { getDb, schema } from "@panel/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
-import { bearer } from "better-auth/plugins";
+import { bearer, twoFactor } from "better-auth/plugins";
+import { deleteSessionCookie } from "better-auth/cookies";
+import { generateRandomString } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
 import { count, eq, isNotNull } from "drizzle-orm";
@@ -11,8 +13,10 @@ import { protectIdToken } from "@panel/core/account-tokens";
 import { clientIp, recordAudit, type AuditAction, type AuditMeta } from "@panel/core/audit";
 import { ensureInstances } from "@panel/core/authz";
 import { googleLoginStatus, INVITE_COOKIE, readCookie, verifyInviteMarker } from "@panel/core/google-login";
+import { safeNextPath } from "@panel/core/security";
 import { claimInvite, finishGoogleInvite } from "@panel/core/invites";
 import { LIMITS } from "@panel/core/rate-limit";
+import { claimTotpCode } from "@panel/core/two-factor";
 
 export async function countUsers(): Promise<number> {
   const [row] = await getDb().select({ value: count() }).from(schema.user);
@@ -31,8 +35,28 @@ async function audit(action: AuditAction, actorId: string | null, headers: Heade
 /** Invites claimed by a Google sign-up, waiting for the user row to exist (see user.create hooks). */
 const claimedInvites = new Map<string, string>();
 
+/** Users who were confirming a new two-step setup (verify-totp with a session), between the before and after hooks. */
+const enablingTwoFactor = new Set<string>();
+
+/** better-auth's two-factor plugin keeps a pending sign-in in this signed cookie (plugins/two-factor/constant). */
+const TWO_FACTOR_COOKIE = "two_factor";
+/** How long a pending two-step sign-in stays valid, in seconds (the plugin's default). */
+const TWO_FACTOR_CHALLENGE_SECONDS = 600;
+
+/** Where a sign-in that still needs a code continues. `next` is re-checked by the page too. */
+export function twoFactorPagePath(next: string | null): string {
+  const safe = safeNextPath(next);
+  return safe && safe !== "/" ? `/login/two-factor?next=${encodeURIComponent(safe)}` : "/login/two-factor";
+}
+
 /** The paths through which better-auth can create a user from a social provider. */
 const isSocialPath = (path: string | undefined) => path === "/callback/:id" || path === "/sign-in/social";
+
+/** True when the request carries a pending two-step sign-in cookie (any prefix, e.g. __Secure-). */
+function hasTwoFactorChallenge(headers: Headers | undefined): boolean {
+  const cookie = headers?.get("cookie") ?? "";
+  return cookie.split(";").some((part) => part.trim().split("=")[0]?.endsWith(`.${TWO_FACTOR_COOKIE}`));
+}
 
 function createAuth() {
   const db = getDb();
@@ -54,6 +78,7 @@ function createAuth() {
         session: schema.session,
         account: schema.account,
         verification: schema.verification,
+        twoFactor: schema.twoFactor,
       },
     }),
     // 10 characters for new passwords (setup, invites, changes); existing shorter passwords still sign in.
@@ -86,6 +111,8 @@ function createAuth() {
         "/sign-up/*": { window: LIMITS.signIn.window, max: LIMITS.signIn.max },
         "/callback/*": { window: LIMITS.signIn.window, max: LIMITS.signIn.max },
         "/change-password": { window: 60, max: 5 },
+        // Codes: per address, on top of the plugin's per-challenge (5) and per-account (10 → 15 min) limits.
+        "/two-factor/*": { window: 60, max: 10 },
       },
     },
     user: {
@@ -102,6 +129,25 @@ function createAuth() {
     hooks: {
       // Sign-out: the session is gone after the endpoint runs, so read the user before.
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/two-factor/verify-totp") {
+          // Whose code is this? During sign-in: the pending challenge (signed cookie → verification
+          // row). Otherwise: the session (confirming a new setup, which the after hook audits).
+          let userId: string | null = null;
+          if (hasTwoFactorChallenge(ctx.headers)) {
+            const identifier = await ctx.getSignedCookie(ctx.context.createAuthCookie(TWO_FACTOR_COOKIE).name, ctx.context.secret);
+            if (identifier) userId = (await ctx.context.internalAdapter.findVerificationValue(identifier))?.value ?? null;
+          } else {
+            const session = await getSessionFromCtx(ctx).catch(() => null);
+            userId = session?.user.id ?? null;
+            if (session && !(session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled) enablingTwoFactor.add(session.user.id);
+          }
+          // better-auth accepts a code for ~90 s and does not remember used ones: refuse a replay.
+          const code = typeof ctx.body?.code === "string" ? ctx.body.code : null;
+          if (userId && code && !(await claimTotpCode(getDb(), userId, code))) {
+            throw new APIError("UNAUTHORIZED", { code: "INVALID_CODE", message: "Invalid code" });
+          }
+          return;
+        }
         if (ctx.path === "/unlink-account") {
           // Only Google can be unlinked, and only while a password remains, or the person is locked out.
           const session = await getSessionFromCtx(ctx).catch(() => null);
@@ -118,18 +164,57 @@ function createAuth() {
       }),
       after: createAuthMiddleware(async (ctx) => {
         const failed = ctx.context.returned instanceof APIError;
+        const headers = ctx.headers ?? ctx.request?.headers;
         if (ctx.path.startsWith("/sign-in/")) {
           if (failed) {
             const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().slice(0, 200) : null;
             await audit("auth.sign_in_failed", null, ctx.headers, { email });
           } else if (ctx.context.newSession) {
-            await audit("auth.sign_in", ctx.context.newSession.user.id, ctx.headers ?? ctx.request?.headers);
+            // This hook runs before the two-factor plugin's: ask it whether a code is still needed.
+            // If so, the password was right but the sign-in is not finished (the plugin removes the session).
+            const pending = await ctx.context.getPlugin("two-factor")?.shouldRequireTwoFactor(ctx);
+            await audit(pending ? "auth.two_factor_challenge" : "auth.sign_in", ctx.context.newSession.user.id, headers);
           }
+        } else if (ctx.path === "/two-factor/verify-totp" || ctx.path === "/two-factor/verify-backup-code") {
+          const method = ctx.path.endsWith("totp") ? "totp" : "backup_code";
+          const result = failed ? null : (ctx.context.returned as { user?: { id?: string } } | undefined);
+          if (hasTwoFactorChallenge(headers)) {
+            if (failed) await audit("auth.sign_in_failed", null, headers, { reason: "two_factor", method, code: (ctx.context.returned as APIError).body?.code ?? null });
+            else if (result?.user?.id) await audit("auth.sign_in", result.user.id, headers, { method: `password+${method}` });
+          } else if (method === "totp") {
+            const session = await getSessionFromCtx(ctx).catch(() => null);
+            const userId = result?.user?.id ?? session?.user.id;
+            if (userId && enablingTwoFactor.delete(userId) && !failed) await audit("auth.two_factor_enabled", userId, headers);
+          }
+        } else if (ctx.path === "/two-factor/disable" && !failed && ctx.context.session) {
+          await audit("auth.two_factor_disabled", ctx.context.session.user.id, headers);
+        } else if (ctx.path === "/two-factor/generate-backup-codes" && !failed && ctx.context.session) {
+          await audit("auth.backup_codes_regenerated", ctx.context.session.user.id, headers);
         } else if (ctx.path === "/callback/:id" && ctx.params?.id === "google") {
           // A callback always "fails" as far as better-auth is concerned (it ends in a redirect),
           // so success is judged by whether a session was created.
-          if (ctx.context.newSession) {
-            await audit("auth.sign_in", ctx.context.newSession.user.id, ctx.headers ?? ctx.request?.headers, { method: "google" });
+          const created = ctx.context.newSession;
+          if (created && (created.user as { twoFactorEnabled?: boolean }).twoFactorEnabled) {
+            // The two-factor plugin only guards password sign-in. Google must not skip the second
+            // step, so the new session is dropped and the same challenge the plugin uses is started.
+            deleteSessionCookie(ctx, true);
+            await ctx.context.internalAdapter.deleteSession(created.session.token);
+            ctx.context.setNewSession(null);
+            const identifier = `2fa-${generateRandomString(20)}`;
+            const expiresAt = new Date(Date.now() + TWO_FACTOR_CHALLENGE_SECONDS * 1000);
+            await ctx.context.internalAdapter.createVerificationValue({ value: created.user.id, identifier, expiresAt });
+            await ctx.context.internalAdapter.createVerificationValue({ value: "0", identifier: `2fa-attempts-${identifier}`, expiresAt });
+            const cookie = ctx.context.createAuthCookie(TWO_FACTOR_COOKIE, { maxAge: TWO_FACTOR_CHALLENGE_SECONDS });
+            await ctx.setSignedCookie(cookie.name, identifier, ctx.context.secret, cookie.attributes);
+            await audit("auth.two_factor_challenge", created.user.id, headers, { method: "google" });
+            // better-call keeps the callback's redirect target on the shared response headers.
+            const location =
+              ((ctx.context.returned as APIError | undefined)?.headers as Headers | undefined)?.get?.("location") ?? ctx.context.responseHeaders?.get("location") ?? null;
+            const target = location ? new URL(location, "http://x") : null;
+            throw ctx.redirect(twoFactorPagePath(target ? target.pathname + target.search : null));
+          }
+          if (created) {
+            await audit("auth.sign_in", created.user.id, headers, { method: "google" });
           } else {
             const location = failed ? ((ctx.context.returned as APIError).headers as Headers | undefined)?.get?.("location") : null;
             const reason = location ? new URL(location, "http://x").searchParams.get("error") : null;
@@ -194,7 +279,17 @@ function createAuth() {
     },
     // `bearer` lets `Authorization: Bearer <session token>` authenticate (Android app, ADR-008).
     // nextCookies must stay last: lets server actions set the session cookie.
-    plugins: [bearer(), nextCookies()],
+    // twoFactor: optional TOTP two-step sign-in with backup codes (ADR-018). Secrets and backup
+    // codes are encrypted with BETTER_AUTH_SECRET. Turning it on and off needs the password.
+    plugins: [
+      bearer(),
+      twoFactor({
+        issuer: "Nexus",
+        twoFactorCookieMaxAge: TWO_FACTOR_CHALLENGE_SECONDS,
+        accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 15 * 60 },
+      }),
+      nextCookies(),
+    ],
   });
 
   // Tests point the Google token request at a fake (the same variable the Calendar code honours).
