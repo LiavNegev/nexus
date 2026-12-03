@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 export function WidgetFrame({ title, href, children, className }: { title: string; href?: string; children: ReactNode; className?: string }) {
   const t = useTranslations("widgets");
   return (
-    <section className={cn("flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface", className)}>
+    <section className={cn("flex h-full min-h-0 flex-col overflow-hidden card", className)}>
       <header className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1">
         <h3 className="min-w-0 truncate text-sm font-semibold">{title}</h3>
         {href && (

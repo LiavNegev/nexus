@@ -20,7 +20,7 @@ export function VersionsPanel({ spaceId, currentVersion, busy, onRestore }: { sp
   }, [spaceId, currentVersion]);
   const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
+    <section className="flex flex-col gap-2 card p-4">
       <h2 className="flex items-center gap-2 font-semibold"><History aria-hidden className="size-4" />{t("title")}</h2>
       <p className="text-xs text-muted">{t("restoreHint")}</p>
       {versions?.length === 0 && <p className="text-sm text-muted">{t("empty")}</p>}

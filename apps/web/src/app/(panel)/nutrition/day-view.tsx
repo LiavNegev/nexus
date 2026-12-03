@@ -205,7 +205,7 @@ function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entr
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[min(92vw,24rem)] rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+      className="m-auto w-[min(92vw,24rem)] card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
         <span className="emoji" aria-hidden>
@@ -251,7 +251,7 @@ export function MealSelect({ value, onChange }: { value: MealSlot; onChange: (me
   return (
     <div className="flex flex-col gap-1.5 text-sm font-medium">
       <span id={labelId}>{t("meal")}</span>
-      <div className="grid grid-cols-4 gap-1 rounded-lg border border-border bg-surface p-0.5" role="radiogroup" aria-labelledby={labelId}>
+      <div className="grid grid-cols-4 gap-1 rounded-full border border-border bg-surface p-0.5" role="radiogroup" aria-labelledby={labelId}>
         {MEALS.map((meal) => (
           <button
             key={meal}
@@ -259,7 +259,7 @@ export function MealSelect({ value, onChange }: { value: MealSlot; onChange: (me
             role="radio"
             aria-checked={value === meal}
             onClick={() => onChange(meal)}
-            className={cn("cursor-pointer rounded-md px-1 py-1.5 text-xs font-medium transition", value === meal ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
+            className={cn("cursor-pointer glow rounded-full px-1 py-1.5 text-xs font-medium transition", value === meal ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {t(`meals.${meal}`)}
           </button>

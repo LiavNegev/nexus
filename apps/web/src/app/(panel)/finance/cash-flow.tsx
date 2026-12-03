@@ -68,10 +68,10 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
   ];
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="glow flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="me-auto text-sm font-medium text-muted">{t("title")}</h2>
-        <div className="flex rounded-lg border border-border p-0.5" role="group" aria-label={t("range")}>
+        <div className="flex rounded-full border border-border p-0.5" role="group" aria-label={t("range")}>
           {RANGES.map((value) => (
             <button
               key={value}
@@ -79,7 +79,7 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
               aria-pressed={range === value}
               onClick={() => setRange(value)}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition",
+                "cursor-pointer glow rounded-full px-2.5 py-1 text-xs font-medium transition",
                 range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
               )}
             >
@@ -192,5 +192,5 @@ function MonthChart({
     { id: "expenses", label: expensesLabel, tone: "danger", area: true, points: [start, ...totals.map((d) => ({ t: toTime(d.day), v: d.expenses }))] },
   ];
   // Running totals never go below zero: a zero-based axis, wide enough for money labels.
-  return <LineChart label={label} ariaLabel={ariaLabel} series={series} formatValue={format} curve="step" daily min={0} axisWidth={64} height={200} />;
+  return <LineChart label={label} ariaLabel={ariaLabel} series={series} formatValue={format} curve="smooth" daily min={0} axisWidth={64} height={200} />;
 }

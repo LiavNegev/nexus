@@ -31,6 +31,11 @@
   --color-carbs: var(--carbs);
   --color-fat: var(--fat);
   --color-danger-fg: var(--danger-fg);
+  /* Radii from the tokens (sm 6, md 10, lg 16, xl 20), so rounded-* means the same on web and Android. */
+  --radius-sm: var(--token-radius-sm);
+  --radius-md: var(--token-radius-md);
+  --radius-lg: var(--token-radius-lg);
+  --radius-xl: var(--token-radius-xl);
   --font-sans: var(--font-heebo), system-ui, sans-serif;
   /* Heebo second: a Hebrew word or ₪ inside a number cell still renders in Heebo. */
   --font-mono: var(--font-jetbrains), var(--font-heebo), ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -47,9 +52,12 @@ body {
   font-style: normal;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* In the base layer, so a component can swap the outline for something else (the nav items' glow). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 /* A row that scrolls sideways without showing a scrollbar (the phone's bottom bar). */
@@ -73,6 +81,111 @@ body {
   }
 }
 
+/*
+ * A card: the rounder, softer surface of round 2 (§4). 20px corners, a border at 70%, and a very
+ * soft highlight along the top edge (visible on dark, invisible on white, which is fine).
+ */
+@utility card {
+  border-radius: var(--radius-xl);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background-color: var(--surface);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+/* The primary (orange) button glows a little even at rest. */
+@utility primary-glow {
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 4px 18px -6px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/*
+ * Cursor glow (round 2 §5): a soft orange light that follows the pointer on interactive surfaces,
+ * on the surface (::before) and on the edge (::after). components/glow-tracker.tsx sets --mx/--my
+ * on the hovered element; nothing else changes, so it costs no React renders. In the components
+ * layer, so utilities such as `absolute` on the same element still win over position: relative.
+ */
+:root {
+  --glow-surface: 10%;
+}
+:root[data-theme="dark"] {
+  --glow-surface: 14%;
+}
+@layer components {
+  .glow {
+    position: relative;
+    isolation: isolate;
+  }
+  .glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -1;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) var(--glow-surface), transparent), transparent 65%);
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+  }
+  .glow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .glow:hover::before,
+    .glow:hover::after {
+      opacity: 1;
+    }
+  }
+  /* Keyboard users get the same light, centred. */
+  .glow:focus-visible::before,
+  .glow:focus-visible::after {
+    opacity: 1;
+    --mx: 50%;
+    --my: 50%;
+  }
+  /* Touch screens: no tracking; a short static glow while pressed. */
+  @media (hover: none) {
+    .glow:active::before {
+      opacity: 1;
+    }
+  }
+  .glow:disabled::before,
+  .glow:disabled::after {
+    opacity: 0;
+  }
+  /* The current item in the side menu: a steady half-strength light. */
+  .glow[aria-current="page"]::before {
+    opacity: 0.5;
+  }
+
+  /* Calendar events: a 14% tint of the event colour (--chip) over the surface, 22% on hover. */
+  .event-chip {
+    background-color: color-mix(in srgb, var(--chip) 14%, var(--surface));
+    transition: background-color 150ms ease;
+  }
+  .event-chip:hover {
+    background-color: color-mix(in srgb, var(--chip) 22%, var(--surface));
+  }
+}
+
+/* Smooth chart lines glow softly in their own colour (set with a text-* class). */
+.chart-glow {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 55%, transparent));
+}
+
 /* Status LEDs (components/ui.tsx Led): a faint glow in the LED's own colour. */
 .led-glow {
   box-shadow: 0 0 6px currentColor;
@@ -88,7 +201,6 @@ body {
     opacity: 0.45;
   }
 }
-
 
 /* People who ask for less motion get none: no fades, no chart transitions, no LED pulse. */
 @media (prefers-reduced-motion: reduce) {

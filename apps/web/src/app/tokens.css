@@ -23,9 +23,21 @@
   --protein: #15803D;
   --carbs: #0369A1;
   --fat: #7C3AED;
+  --event-1: #5B63C9;
+  --event-2: #047857;
+  --event-3: #7E22CE;
+  --event-4: #BE5A6A;
+  --event-5: #A16207;
+  --event-6: #C2410C;
+  --event-7: #0369A1;
+  --event-8: #5D5D63;
+  --event-9: #3B5BDB;
+  --event-10: #15803D;
+  --event-11: #BE123C;
   --token-radius-sm: 6px;
   --token-radius-md: 10px;
   --token-radius-lg: 16px;
+  --token-radius-xl: 20px;
   --token-radius-full: 9999px;
   --token-space-xs: 4px;
   --token-space-sm: 8px;
@@ -69,4 +81,15 @@
   --protein: #4ADE80;
   --carbs: #38BDF8;
   --fat: #A78BFA;
+  --event-1: #A5B4FC;
+  --event-2: #6EE7B7;
+  --event-3: #C084FC;
+  --event-4: #F49AA6;
+  --event-5: #FACC15;
+  --event-6: #FF9A4D;
+  --event-7: #38BDF8;
+  --event-8: #8E8E93;
+  --event-9: #7C9CFF;
+  --event-10: #4ADE80;
+  --event-11: #FF4D6A;
 }

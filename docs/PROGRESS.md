@@ -303,3 +303,17 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   adds right-to-left marks. `formatMoney` drops them; unit tests cover it.
 - Tests: unit, DB and API suites green; Android `:shared:allTests :androidApp:assembleDebug` green.
 
+## Redesign round 2 (architect, owner's feedback) (2026-12-03)
+- The owner said round 1 was not what they wanted and removed features they like, and gave
+  `docs/design/redesign-brief-2.md`. Followed it in its order. Decision record: ADR-019a.
+- Brought back: language and theme buttons in the header, smooth finance curves (with the
+  even-spacing helper), and the home modules grid (not named in the brief, but it was the other
+  thing round 1 removed).
+- Calendar: `colorId` stays the stored value; Nexus colours `event-1..11` in the tokens; chips
+  restyled; the phone calendar tab no longer has the Calendar/Tasks switch and does not load tasks.
+- The global focus ring moved into the CSS base layer, so component classes can override it. One
+  element (space editor block) had an `outline-none` that the old rule silently overrode; it was
+  removed so its keyboard focus still shows.
+- No new dependency. Checked in a real browser on a scratch DB with synthetic calendar and finance
+  data: Hebrew and English, dark and light, desktop and phone; cursor glow with an emulated mouse;
+  keyboard focus on menu items shows the glow, not an outline box.

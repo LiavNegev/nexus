@@ -5,6 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +36,7 @@ import io.github.liavnegev.nexus.layout.WidgetContent
 import io.github.liavnegev.nexus.layout.Widgets
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.eventColor
 import io.github.liavnegev.nexus.theme.nexusPalette
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -120,15 +125,20 @@ private fun ShoppingView(c: WidgetContent.Shopping, actions: WidgetActions) {
 @Composable
 private fun AgendaView(events: List<CalendarEvent>) {
     if (events.isEmpty()) { Muted(stringResource(Res.string.calendar_empty)); return }
+    val palette = nexusPalette()
     events.forEach { e ->
         val start = parseInstantOrNull(e.startAt)
         val whenText = if (e.allDay) stringResource(Res.string.calendar_all_day) else start?.let { formatInstant(it) }.orEmpty()
-        Column(Modifier.fillMaxWidth()) {
-            Text(e.title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                listOfNotNull(whenText.takeIf { it.isNotBlank() }, e.location?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // As on the web: a bar in the event's Nexus colour on the start edge.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+            Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(palette.eventColor(e.colorId)))
+            Column(Modifier.weight(1f)) {
+                Text(e.title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    listOfNotNull(whenText.takeIf { it.isNotBlank() }, e.location?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

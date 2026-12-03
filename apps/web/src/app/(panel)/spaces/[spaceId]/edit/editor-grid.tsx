@@ -135,7 +135,7 @@ export function EditorGrid({
             onKeyDown={(e) => {
               if (e.target === e.currentTarget) onKey(block.id, e);
             }}
-            className="relative min-h-0 min-w-0 p-[0.375rem] outline-none"
+            className="relative min-h-0 min-w-0 p-[0.375rem]"
             style={{ gridColumn: `${grid.x + 1} / span ${grid.w}`, gridRow: `${grid.y + 1} / span ${grid.h}`, zIndex: dragging ? 20 : selected ? 10 : 1 }}
           >
             <div

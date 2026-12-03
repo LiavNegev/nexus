@@ -1,6 +1,8 @@
 package io.github.liavnegev.nexus.ui
 
 import androidx.compose.foundation.BorderStroke
+import io.github.liavnegev.nexus.theme.NexusRadius
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -109,8 +111,10 @@ fun OfflineBanner(sinceMs: Long?) {
 fun NexusCard(modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
+        // The web panel's card: 20dp corners and a border at 70%.
+        shape = RoundedCornerShape(NexusRadius.xl),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
     ) {
         Column(Modifier.padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
             if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)

@@ -7,6 +7,7 @@ import { LineChart, type ChartSeries } from "@/components/line-chart";
 import { Button, Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { Money, useMoney } from "@/lib/money";
+import { evenlySpaced } from "./sampling";
 import { useNetWorth } from "./use-finance";
 
 type Range = "1m" | "3m" | "1y" | "all";
@@ -60,12 +61,14 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
   // With nothing owed, assets and net worth are the same line: no point offering them.
   const hasLiabilities = visible.some((p) => p.liabilities > 0);
 
-  const series: ChartSeries[] = [{ id: "net", label: t("net"), tone: "accent", area: true, points: line(visible, "net") }];
-  if (hasLiabilities && extra.assets) series.push({ id: "assets", label: t("assets"), tone: "muted", points: line(visible, "assets") });
-  if (hasLiabilities && extra.liabilities) series.push({ id: "liabilities", label: t("liabilities"), tone: "danger", points: line(visible, "liabilities") });
+  // A point every few days lets the curve bend softly instead of jumping within a few pixels.
+  const drawn = evenlySpaced(visible);
+  const series: ChartSeries[] = [{ id: "net", label: t("net"), tone: "accent", area: true, points: line(drawn, "net") }];
+  if (hasLiabilities && extra.assets) series.push({ id: "assets", label: t("assets"), tone: "muted", points: line(drawn, "assets") });
+  if (hasLiabilities && extra.liabilities) series.push({ id: "liabilities", label: t("liabilities"), tone: "danger", points: line(drawn, "liabilities") });
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="glow flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
         <div className="me-auto flex flex-col gap-0.5">
           <h2 className="text-sm font-medium text-muted">{t("title")}</h2>
@@ -111,7 +114,7 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
               {t(key)}
             </button>
           ))}
-        <div className="ms-auto flex rounded-lg border border-border p-0.5" role="group" aria-label={t("range")}>
+        <div className="ms-auto flex rounded-full border border-border p-0.5" role="group" aria-label={t("range")}>
           {RANGES.map((value) => (
             <button
               key={value}
@@ -120,7 +123,7 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
               aria-pressed={active === value}
               onClick={() => setRange(value)}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
+                "cursor-pointer glow rounded-full px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
                 active === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted enabled:hover:text-text",
               )}
             >
@@ -137,8 +140,8 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
           formatValue={(value) => wholeMoney(value)}
           formatChange={(value) => signedWholeMoney(value)}
           min="auto"
-          // A balance changes in jumps, at transactions: a step line with every day shows exactly that.
-          curve="step"
+          // The owner's choice (round 2): a smooth curve that never overshoots the data.
+          curve="smooth"
           daily
           showChange
           height={240}

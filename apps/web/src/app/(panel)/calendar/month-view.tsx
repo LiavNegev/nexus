@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import type { TaskView } from "@panel/core/google-tasks";
-import { monthGrid, overlapsDay, sameDay, toDateString } from "./date-utils";
+import { isWeekend, monthGrid, overlapsDay, sameDay, toDateString } from "./date-utils";
 import { EventChip, type ColorMap } from "./event-chip";
 import { TaskChip } from "./task-chip";
 import type { CalendarEvent } from "./use-calendar";
@@ -29,7 +29,7 @@ export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onO
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="card overflow-hidden">
       <div className="grid grid-cols-7 border-b border-border text-center text-xs font-medium text-muted">
         {days.slice(0, 7).map((day) => (
           <div key={day.getDay()} className="py-2">
@@ -51,10 +51,12 @@ export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onO
               key={day.getTime()}
               onClick={() => onNewEvent(day)}
               className={cn(
-                "flex min-h-20 min-w-0 cursor-pointer flex-col gap-0.5 border-border p-1 transition hover:bg-surface-2/60 sm:min-h-28",
+                "flex min-h-20 min-w-0 cursor-pointer flex-col gap-0.5 border-border p-1 transition hover:bg-surface-2 sm:min-h-28",
                 index % 7 !== 6 && "border-e",
                 index < 35 && "border-b",
-                outside && "bg-bg/60",
+                isWeekend(day) && "bg-surface-2/50",
+                // Today: the whole cell gets a thin orange inner ring, on top of the orange date.
+                isToday && "ring-1 ring-accent ring-inset",
               )}
             >
               <button
@@ -64,15 +66,15 @@ export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onO
                   onOpenDay(day);
                 }}
                 className={cn(
-                  "mb-0.5 flex size-6 cursor-pointer items-center justify-center self-start rounded-full text-xs font-medium tabular-nums hover:bg-surface-2",
+                  "mb-0.5 flex size-6 cursor-pointer items-center justify-center self-start rounded-full font-mono text-xs font-medium tabular-nums hover:bg-surface-2",
                   isToday && "bg-accent text-accent-fg hover:bg-accent",
-                  outside && !isToday && "text-muted",
+                  outside && !isToday && "text-muted opacity-50",
                 )}
               >
                 {day.getDate()}
               </button>
               {dayEvents.slice(0, MAX_CHIPS).map((event) => (
-                <EventChip key={event.id} event={event} colors={colors} onOpen={onOpenEvent} className="[&>span:first-child]:hidden sm:[&>span:first-child]:inline" />
+                <EventChip key={event.id} event={event} colors={colors} onOpen={onOpenEvent} timeClassName="hidden sm:inline" />
               ))}
               {dayTasks.slice(0, MAX_CHIPS).map((task) => (
                 <TaskChip key={task.id} task={task} />
@@ -84,7 +86,7 @@ export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onO
                     event.stopPropagation();
                     onOpenDay(day);
                   }}
-                  className="cursor-pointer px-1.5 text-start text-xs font-medium text-muted hover:text-text"
+                  className="cursor-pointer px-1.5 text-start text-xs text-muted hover:text-text hover:underline"
                 >
                   {t("more", { count: dayEvents.length - MAX_CHIPS })}
                 </button>

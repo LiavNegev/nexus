@@ -41,7 +41,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex self-start rounded-lg border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("stats.range")}>
+      <div className="flex self-start rounded-full border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("stats.range")}>
         {RANGES.map((value) => (
           <button
             key={value}
@@ -49,7 +49,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
             role="radio"
             aria-checked={range === value}
             onClick={() => setRange(value)}
-            className={cn("cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium", range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
+            className={cn("cursor-pointer glow rounded-full px-4 py-1.5 text-sm font-medium", range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {t("stats.days", { count: value })}
           </button>
@@ -74,7 +74,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
             />
           </div>
 
-          <Card className="flex flex-col gap-3">
+          <Card className="glow flex flex-col gap-3">
             <h2 className="font-semibold">{range === 90 ? t("stats.caloriesWeekly") : t("stats.caloriesDaily")}</h2>
             <BarChart
               label={t("stats.caloriesDaily")}

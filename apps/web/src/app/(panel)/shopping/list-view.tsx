@@ -79,7 +79,7 @@ export function ListView({ shopping, storeMode }: { shopping: Shopping; storeMod
 
       {inCart > 0 && !shopping.readOnly && (
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-4 desk:bottom-6 desk:start-60">
-          <div className="mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-border bg-surface p-3 shadow-lg">
+          <div className="mx-auto flex max-w-xl items-center gap-3 card p-3 shadow-lg">
             <div className="min-w-0 flex-1 text-sm">
               <div className="font-medium">{t("remaining", { needed: onList.length - inCart, inCart })}</div>
               <div className="truncate text-xs text-muted">{t("finishHint")}</div>

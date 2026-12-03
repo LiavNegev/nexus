@@ -30,7 +30,7 @@ export function FinanceApp({ initial, providers, initialTab, instance }: { initi
         {owner && <ShareButton module="finance" />}
       </div>
       <SharedBanner view={instance} />
-      <div className="flex self-start rounded-lg border border-border bg-surface p-0.5" role="tablist">
+      <div className="flex self-start rounded-full border border-border bg-surface p-0.5" role="tablist">
         {(owner ? TABS : (["overview"] as Tab[])).map((value) => (
           <button
             key={value}
@@ -39,7 +39,7 @@ export function FinanceApp({ initial, providers, initialTab, instance }: { initi
             aria-selected={tab === value}
             onClick={() => setTab(value)}
             className={cn(
-              "flex cursor-pointer items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition",
+              "flex cursor-pointer items-center gap-1.5 glow rounded-full px-4 py-1.5 text-sm font-medium transition",
               tab === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
             )}
           >

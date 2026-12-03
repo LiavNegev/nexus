@@ -65,7 +65,7 @@ export function EmojiPicker({
       </Button>
       <dialog
         ref={dialog}
-        className="m-auto w-[min(92vw,24rem)] rounded-xl border border-border bg-surface p-0 text-text backdrop:bg-black/50"
+        className="m-auto w-[min(92vw,24rem)] card p-0 text-text backdrop:bg-black/50"
         onClick={(event) => {
           // Only the backdrop is the dialog itself: all content sits in the padded box below.
           if (event.target === event.currentTarget) event.currentTarget.close();

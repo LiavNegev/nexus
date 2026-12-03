@@ -35,7 +35,7 @@ export function RoomSettingsDialog({ rooms, updateRoom, onClose }: { rooms: Room
   };
 
   return (
-    <dialog ref={attach} onClose={onClose} className="m-auto max-h-[92dvh] w-[min(94vw,32rem)] overflow-y-auto rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50">
+    <dialog ref={attach} onClose={onClose} className="m-auto max-h-[92dvh] w-[min(94vw,32rem)] overflow-y-auto card p-5 text-text backdrop:bg-black/50">
       <h2 className="text-lg font-semibold">{t("rooms.title")}</h2>
       <p className="mt-1 mb-4 text-sm text-muted">{t("rooms.hint")}</p>
       <ul className="flex flex-col gap-2">

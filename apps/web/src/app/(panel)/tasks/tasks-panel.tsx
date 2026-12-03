@@ -1,7 +1,7 @@
 "use client";
 
 import type { TaskListView, TaskView } from "@panel/core/google-tasks";
-import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
@@ -123,7 +123,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
           <>
             <p className="text-sm">{t(connectHref === START_PATH ? "reconnect.owner" : "reconnect.ownerConnect")}</p>
             {/* An API route that redirects to Google: a full page navigation, not the client router. */}
-            <a href={connectHref} className="inline-flex h-10 items-center self-start rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
+            <a href={connectHref} className="glow primary-glow inline-flex h-10 items-center self-start rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
               {t(connectHref === START_PATH ? "reconnect.button" : "reconnect.connect")}
             </a>
           </>
@@ -199,9 +199,24 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
-          {t(`errors.${error}`)}
-        </p>
+        // An icon and a way out, not only red text: "Try again" clears the message and asks Google again.
+        <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm text-text">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+          <p className="min-w-0 flex-1">{t(`errors.${error}`)}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-8 shrink-0 px-3 text-xs"
+            disabled={busy}
+            onClick={() => {
+              setError(null);
+              void state.loadLists().then(() => state.loadTasks());
+            }}
+          >
+            <RotateCw aria-hidden className="size-3.5" />
+            {t("retry")}
+          </Button>
+        </div>
       )}
 
       {lists.length === 0 ? (

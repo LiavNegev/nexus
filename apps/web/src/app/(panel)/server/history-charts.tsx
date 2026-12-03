@@ -25,7 +25,7 @@ export function HistoryCharts({ container, cpuMax }: { container?: string; cpuMa
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{t("history")}</h2>
-        <div className="flex rounded-lg border border-border bg-surface p-0.5" role="group" aria-label={t("history")}>
+        <div className="flex rounded-full border border-border bg-surface p-0.5" role="group" aria-label={t("history")}>
           {RANGES.map((value) => (
             <button
               key={value}
@@ -36,7 +36,7 @@ export function HistoryCharts({ container, cpuMax }: { container?: string; cpuMa
                 setSelected(null);
               }}
               className={cn(
-                "cursor-pointer rounded-md px-3 py-1 text-sm font-medium transition",
+                "cursor-pointer glow rounded-full px-3 py-1 text-sm font-medium transition",
                 range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
               )}
             >
@@ -50,7 +50,7 @@ export function HistoryCharts({ container, cpuMax }: { container?: string; cpuMa
         <Card className="text-muted">{t("noHistory")}</Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
+          <Card className="glow">
             <h3 className="mb-3 text-sm font-medium text-muted">{t("cpu")}</h3>
             <LineChart
               label={t("cpu")}
@@ -61,7 +61,7 @@ export function HistoryCharts({ container, cpuMax }: { container?: string; cpuMa
               selected={selected}
             />
           </Card>
-          <Card>
+          <Card className="glow">
             <h3 className="mb-3 text-sm font-medium text-muted">{t("memory")}</h3>
             <LineChart
               label={t("memory")}

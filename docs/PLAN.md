@@ -195,6 +195,25 @@ the split wordmark once. Two small choices the brief left open:
 The Android app takes the palette from the same JSON, plus the LED, gray meters, mono numbers,
 the wordmark on the setup screen, and a neutral sign-out button. The LED pulse is web-only for now.
 
+**ADR-019a Redesign round 2, the owner's feedback (2026-12-03).** `docs/design/redesign-brief-2.md`
+overrides round 1 where they conflict. Undone from round 1: language and theme are one-click
+buttons in the header again (only sign out stays in the account menu); the finance charts are
+smooth again (the monotone path that never overshoots, the even-spacing helper back), now with an
+orange glowing line over an orange fade; the home page gets its modules grid back (the owner said
+round 1 removed features they like, and that grid was the other removal). New: the calendar keeps
+Google's `colorId` as the stored value but draws each one in a Nexus colour (`event-1` to
+`event-11` tokens; calendar colours are matched to the nearest one by hue), chips are a 14% tint
+with a 3px bar, title first; phones show only the calendar on the calendar tab; cards are 20px
+(`radius.xl`), segmented controls are pills; Tailwind's `rounded-sm/md/lg/xl` now come from the
+radius tokens; one page-wide pointer listener drives a CSS-only cursor glow (`.glow`); the tasks
+error has an icon and a "Try again" button. Choices the brief left open:
+1. Header order is read literally, from the end edge: Notifications, Language, Theme, Account.
+2. The cursor glow also replaces the outline box on side-menu items when focused by keyboard (the
+   brief asked for no outline box); the global focus ring moved into the base layer so a component
+   can do that. Every other control keeps the orange outline.
+3. Weekend tint is Friday and Saturday (the Israeli weekend).
+4. Android gets the 20dp cards and the event colour bar in the agenda widget; the cursor glow is web-only (no pointer on a phone).
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

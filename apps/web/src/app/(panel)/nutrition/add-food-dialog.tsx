@@ -119,7 +119,7 @@ export function AddFoodDialog({ nutrition, meal, onClose }: { nutrition: Nutriti
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto flex max-h-[min(90vh,40rem)] w-[min(94vw,28rem)] flex-col rounded-xl border border-border bg-surface p-0 text-text backdrop:bg-black/50"
+      className="m-auto flex max-h-[min(90vh,40rem)] w-[min(94vw,28rem)] flex-col card p-0 text-text backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
         <h2 className="text-lg font-semibold">{t("addTo", { meal: t(`meals.${meal}`) })}</h2>
@@ -331,7 +331,7 @@ function ManualStep({ nutrition, meal: initialMeal, initialName, onBack, onDone 
         {t("foodName")}
         <Input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} autoFocus />
       </label>
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("valuesFor")}>
+      <div className="grid grid-cols-2 gap-1 rounded-full border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("valuesFor")}>
         {[false, true].map((option) => (
           <button
             key={String(option)}
@@ -339,7 +339,7 @@ function ManualStep({ nutrition, meal: initialMeal, initialName, onBack, onDone 
             role="radio"
             aria-checked={per100 === option}
             onClick={() => setPer100(option)}
-            className={cn("cursor-pointer rounded-md py-1.5 text-xs font-medium", per100 === option ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
+            className={cn("cursor-pointer glow rounded-full py-1.5 text-xs font-medium", per100 === option ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {option ? t("per100") : t("perServing")}
           </button>

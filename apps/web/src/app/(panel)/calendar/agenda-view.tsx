@@ -53,14 +53,14 @@ export function AgendaView({ from, events, colors, onOpenEvent, tasks = [] }: Ag
                 key={event.id}
                 type="button"
                 onClick={() => onOpenEvent(event)}
-                className="flex w-full cursor-pointer items-stretch gap-3 px-4 py-2.5 text-start transition hover:bg-surface-2/60"
+                className="glow flex w-full cursor-pointer items-stretch gap-3 px-4 py-2.5 text-start transition hover:bg-surface-2/60"
               >
                 <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: eventColor(event, colors) }} />
                 <span className="w-24 shrink-0 text-sm text-muted font-mono tabular-nums">
                   {event.allDay ? t("allDay") : `${time.format(event.start)}–${time.format(event.end)}`}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{event.title || "—"}</span>
+                  <span dir="auto" className="block truncate text-start font-medium">{event.title || "—"}</span>
                   {event.location && (
                     <span className="flex items-center gap-1 truncate text-xs text-muted">
                       <MapPin aria-hidden className="size-3 shrink-0" />

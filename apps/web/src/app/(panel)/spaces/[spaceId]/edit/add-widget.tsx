@@ -65,7 +65,7 @@ export function AddWidget({ instances, isAdmin, onAdd, onCancel }: { instances: 
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
+    <div className="flex flex-col gap-4 card p-4">
       <h2 className="font-semibold">{t("pickType")}</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {BLOCK_TYPES.filter((b) => b !== "server.stats" || isAdmin).map((b) => (

@@ -136,7 +136,7 @@ function ItemDialog({ item, shopping, onClose }: { item: ShoppingItemView; shopp
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[min(92vw,26rem)] rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+      className="m-auto w-[min(92vw,26rem)] card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-4 text-lg font-semibold">{t("editTitle")}</h2>
       <form onSubmit={save} className="flex flex-col gap-4">

@@ -50,7 +50,7 @@ export function GoalsDialog({ nutrition, onClose }: { nutrition: Nutrition; onCl
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[min(92vw,24rem)] rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+      className="m-auto w-[min(92vw,24rem)] card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-1 text-lg font-semibold">{t("goals.title")}</h2>
       <p className="mb-4 text-sm text-muted">{t("goals.hint")}</p>
