@@ -27,12 +27,21 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const url = new URL(testDatabaseUrl);
   url.pathname = `/${name}`;
   const { db, pool } = createDatabase(url.toString());
+  // DROP DATABASE ... WITH (FORCE) terminates any connection still open (code 57P01), and pg
+  // reports that as an "error" event; without a listener it crashes the test run. Only that
+  // expected teardown error is ignored; anything else is still thrown.
+  let dropping = false;
+  pool.on("error", (error: Error & { code?: string }) => {
+    if (dropping && error.code === "57P01") return;
+    throw error;
+  });
   const migrationsFolder = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "drizzle");
   await migrate(db, { migrationsFolder });
   return {
     db,
     url: url.toString(),
     async drop() {
+      dropping = true;
       await pool.end();
       await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
       await admin.end();
