@@ -3121,6 +3121,24 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     createTaskList: {
@@ -3151,6 +3169,24 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     deleteTaskList: {
@@ -3175,6 +3211,24 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     renameTaskList: {
@@ -3207,6 +3261,24 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     listTasks: {
@@ -3236,6 +3308,24 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     createTask: {
@@ -3267,6 +3357,24 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     deleteTask: {
@@ -3292,6 +3400,24 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     updateTask: {
@@ -3324,6 +3450,24 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+            /** @description not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description google_error: Google rejected or failed the request (details only in server logs) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getHomeAssistantConnection: {

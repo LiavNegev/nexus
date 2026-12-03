@@ -571,6 +571,8 @@ paths:
       x-contract: strict
       parameters: [{ $ref: "#/components/parameters/Instance" }]
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "200": { description: Google task lists, content: { application/json: { schema: { type: object, required: [connected, lists], properties: { connected: { type: boolean, description: "False until the owner has granted the Tasks scope." }, lists: { type: array, items: { $ref: "#/components/schemas/TaskList" } } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
@@ -580,6 +582,8 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Instance" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [title], properties: { title: { type: string, minLength: 1, maxLength: 200 } } } } } }
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/TaskList" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
   /tasks/lists/{listId}:
@@ -590,6 +594,8 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [title], properties: { title: { type: string, minLength: 1, maxLength: 200 } } } } } }
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/TaskList" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
@@ -598,6 +604,8 @@ paths:
       x-contract: strict
       parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }]
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/NotFound" }
   /tasks/lists/{listId}/tasks:
@@ -610,6 +618,8 @@ paths:
         - { $ref: "#/components/parameters/ListId" }
         - { name: showCompleted, in: query, schema: { type: boolean, default: false } }
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "200": { description: Tasks, content: { application/json: { schema: { type: object, required: [tasks], properties: { tasks: { type: array, items: { $ref: "#/components/schemas/Task" } } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
@@ -619,6 +629,8 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TaskInput" } } } }
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -630,6 +642,8 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }, { $ref: "#/components/parameters/TaskId" }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TaskPatch" } } } }
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -639,6 +653,8 @@ paths:
       x-contract: strict
       parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/ListId" }, { $ref: "#/components/parameters/TaskId" }]
       responses:
+        "409": { description: "not_connected (the owner has not connected Google) or scope_missing (reconnect to grant Tasks)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "google_error: Google rejected or failed the request (details only in server logs)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/NotFound" }
 
