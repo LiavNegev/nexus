@@ -237,6 +237,16 @@ cd ~ && mv home-panel home-panel-v2 && tar -xzf home-panel-backup-2026-12-03/hom
 cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
 ```
 
-## Open
-- CI workflows are committed on local branch `ci/workflows`; pushing needs the `workflow` token
-  scope (`gh auth refresh -h github.com -s workflow`).
+## CI live + slim images ✅ merged PR #20 (2026-12-03)
+- The owner granted the `workflow` scope. All three CI jobs pass: checks + tests, Android,
+  secrets + dependency scan.
+- CI caught two problems, both fixed:
+  - a test-teardown race (pg pool had no error listener);
+  - `cross-spawn` 7.0.6, critical, dev only. It is overridden to 7.1.2.
+- Owner chose "slim images, then ignore what remains":
+  - the worker and agent images now install production dependencies only. Sizes on the live
+    host: worker 2.05 → 1.17 GB, agent 1.42 → 0.48 GB;
+  - `osv-scanner.toml` ignores 5 findings that can't be reached, with reasons
+    (extract-zip ×2, esbuild 0.18, minimatch ×2).
+- Deployed to `~/home-panel`. The previous images are kept as `home-panel-*:v2-pre-slim`.
+  Health ok; worker jobs, Chromium launch and agent startup verified.
