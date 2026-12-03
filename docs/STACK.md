@@ -92,3 +92,41 @@ not on the internet.
 ---
 *v2 additions (OpenAPI, Kotlin Multiplatform, GitHub Actions, GHCR, Home Assistant) are
 explained in the "v2 additions" section below once built.*
+
+## v2 additions
+
+What v2 added, each with the one-line reason it earns its place. All are free and actively
+maintained.
+
+**Server and web**
+
+| Addition | Version | Why |
+|---|---|---|
+| better-auth `bearer()` plugin | (part of better-auth 1.7) | Lets the Android app use a normal session as a token, without a second login system. |
+| better-auth Google provider | (part of better-auth 1.7) | Optional "Sign in with Google" with state + PKCE handled by the library ([google-oauth.md](google-oauth.md)). |
+| `ajv` + `ajv-formats` | 8.x / 3.x | The standard JSON Schema validator: checks every saved space layout against `contracts/layout.schema.json` itself, so the rules live in one file. |
+
+**Contract tooling (developer only, not in the running app)**
+
+| Addition | Version | Why |
+|---|---|---|
+| `@redocly/cli` | 2.x | Lints the OpenAPI contract (`pnpm contract:lint`). |
+| `openapi-typescript` | 7.x | Generates TypeScript types from the contract, so code and contract can't drift (`pnpm contract:check`). |
+
+**Android app (`mobile/`)**
+
+| Addition | Version | Why |
+|---|---|---|
+| Kotlin Multiplatform + Compose Multiplatform | Kotlin 2.4.21, CMP 1.13.0 | One codebase for the app's logic and screens. Stable on Android and iOS (ADR-007), so iOS can come later. |
+| Android Gradle Plugin / Gradle wrapper | AGP 9.5.3 / Gradle 9.9.3 | The standard Android build. The wrapper pins Gradle, so no system install is needed. |
+| Ktor client (OkHttp engine) | 3.6.2 | The HTTP client the generated API client targets. |
+| kotlinx serialization / coroutines / datetime | 1.13.0 / 1.11.0 / 0.8.0 | JSON, background work and dates in shared code. |
+| OpenAPI Generator (Gradle plugin) | 7.28.0 | Generates the app's API client from `contracts/openapi.yaml` at build time. |
+| androidx activity-compose, browser, core-ktx | latest stable | App entry point, and Custom Tabs for sign-in in the system browser. |
+
+Not added on purpose:
+- **No SQLite / SQLDelight on the phone:** the offline cache stores whole responses in a simple
+  file store.
+- **No Tink / security-crypto:** the token is encrypted with a key kept in the Android Keystore.
+- **No grid or drag library for the space editor:** CSS grid and pointer events keep it small
+  and right-to-left aware.
