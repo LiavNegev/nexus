@@ -1,0 +1,28 @@
+# Known findings that cannot reach Nexus, each with the reason (approved by the owner on
+# 2026-12-03). Same policy as pnpm auditConfig in pnpm-workspace.yaml.
+# Any NEW finding still fails CI. Re-check these whenever dependencies are updated, and
+# delete an entry as soon as a fixed version can be used.
+#
+# The worker and agent images install production dependencies only (docker/Dockerfile,
+# worker-deps / agent-deps stages), so the dev-tool findings below are in the lockfile but
+# not in any image. The web image ships only the Next.js standalone output.
+
+[[IgnoredVulns]]
+id = "GHSA-jmr9-qjv8-65gv"
+reason = "extract-zip 2.0.1 (israeli-bank-scrapers -> puppeteer; worker image only). No fixed version exists. Only used to unpack a browser that Puppeteer downloads for itself; builds set PUPPETEER_SKIP_DOWNLOAD=true and the worker launches Debian's Chromium (CHROMIUM_PATH), so no zip is ever extracted."
+
+[[IgnoredVulns]]
+id = "GHSA-7pqw-9j4j-h8q3"
+reason = "extract-zip 2.0.1: same as GHSA-jmr9-qjv8-65gv, never executed."
+
+[[IgnoredVulns]]
+id = "GHSA-67mh-4wv8-2f99"
+reason = "esbuild 0.18.20 (drizzle-kit, devDependency, not in any image). The issue is in esbuild's dev server (serve), which drizzle-kit never starts."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+reason = "minimatch 10.2.6 (typescript-eslint, devDependency, not in any image). Fixed only in minimatch 11, which typescript-eslint does not support yet. Only matches the repo's own lint globs; no user input."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+reason = "minimatch 10.2.6: same as GHSA-c859-jr93-m5j4 (needs an attacker-supplied pattern; lint globs only)."
