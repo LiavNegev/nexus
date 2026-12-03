@@ -16,6 +16,8 @@ allowBuilds:
 overrides:
   basic-ftp: ">=6.2.1"
   chromium-bidi>zod: ">=4.6.6 <5"
+  # cross-spawn < 7.1.0: GHSA-ghv9-86vm-4v8m (critical). Only eslint uses it; 7.1.x is a drop-in fix.
+  cross-spawn: ">=7.1.2 <8"
 
 auditConfig:
   # extract-zip: no patched version exists. Only used when Puppeteer downloads its own
