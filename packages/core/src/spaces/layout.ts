@@ -1,7 +1,7 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import layoutSchema from "../../../../contracts/layout.schema.json";
-import { ADMIN_ONLY_BLOCKS, overlaps, type Layout, type Role } from "./grid";
+import { isAdminOnlyBlock, overlaps, type Layout, type Role } from "./grid";
 
 export * from "./grid";
 
@@ -39,7 +39,7 @@ export function validateLayout(json: unknown, role: Role): LayoutResult {
     seen.add(block.id);
     const { x, w } = block.grid;
     if (x + w > layout.columns) errors.push(`block "${block.id}" does not fit in ${layout.columns} columns (x ${x} + w ${w})`);
-    if (ADMIN_ONLY_BLOCKS.includes(block.type) && role !== "admin") errors.push(`block "${block.id}": ${block.type} is only for admins`);
+    if (isAdminOnlyBlock(block) && role !== "admin") errors.push(`block "${block.id}": ${block.type} is only for admins`);
   }
   for (let i = 0; i < layout.blocks.length; i++) {
     for (let j = i + 1; j < layout.blocks.length; j++) {

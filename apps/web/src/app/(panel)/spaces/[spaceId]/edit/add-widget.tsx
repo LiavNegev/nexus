@@ -2,7 +2,7 @@
 
 import type { InstanceSummary } from "@panel/core/authz";
 import type { Room } from "@panel/core/home-assistant/mapping";
-import { BLOCK_TYPES, moduleForBlock, type BlockType } from "@panel/core/spaces/grid";
+import { BLOCK_TYPES, BRIEF_MODULES, moduleForBlock, type BlockType } from "@panel/core/spaces/grid";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { typeKey } from "@/components/widgets/registry";
@@ -28,8 +28,11 @@ export function AddWidget({ instances, isAdmin, onAdd, onCancel }: { instances: 
   const [instanceId, setInstanceId] = useState("");
   const [loaded, setLoaded] = useState<{ instanceId: string; rooms: Room[] } | null>(null);
   const [pick, setPick] = useState("");
+  // A brief block can show any module with a brief; the editor asks which one.
+  const [briefModule, setBriefModule] = useState<(typeof BRIEF_MODULES)[number]>("calendar");
 
-  const moduleId = type ? moduleForBlock(type) : null;
+  const config = type === "brief" ? { module: briefModule } : undefined;
+  const moduleId = type ? moduleForBlock(type, config) : null;
   const moduleName = moduleId === "tasks" ? tw("types.tasksList") : moduleId ? tRoot(`modules.${moduleId}.name`) : "";
   const options = moduleId ? instances.filter((i) => i.module === moduleId) : [];
   const needsPick = type === "smartHome.room" || type === "smartHome.entity";
@@ -37,7 +40,13 @@ export function AddWidget({ instances, isAdmin, onAdd, onCancel }: { instances: 
   function choose(next: BlockType) {
     setType(next);
     setPick("");
-    const first = instances.find((i) => i.module === moduleForBlock(next));
+    const first = instances.find((i) => i.module === moduleForBlock(next, next === "brief" ? { module: briefModule } : undefined));
+    setInstanceId(first?.id ?? "");
+  }
+
+  function chooseBriefModule(next: (typeof BRIEF_MODULES)[number]) {
+    setBriefModule(next);
+    const first = instances.find((i) => i.module === moduleForBlock("brief", { module: next }));
     setInstanceId(first?.id ?? "");
   }
 
@@ -60,8 +69,8 @@ export function AddWidget({ instances, isAdmin, onAdd, onCancel }: { instances: 
 
   function submit() {
     if (!type || !ready) return;
-    const config = type === "smartHome.room" ? { roomId: pick } : type === "smartHome.entity" ? { entityId: pick } : type === "heading" ? { text: tw("types.heading") } : undefined;
-    onAdd({ type, instanceId: moduleId ? instanceId : undefined, config });
+    const blockConfig = type === "smartHome.room" ? { roomId: pick } : type === "smartHome.entity" ? { entityId: pick } : type === "heading" ? { text: tw("types.heading") } : config;
+    onAdd({ type, instanceId: moduleId ? instanceId : undefined, config: blockConfig });
   }
 
   return (
@@ -80,6 +89,19 @@ export function AddWidget({ instances, isAdmin, onAdd, onCancel }: { instances: 
           </button>
         ))}
       </div>
+
+      {type === "brief" && (
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {t("pickBriefModule")}
+          <select className={selectClass} value={briefModule} onChange={(e) => chooseBriefModule(e.target.value as (typeof BRIEF_MODULES)[number])}>
+            {BRIEF_MODULES.filter((m) => m !== "server" || isAdmin).map((m) => (
+              <option key={m} value={m}>
+                {tRoot(`modules.${m}.name`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {type && moduleId && (
         <label className="flex flex-col gap-1 text-sm font-medium">

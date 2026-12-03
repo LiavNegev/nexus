@@ -1192,7 +1192,8 @@
       "printerStatus": "מדפסת תלת־ממד",
       "nutritionToday": "תזונה להיום",
       "financeSummary": "כספים",
-      "serverStats": "שרת"
+      "serverStats": "שרת",
+      "brief": "תקציר מודול"
     },
     "loading": "טוען…",
     "open": "פתיחה",
@@ -1370,7 +1371,8 @@
       "backToGrid": "חזרה לרשת",
       "previewHint": "כך המרחב נראה על המסך. בטלפון הווידג׳טים מוצגים בעמודה אחת, מלמעלה למטה.",
       "gridHint": "גררו וידג׳ט באמצעות הידית, או בחרו בו והשתמשו בכפתורים או במקשי החצים (Shift + חצים לשינוי גודל).",
-      "overlap": "וידג׳טים לא יכולים לחפוף."
+      "overlap": "וידג׳טים לא יכולים לחפוף.",
+      "pickBriefModule": "איזה מודול?"
     }
   },
   "tasks": {
@@ -1468,6 +1470,116 @@
         "invalidCode": "הקוד שגוי. בדקו שהשעה בטלפון נכונה ונסו את הקוד הנוכחי.",
         "alreadyOn": "האימות הדו־שלבי כבר פועל.",
         "failed": "זה לא עבד. נסו שוב."
+      }
+    }
+  },
+  "briefs": {
+    "heading": "במבט אחד",
+    "open": "פתיחה",
+    "openModule": "פתיחת {module}",
+    "notConnected": "עוד לא מחובר",
+    "setUp": "להגדרה",
+    "notConnectedShared": "{name} עוד לא הגדיר/ה את זה.",
+    "retry": "נסו שוב",
+    "loadFailed": "לא הצלחנו לטעון את הכרטיס.",
+    "refreshFailed": "הרענון נכשל",
+    "loading": "טוען",
+    "updated": "עודכן {time}",
+    "neverUpdated": "עוד לא עודכן",
+    "more": "ועוד {count}",
+    "sharedBy": "משותף על ידי {name}",
+    "noValue": "אין נתונים עדיין",
+    "status": {
+      "ok": "הכול תקין",
+      "warning": "דורש תשומת לב",
+      "error": "יש תקלה",
+      "not_configured": "לא מחובר"
+    },
+    "reasons": {
+      "not_connected": "עוד לא מחובר",
+      "sync_failed": "הסנכרון האחרון נכשל",
+      "resource_high": "העומס על השרת גבוה",
+      "container_down": "קונטיינר לא פעיל",
+      "unavailable": "לא זמין כרגע",
+      "print_failed": "ההדפסה האחרונה נכשלה",
+      "offline": "המדפסת לא מחוברת"
+    },
+    "private": {
+      "hidden": "מוסתר",
+      "show": "לחצו כדי להציג את הסכומים",
+      "hide": "לחצו כדי להסתיר את הסכומים"
+    },
+    "units": {
+      "kcal": "קק״ל"
+    },
+    "calendar": {
+      "today": "היום",
+      "tomorrow": "מחר",
+      "allDay": "כל היום",
+      "empty": "אין אירועים היום ומחר.",
+      "figures": {
+        "today": "אירועים היום"
+      }
+    },
+    "tasks": {
+      "empty": "אין משימות להיום. יופי.",
+      "figures": {
+        "dueToday": "להיום",
+        "overdue": "באיחור"
+      }
+    },
+    "server": {
+      "containers": "{running} פועלים, {stopped} לא פועלים",
+      "dockerDown": "אין חיבור ל-Docker",
+      "figures": {
+        "cpu": "מעבד",
+        "ram": "זיכרון",
+        "disk": "דיסק",
+        "uptime": "זמן פעולה"
+      }
+    },
+    "shopping": {
+      "empty": "הרשימה ריקה",
+      "figures": {
+        "toBuy": "לקנות"
+      }
+    },
+    "finance": {
+      "figures": {
+        "balance": "יתרה",
+        "monthSpending": "הוצאות החודש"
+      }
+    },
+    "nutrition": {
+      "ofGoal": "מתוך {goal} קק״ל",
+      "noGoal": "לא הוגדר יעד יומי",
+      "mealsLogged": "נרשם היום",
+      "noMeals": "עוד לא נרשם כלום היום",
+      "meals": {
+        "breakfast": "ארוחת בוקר",
+        "lunch": "ארוחת צהריים",
+        "dinner": "ארוחת ערב",
+        "snack": "נשנוש"
+      },
+      "figures": {
+        "calories": "קלוריות"
+      }
+    },
+    "printer": {
+      "idle": "במנוחה",
+      "remainingLabel": "נותרו",
+      "states": {
+        "preparing": "מתכוננת",
+        "printing": "מדפיסה",
+        "paused": "מושהית",
+        "finished": "הסתיימה",
+        "failed": "נכשלה",
+        "offline": "לא מחוברת",
+        "unknown": "לא ידוע"
+      },
+      "figures": {
+        "progress": "התקדמות",
+        "remaining": "זמן שנותר"
       }
     }
   }

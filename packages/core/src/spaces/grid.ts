@@ -41,6 +41,8 @@ export const BLOCK_MODULES = {
   "nutrition.today": "nutrition",
   "finance.summary": "finance",
   "server.stats": null,
+  // The module comes from config.module (see moduleForBlock), not from the type.
+  brief: null,
 } as const;
 
 export type BlockType = keyof typeof BLOCK_MODULES;
@@ -53,9 +55,29 @@ export function isBlockType(type: string): type is BlockType {
   return Object.hasOwn(BLOCK_MODULES, type);
 }
 
-/** The module an instance must belong to for this block type; null if the block has no source. */
-export function moduleForBlock(type: string): string | null {
+/** Modules that have a brief (contract: BriefModule). smartHome and apps opt out. */
+export const BRIEF_MODULES = ["calendar", "tasks", "server", "shopping", "finance", "nutrition", "printer"] as const;
+export type BriefModule = (typeof BRIEF_MODULES)[number];
+
+export function isBriefModule(value: unknown): value is BriefModule {
+  return typeof value === "string" && (BRIEF_MODULES as readonly string[]).includes(value);
+}
+
+/**
+ * The module an instance must belong to for this block; null if the block has no source.
+ * A brief block reads its module from config.module; the server brief has no instance.
+ */
+export function moduleForBlock(type: string, config?: Record<string, unknown>): string | null {
+  if (type === "brief") {
+    const module = config?.module;
+    return isBriefModule(module) && module !== "server" ? module : null;
+  }
   return isBlockType(type) ? BLOCK_MODULES[type] : null;
+}
+
+/** Blocks only admins may place: the server stats and the server brief. */
+export function isAdminOnlyBlock(block: Pick<LayoutBlock, "type" | "config">): boolean {
+  return ADMIN_ONLY_BLOCKS.includes(block.type) || (block.type === "brief" && block.config?.module === "server");
 }
 
 export const overlaps = (a: BlockGrid, b: BlockGrid) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -100,6 +122,7 @@ export const DEFAULT_SIZE: Record<BlockType, { w: number; h: number }> = {
   "nutrition.today": { w: 4, h: 3 },
   "finance.summary": { w: 4, h: 3 },
   "server.stats": { w: 4, h: 3 },
+  brief: { w: 4, h: 3 },
 };
 
 /** Whether `grid` fits the columns, stays in the allowed range and touches no other block. */

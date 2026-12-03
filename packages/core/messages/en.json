@@ -1192,7 +1192,8 @@
       "printerStatus": "3D printer",
       "nutritionToday": "Nutrition today",
       "financeSummary": "Finances",
-      "serverStats": "Server"
+      "serverStats": "Server",
+      "brief": "Module brief"
     },
     "loading": "Loading…",
     "open": "Open",
@@ -1370,7 +1371,8 @@
       "backToGrid": "Back to the grid",
       "previewHint": "This is how the space looks on screen. Phones show the widgets in one column, top to bottom.",
       "gridHint": "Drag a widget by its handle, or select it and use the buttons or arrow keys (Shift + arrows to resize).",
-      "overlap": "Widgets cannot overlap."
+      "overlap": "Widgets cannot overlap.",
+      "pickBriefModule": "Which module?"
     }
   },
   "tasks": {
@@ -1468,6 +1470,116 @@
         "invalidCode": "That code is not right. Check the time on your phone and try the current code.",
         "alreadyOn": "Two-step sign-in is already on.",
         "failed": "That did not work. Try again."
+      }
+    }
+  },
+  "briefs": {
+    "heading": "At a glance",
+    "open": "Open",
+    "openModule": "Open {module}",
+    "notConnected": "Not connected yet",
+    "setUp": "Set up",
+    "notConnectedShared": "{name} has not set this up yet.",
+    "retry": "Try again",
+    "loadFailed": "Could not load this card.",
+    "refreshFailed": "Could not refresh",
+    "loading": "Loading",
+    "updated": "Updated {time}",
+    "neverUpdated": "Not updated yet",
+    "more": "+{count} more",
+    "sharedBy": "Shared by {name}",
+    "noValue": "No data yet",
+    "status": {
+      "ok": "All good",
+      "warning": "Needs attention",
+      "error": "Problem",
+      "not_configured": "Not connected"
+    },
+    "reasons": {
+      "not_connected": "Not connected yet",
+      "sync_failed": "The last sync failed",
+      "resource_high": "Resource use is high",
+      "container_down": "A container is down",
+      "unavailable": "Not available right now",
+      "print_failed": "The last print failed",
+      "offline": "The printer is offline"
+    },
+    "private": {
+      "hidden": "Hidden",
+      "show": "Tap to show the amounts",
+      "hide": "Tap to hide the amounts"
+    },
+    "units": {
+      "kcal": "kcal"
+    },
+    "calendar": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "allDay": "All day",
+      "empty": "Nothing today or tomorrow.",
+      "figures": {
+        "today": "Events today"
+      }
+    },
+    "tasks": {
+      "empty": "Nothing due today. Nice.",
+      "figures": {
+        "dueToday": "Due today",
+        "overdue": "Overdue"
+      }
+    },
+    "server": {
+      "containers": "{running} running, {stopped} stopped",
+      "dockerDown": "Docker is not reachable",
+      "figures": {
+        "cpu": "CPU",
+        "ram": "Memory",
+        "disk": "Disk",
+        "uptime": "Uptime"
+      }
+    },
+    "shopping": {
+      "empty": "The list is empty",
+      "figures": {
+        "toBuy": "To buy"
+      }
+    },
+    "finance": {
+      "figures": {
+        "balance": "Balance",
+        "monthSpending": "Spent this month"
+      }
+    },
+    "nutrition": {
+      "ofGoal": "of {goal} kcal",
+      "noGoal": "No daily goal set",
+      "mealsLogged": "Logged today",
+      "noMeals": "Nothing logged yet today",
+      "meals": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "snack": "Snack"
+      },
+      "figures": {
+        "calories": "Calories"
+      }
+    },
+    "printer": {
+      "idle": "Idle",
+      "remainingLabel": "remaining",
+      "states": {
+        "preparing": "Preparing",
+        "printing": "Printing",
+        "paused": "Paused",
+        "finished": "Finished",
+        "failed": "Failed",
+        "offline": "Offline",
+        "unknown": "Unknown"
+      },
+      "figures": {
+        "progress": "Progress",
+        "remaining": "Time left"
       }
     }
   }

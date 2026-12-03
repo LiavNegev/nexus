@@ -1,14 +1,13 @@
 import type { Database } from "@panel/db";
 import { schema } from "@panel/db";
-import type { FinanceAccountKind } from "@panel/db/schema";
 import { eq } from "drizzle-orm";
 import { resolveAnyAccess, type Access, type InstanceAccess, type ShareableModule } from "../authz";
 import { listEventsInRange, type EventView } from "../calendar-store";
 import { listContainers } from "../docker";
-import { israelDay } from "../finance";
-import { listAccounts, monthlyTotals } from "../finance-store";
+import { getFinanceSummary, type FinanceBalanceGroup, type FinanceSummaryData } from "../finance-summary";
 import type { Entity, Room } from "../home-assistant/mapping";
 import { getRooms } from "../home-assistant/store";
+import { israelDay } from "../finance";
 import { getNutritionDay } from "../nutrition-store";
 import type { Goals, Nutrients } from "../nutrition";
 import type { PrinterStatus } from "../printer/bambu";
@@ -16,7 +15,8 @@ import { getPrinterStatus } from "../printer/store";
 import { HOST_STATE_KEY, type DiskUsage, type HostState } from "../server-metrics";
 import { getShoppingData, type ShoppingData } from "../shopping-store";
 import { getTaskLists, listTasks, TasksError, type TaskListView, type TaskView } from "../tasks-store";
-import { isBlockType, moduleForBlock, type BlockType, type LayoutBlock, type Role } from "./grid";
+import { getBrief } from "../briefs";
+import { isBlockType, isBriefModule, moduleForBlock, type BlockType, type LayoutBlock, type Role } from "./grid";
 
 /**
  * Widget data (contract: WidgetData). One registry entry per block type says which module a
@@ -48,22 +48,6 @@ export interface NutritionTodayData {
   goals: Goals | null;
 }
 
-export interface FinanceBalanceGroup {
-  kind: FinanceAccountKind;
-  currency: string;
-  /** Sum of the balances of this kind and currency (accounts without a balance count as 0). */
-  total: number;
-  accounts: number;
-}
-
-export interface FinanceSummaryData {
-  balances: FinanceBalanceGroup[];
-  /** Money in/out this calendar month in Israel, shekels only. */
-  month: { month: string; cardSpending: number; bankIncome: number; bankExpenses: number };
-  /** The most recent balance reading, ISO date-time, or null. */
-  balancesAt: string | null;
-}
-
 export interface ServerStatsData {
   sampledAt: string | null;
   cpuPct: number | null;
@@ -90,6 +74,8 @@ export interface CalendarAgendaData {
 
 export type ShoppingListData = ShoppingData;
 
+export type { FinanceBalanceGroup, FinanceSummaryData };
+
 // ---- registry ----
 
 interface LoadContext {
@@ -115,29 +101,6 @@ const str = (value: unknown, fallback = ""): string => (typeof value === "string
 
 async function loadRooms(ctx: LoadContext): Promise<Room[]> {
   return ctx.memo(`rooms:${ctx.access.ownerId}:${ctx.access.access}`, () => getRooms(ctx.db, ctx.access.ownerId, ctx.access.access));
-}
-
-async function financeSummary(ctx: LoadContext): Promise<FinanceSummaryData> {
-  const ownerId = ctx.access.ownerId;
-  const [accounts, card, bank] = await Promise.all([listAccounts(ctx.db, ownerId), monthlyTotals(ctx.db, ownerId, "card", 1), monthlyTotals(ctx.db, ownerId, "bank", 1)]);
-  const groups = new Map<string, FinanceBalanceGroup>();
-  let balancesAt: string | null = null;
-  for (const a of accounts) {
-    const key = `${a.kind}:${a.currency}`;
-    const group = groups.get(key) ?? { kind: a.kind, currency: a.currency, total: 0, accounts: 0 };
-    group.total += a.balance ?? 0;
-    group.accounts += 1;
-    groups.set(key, group);
-    if (a.balanceAt && (!balancesAt || a.balanceAt > balancesAt)) balancesAt = a.balanceAt;
-  }
-  const month = israelDay(new Date()).slice(0, 7);
-  const cardNow = card.find((m) => m.month === month);
-  const bankNow = bank.find((m) => m.month === month);
-  return {
-    balances: [...groups.values()],
-    month: { month, cardSpending: cardNow?.expenses ?? 0, bankIncome: bankNow?.income ?? 0, bankExpenses: bankNow?.expenses ?? 0 },
-    balancesAt,
-  };
 }
 
 async function serverStats(ctx: LoadContext): Promise<ServerStatsData> {
@@ -225,9 +188,29 @@ export const WIDGETS: Record<BlockType, WidgetDefinition> = {
       return { day: today, totals: day.totals, goals: day.goals } satisfies NutritionTodayData;
     },
   },
-  "finance.summary": { module: "finance", load: financeSummary },
+  "finance.summary": { module: "finance", load: (ctx) => getFinanceSummary(ctx.db, ctx.access.ownerId) },
   "server.stats": { module: null, adminOnly: true, load: serverStats },
+  // Authorised and loaded by loadBriefBlock (the module comes from config), never through this entry.
+  brief: { module: null, load: async () => ({}) },
 };
+
+/**
+ * brief: config.module picks the module. getBrief authorises again (same rules as the home page),
+ * and a source of another module reads as "no access", like any other block.
+ */
+async function loadBriefBlock(db: Database, caller: WidgetCaller, block: LayoutBlock): Promise<WidgetData> {
+  const module = block.config?.module;
+  if (!isBriefModule(module)) return { type: "brief", error: "not_found" };
+  const instanceId = block.source?.instanceId ?? null;
+  if (module !== "server") {
+    const found = instanceId ? await resolveAnyAccess(db, caller.id, instanceId, "view") : null;
+    if (!found || found.module !== moduleForBlock("brief", block.config)) return { type: "brief", error: "not_found" };
+    const brief = await getBrief(db, caller, module, instanceId);
+    return brief ? { type: "brief", permission: found.access, data: brief } : { type: "brief", error: "not_found" };
+  }
+  const brief = await getBrief(db, caller, module, null);
+  return brief ? { type: "brief", data: brief } : { type: "brief", error: "not_found" };
+}
 
 /** Loads one block. Never throws: a failing block must not fail the batch. */
 export async function loadWidgetData(
@@ -240,6 +223,7 @@ export async function loadWidgetData(
   if (!isBlockType(type)) return { type, error: "unsupported" };
   const def = WIDGETS[type];
   try {
+    if (type === "brief") return await loadBriefBlock(db, caller, block);
     if (def.adminOnly && caller.role !== "admin") return { type, error: "not_found" };
     if (type === "heading") return { type, data: {} };
 

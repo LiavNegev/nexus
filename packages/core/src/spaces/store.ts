@@ -62,7 +62,7 @@ export async function getSpace(db: Database, ownerId: string, id: string, versio
  * module the block type implies. Returns the offending block ids.
  */
 async function checkSources(db: Database, callerId: string, layout: Layout): Promise<string[]> {
-  const sourced = layout.blocks.filter((b) => moduleForBlock(b.type) !== null);
+  const sourced = layout.blocks.filter((b) => moduleForBlock(b.type, b.config) !== null);
   const ids = sourced.map((b) => b.source?.instanceId).filter((id): id is string => !!id);
   if (!ids.length) return [];
   const readable = await readableInstanceIds(db, callerId, ids);
@@ -72,7 +72,7 @@ async function checkSources(db: Database, callerId: string, layout: Layout): Pro
   return sourced
     .filter((b) => {
       const id = b.source?.instanceId;
-      return !id || !readable.has(id) || modules.get(id) !== moduleForBlock(b.type);
+      return !id || !readable.has(id) || modules.get(id) !== moduleForBlock(b.type, b.config);
     })
     .map((b) => b.id);
 }
