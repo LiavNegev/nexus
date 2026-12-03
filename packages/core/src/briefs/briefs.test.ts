@@ -17,8 +17,8 @@ const host = (over: Partial<Parameters<typeof serverBriefFrom>[0] & object> = {}
   memTotal: 16 * GB,
   uptimeS: 90_000,
   disks: [
-    { label: "root", total: 100 * GB, used: 40 * GB, path: "/", free: 60 * GB },
-    { label: "data", total: 100 * GB, used: 70 * GB, path: "/data", free: 30 * GB },
+    { label: "root", total: 100 * GB, used: 40 * GB },
+    { label: "data", total: 100 * GB, used: 70 * GB },
   ],
   ...over,
 });
@@ -41,7 +41,7 @@ describe("server brief", () => {
     expect(serverBriefFrom(host({ cpuPct: 85 }) as never, [up])).toMatchObject({ status: "ok" });
     expect(serverBriefFrom(host({ cpuPct: 86 }) as never, [up])).toMatchObject({ status: "warning", reason: "resource_high" });
     expect(serverBriefFrom(host({ memUsed: 15 * GB }) as never, [up])).toMatchObject({ status: "warning", reason: "resource_high" });
-    const fullDisk = host({ disks: [{ label: "d", total: 100 * GB, used: 90 * GB, path: "/", free: 10 * GB }] });
+    const fullDisk = host({ disks: [{ label: "d", total: 100 * GB, used: 90 * GB }] });
     expect(serverBriefFrom(fullDisk as never, [up])).toMatchObject({ status: "warning", reason: "resource_high" });
   });
 

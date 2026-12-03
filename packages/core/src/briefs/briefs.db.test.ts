@@ -128,7 +128,7 @@ suite("briefs (real database)", () => {
     it("finance: not_configured without connections, private, and sync_failed when the last sync failed", async () => {
       expect(await getBrief(t.db, mallory, "finance", null)).toMatchObject({ status: "not_configured", reason: "not_connected", private: true });
       const conn = async (status: "ok" | "error") => {
-        const [row] = await t.db.insert(schema.financeConnections).values({ userId: owner.id, provider: "hapoalim", label: status, credentialsEnc: "x", status }).returning({ id: schema.financeConnections.id });
+        const [row] = await t.db.insert(schema.financeConnections).values({ userId: owner.id, provider: "yahav", label: status, credentialsEnc: "x", status }).returning({ id: schema.financeConnections.id });
         return row!.id;
       };
       const good = await conn("ok");
