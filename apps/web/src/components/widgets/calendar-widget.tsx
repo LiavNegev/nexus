@@ -42,7 +42,7 @@ export function CalendarWidget({ title, data, href }: WidgetProps<CalendarAgenda
               <ul className="flex flex-col gap-0.5">
                 {group.events.map((event) => (
                   <li key={event.id} className="flex gap-2">
-                    <span className="w-12 shrink-0 text-muted tabular-nums">{event.allDay ? t("allDay") : time.format(new Date(event.start))}</span>
+                    <span className="w-12 shrink-0 text-muted font-mono tabular-nums">{event.allDay ? t("allDay") : time.format(new Date(event.start))}</span>
                     <span className="min-w-0 truncate font-medium">{event.title || "—"}</span>
                   </li>
                 ))}

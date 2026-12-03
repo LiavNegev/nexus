@@ -14,10 +14,39 @@ and type. It is architect-owned; a redesign changes only this file.
 - **Never edit `tokens.css` by hand.** `pnpm tokens:check` fails when it is stale; it is part of
   `pnpm contract:check`, so CI catches a forgotten `pnpm tokens`.
 - A colour that is not in the token file must not be hard-coded in a component. Propose a token
-  to the architect; until it exists it may live in `globals.css` with a comment (today:
-  `--danger-fg`).
+  to the architect; until it exists it may live in `globals.css` with a comment.
 - **Android** reads the same JSON file and generates its Kotlin theme from it (ADR-012), so a
   value changed here changes both clients.
+
+## The Liav Lab palette: what each colour means (ADR-019)
+
+The source brief is [design/redesign-brief.md](design/redesign-brief.md); the contrast figures
+there are checked again when tokens change. One colour, one meaning:
+
+| Token | Means | Examples |
+|---|---|---|
+| `accent` (Lab Orange dark, Ember light) | **"Orange is the spark":** only the current selection, the main action on a screen, and things that are live or need attention | current menu item (soft orange row + 3px bar on the start edge), primary buttons, unread count, focus ring, a print in progress, "update available" |
+| `accent-soft` + `accent-soft-fg` | selected chips and rows | chosen category, current version |
+| `accent-hover` | hover of orange things | primary button hover |
+| `text` / `muted` / `border` / `surface-2` | everything else | links (text colour, underline on hover, chevron), segmented controls (gray thumb), chart lines (text colour, 8% area), meters (gray) |
+| `success` | OK, running, income | LED of a running container, income bars, gains |
+| `warning` | needs a look | meters from 80%, temperature from 75 °C |
+| `danger` | real failures only, always with a glyph (▼, −, alert icon) | down container, meters from 90%, losses |
+
+Rules that go with it:
+- Colour is never the only signal: an LED always has a text label; money down has a sign or ▼.
+- **Numbers** (metrics, times, sizes, amounts) use `font-mono tabular-nums` (JetBrains Mono,
+  loaded with `next/font` at build time and served by the panel itself; Hebrew letters and ₪
+  inside a number fall back to Heebo). On Android: `NexusNumbers`.
+- **Money:** only `formatMoney` / `useMoney` and `<Money>` from `apps/web/src/lib/money.tsx`.
+  `exact` (2 decimals) for the net-worth figure, balances, single transactions and tooltips;
+  `whole` for summaries, changes, axes and widgets.
+- **Status LEDs:** `<Led>` in `components/ui.tsx`: glowing dot for OK/live/warning/danger, hollow
+  ring for stopped. Only things that are working right now pulse, and never with reduced motion.
+- **Server meters:** `<SegmentedMeter>` (20 blocks).
+- The wordmark (NEX + orange US) appears once, at the top of the side menu (and on the Android
+  setup screen).
+- With `prefers-reduced-motion: reduce`, `globals.css` turns off every transition and animation.
 
 ## How dark mode is chosen (ADR-013)
 
@@ -26,7 +55,7 @@ and type. It is architect-owned; a redesign changes only this file.
   renders the signed-in user's explicit choice onto `<html>` on the server, so there is no
   flash; for `system` the next-themes inline script resolves the OS setting before paint.
 - The Tailwind `dark:` variant is `[data-theme="dark"]`.
-- The theme button in the app shell applies the change at once and saves it with
+- The theme choice in the account menu (the person icon in the top bar) applies the change at once and saves it with
   `PATCH /api/v1/me {theme}`. `ThemeSync` makes the saved value win over the copy next-themes
   keeps in localStorage (for example after changing it on another device).
 - Pure helpers (`apps/web/src/lib/theme.ts`, `resolveLocale` in `src/i18n/config.ts`) hold the

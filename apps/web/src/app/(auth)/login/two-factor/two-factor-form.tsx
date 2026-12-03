@@ -69,7 +69,7 @@ export function TwoFactorForm({ next }: { next: string }) {
           </p>
         )}
         {finished ? (
-          <Link href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} className="text-center text-sm font-medium text-accent hover:underline">
+          <Link href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} className="text-center text-sm font-medium text-text underline underline-offset-4">
             {t("startAgain")}
           </Link>
         ) : (
@@ -80,7 +80,7 @@ export function TwoFactorForm({ next }: { next: string }) {
       </form>
       <button
         type="button"
-        className="mt-4 text-sm font-medium text-accent hover:underline"
+        className="mt-4 text-sm font-medium text-text underline underline-offset-4"
         onClick={() => {
           setBackup((value) => !value);
           setError(null);

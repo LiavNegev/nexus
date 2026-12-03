@@ -9,7 +9,7 @@ import { MarkAllReadButton, MarkReadButton } from "./buttons";
 import { relativeTime } from "@/lib/format";
 
 const severityDot = {
-  info: "bg-accent",
+  info: "bg-muted",
   warning: "bg-warning",
   critical: "bg-danger",
 } as const;

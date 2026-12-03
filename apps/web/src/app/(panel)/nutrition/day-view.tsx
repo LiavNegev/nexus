@@ -35,7 +35,7 @@ export function DayView({ nutrition, onSetGoals }: { nutrition: Nutrition; onSet
                   {entries.length > 0 && <span className="ms-2 text-sm font-normal text-muted">{t("kcal", { value: Math.round(calories) })}</span>}
                 </h2>
                 {!readOnly && (
-                  <Button variant="ghost" className="h-8 px-2 text-accent" onClick={() => setAdding(meal)} aria-label={t("addTo", { meal: t(`meals.${meal}`) })}>
+                  <Button variant="ghost" className="h-8 px-2 text-text" onClick={() => setAdding(meal)} aria-label={t("addTo", { meal: t(`meals.${meal}`) })}>
                     <Plus aria-hidden className="size-4" />
                     {t("add")}
                   </Button>
@@ -80,7 +80,7 @@ function DayNav({ day, today, onChange }: { day: string; today: string; onChange
         <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
       </Button>
       {day !== today && (
-        <Button variant="ghost" className="text-accent" onClick={() => onChange(today)}>
+        <Button variant="ghost" className="text-text" onClick={() => onChange(today)}>
           {t("backToToday")}
         </Button>
       )}
@@ -100,7 +100,7 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-sm text-muted">{isToday ? t("eaten") : t("eatenThatDay")}</div>
-          <div className="text-3xl font-bold tabular-nums">
+          <div className="text-3xl font-bold font-mono tabular-nums">
             {number(totals.calories)}
             <span className="ms-1.5 text-base font-medium text-muted">{goal ? t("ofGoal", { goal: number(goal) }) : t("kcalUnit")}</span>
           </div>
@@ -111,7 +111,7 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
           </div>
         ) : (
           onSetGoals && (
-            <Button variant="ghost" className="text-accent" onClick={onSetGoals}>
+            <Button variant="ghost" className="text-text" onClick={onSetGoals}>
               {t("goals.set")}
             </Button>
           )
@@ -119,7 +119,7 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
       </div>
       {goal !== null && (
         <div className="h-2.5 overflow-hidden rounded-full bg-surface-2" role="meter" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={totals.calories} aria-label={t("eaten")}>
-          <div className={cn("h-full rounded-full transition-all", left !== null && left < 0 ? "bg-danger" : "bg-accent")} style={{ width: `${pct}%` }} />
+          <div className={cn("h-full rounded-full transition-all", left !== null && left < 0 ? "bg-danger" : "bg-muted")} style={{ width: `${pct}%` }} />
         </div>
       )}
       <div className="grid grid-cols-3 gap-4">
@@ -130,7 +130,7 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
             <div key={macro.key} className="flex flex-col gap-1.5">
               <div className="flex flex-col text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-1">
                 <span className="font-medium">{t(`macros.${macro.key}`)}</span>
-                <span className="text-xs tabular-nums whitespace-nowrap text-muted sm:text-sm">
+                <span className="text-xs font-mono tabular-nums whitespace-nowrap text-muted sm:text-sm">
                   {/* Isolated left to right, so "33 / 150" never reads as "150 / 33" in Hebrew. */}
                   <bdi dir="ltr">
                     {number(value)}
@@ -155,7 +155,7 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
   const number = useNumber();
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 py-2 text-start hover:text-accent">
+      <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 py-2 text-start hover:text-text">
         <span className="emoji w-6 text-center text-xl" aria-hidden>
           {entry.emoji ?? "🍽️"}
         </span>
@@ -165,7 +165,7 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
             {amountText(t, entry.amount, entry.unit, entry.unitLabel)} · {t("macroLine", { protein: number(entry.protein), carbs: number(entry.carbs), fat: number(entry.fat) })}
           </span>
         </span>
-        <span className="text-sm font-medium tabular-nums">{t("kcal", { value: Math.round(entry.calories) })}</span>
+        <span className="text-sm font-medium font-mono tabular-nums">{t("kcal", { value: Math.round(entry.calories) })}</span>
       </button>
     </li>
   );
@@ -259,7 +259,7 @@ export function MealSelect({ value, onChange }: { value: MealSlot; onChange: (me
             role="radio"
             aria-checked={value === meal}
             onClick={() => onChange(meal)}
-            className={cn("cursor-pointer rounded-md px-1 py-1.5 text-xs font-medium transition", value === meal ? "bg-accent-soft text-accent" : "text-muted hover:text-text")}
+            className={cn("cursor-pointer rounded-md px-1 py-1.5 text-xs font-medium transition", value === meal ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {t(`meals.${meal}`)}
           </button>

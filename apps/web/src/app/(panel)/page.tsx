@@ -1,6 +1,6 @@
 import { listInstances } from "@panel/core/authz";
 import { getCalendarState, listEventsInRange, type EventView } from "@panel/core/calendar-store";
-import { getModule, modules } from "@panel/core/modules";
+import { getModule } from "@panel/core/modules";
 import { countUnread } from "@panel/core/notifications";
 import { getShoppingData } from "@panel/core/shopping-store";
 import { listSpaces } from "@panel/core/spaces/store";
@@ -9,8 +9,8 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ModuleIcon } from "@/components/module-icon";
-import { Card, StatusBadge } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { GoLink } from "@/components/go-link";
+import { Card, Led } from "@/components/ui";
 import { relativeTime } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -42,8 +42,6 @@ export default async function DashboardPage() {
     listSpaces(db, user.id),
   ]);
   const shared = instances.shared.filter((i) => getModule(i.module));
-  // System modules (server, apps) are admin-only.
-  const visibleModules = modules.filter((m) => m.kind === "shareable" || user.role === "admin");
   const onList = shopping.items.filter((item) => item.state !== "off").length;
   const dueCount = shopping.items.filter((item) => item.isDue).length;
 
@@ -78,9 +76,7 @@ export default async function DashboardPage() {
         <Card className="sm:col-span-2 lg:col-span-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-sm font-medium text-muted">{t("calendar.widget.title")}</h2>
-            <Link href="/calendar" className="text-sm font-medium text-accent hover:underline">
-              {t("calendar.widget.open")}
-            </Link>
+            <GoLink href="/calendar">{t("calendar.widget.open")}</GoLink>
           </div>
           {agenda.length === 0 ? (
             <p className="mt-2 text-muted">{t(calendarConnected ? "calendar.widget.empty" : "calendar.widget.notConnected")}</p>
@@ -92,7 +88,7 @@ export default async function DashboardPage() {
                   <ul className="flex flex-col gap-1.5">
                     {group.events.slice(0, MAX_UPCOMING).map((event) => (
                       <li key={event.id} className="flex gap-3 text-sm">
-                        <span className="w-14 shrink-0 text-muted tabular-nums">{event.allDay ? t("calendar.allDay") : time.format(new Date(event.start))}</span>
+                        <span className="w-14 shrink-0 font-mono text-muted tabular-nums">{event.allDay ? t("calendar.allDay") : time.format(new Date(event.start))}</span>
                         <span className="min-w-0 truncate font-medium">{event.title || "—"}</span>
                       </li>
                     ))}
@@ -105,22 +101,22 @@ export default async function DashboardPage() {
         <Card>
           <h2 className="text-sm font-medium text-muted">{t("nav.notifications")}</h2>
           <p className="mt-2 text-lg font-semibold">{t("dashboard.unread", { count: unread })}</p>
-          <Link href="/notifications" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">
+          <GoLink href="/notifications" className="mt-3">
             {t("dashboard.viewAll")}
-          </Link>
+          </GoLink>
         </Card>
         <Card>
           <h2 className="text-sm font-medium text-muted">{t("modules.shopping.name")}</h2>
           <p className="mt-2 text-lg font-semibold">{t("shopping.widget", { count: onList })}</p>
           {dueCount > 0 && <p className="text-sm text-warning">{t("shopping.widgetDue", { count: dueCount })}</p>}
-          <Link href="/shopping" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">
+          <GoLink href="/shopping" className="mt-3">
             {t("shopping.openList")}
-          </Link>
+          </GoLink>
         </Card>
         <Card>
           <h2 className="text-sm font-medium text-muted">{t("dashboard.worker")}</h2>
           <p className="mt-2 flex items-center gap-2 text-lg font-semibold">
-            <span className={cn("size-2.5 shrink-0 rounded-full", workerHealthy ? "bg-accent" : "bg-danger")} />
+            <Led tone={workerHealthy ? "ok" : "danger"} />
             {workerText}
           </p>
         </Card>
@@ -130,13 +126,11 @@ export default async function DashboardPage() {
         <section>
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">{t("spaces.myHome")}</h2>
-            <Link href="/spaces" className="text-sm font-medium text-accent hover:underline">
-              {t("spaces.title")}
-            </Link>
+            <GoLink href="/spaces">{t("spaces.title")}</GoLink>
           </div>
           <div className="flex flex-wrap gap-2">
             {mySpaces.map((space) => (
-              <Link key={space.id} href={`/spaces/${space.id}`} className="rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium transition hover:border-accent">
+              <Link key={space.id} href={`/spaces/${space.id}`} className="rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium transition hover:border-muted">
                 {space.name}
               </Link>
             ))}
@@ -152,9 +146,9 @@ export default async function DashboardPage() {
               const m = getModule(instance.module)!;
               return (
                 <Link key={instance.id} href={`${m.href}?instance=${instance.id}`} className="group">
-                  <Card className="h-full transition group-hover:border-accent">
+                  <Card className="h-full transition group-hover:border-muted">
                     <div className="flex items-start justify-between gap-3">
-                      <span className="rounded-lg bg-accent-soft p-2.5 text-accent">
+                      <span className="rounded-lg bg-surface-2 p-2.5 text-muted">
                         <ModuleIcon name={m.icon} className="size-5" />
                       </span>
                       <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted">
@@ -171,25 +165,6 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">{t("dashboard.modules")}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleModules.map((m) => (
-            <Link key={m.id} href={m.href} className="group">
-              <Card className="h-full transition group-hover:border-accent">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="rounded-lg bg-accent-soft p-2.5 text-accent">
-                    <ModuleIcon name={m.icon} className="size-5" />
-                  </span>
-                  <StatusBadge status={m.status} label={t(`status.${m.status}`)} />
-                </div>
-                <h3 className="mt-4 font-semibold">{t(`modules.${m.id}.name`)}</h3>
-                <p className="mt-1 text-sm text-muted">{t(`modules.${m.id}.description`)}</p>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

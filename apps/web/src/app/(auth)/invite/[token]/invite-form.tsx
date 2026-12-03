@@ -86,7 +86,7 @@ export function InviteForm({ token, email, google }: { token: string; email: str
           {google.httpsUrl ? (
             <p className="text-sm text-muted">
               {t("googleNeedsHttps")}{" "}
-              <a href={google.httpsUrl} className="font-medium text-accent hover:underline">
+              <a href={google.httpsUrl} className="font-medium text-text underline underline-offset-4">
                 {t("googleOpenHttps")}
               </a>
             </p>

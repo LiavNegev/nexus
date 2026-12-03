@@ -124,7 +124,7 @@ function ItemRow({
           className={cn(
             "flex shrink-0 items-center justify-center rounded-full border-2 transition",
             large ? "size-7" : "size-6",
-            checked ? "border-accent bg-accent text-accent-fg" : "border-muted",
+            checked ? "border-text bg-text text-bg" : "border-muted",
           )}
         >
           {checked && <Check aria-hidden className="size-4" strokeWidth={3} />}
@@ -243,7 +243,7 @@ function Suggestions({
   const format = useFormatter();
   const now = useNow();
   return (
-    <Card className="border-accent/40 p-0">
+    <Card className="p-0">
       <div className="border-b border-border px-4 py-3">
         <h2 className="font-semibold">{t("suggestions")}</h2>
         <p className="text-sm text-muted">{t("suggestionsHint")}</p>

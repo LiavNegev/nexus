@@ -19,6 +19,10 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
@@ -28,6 +32,8 @@
   --color-fat: var(--fat);
   --color-danger-fg: var(--danger-fg);
   --font-sans: var(--font-heebo), system-ui, sans-serif;
+  /* Heebo second: a Hebrew word or ₪ inside a number cell still renders in Heebo. */
+  --font-mono: var(--font-jetbrains), var(--font-heebo), ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 body {
@@ -64,5 +70,33 @@ body {
   select,
   textarea {
     font-size: max(16px, 1em);
+  }
+}
+
+/* Status LEDs (components/ui.tsx Led): a faint glow in the LED's own colour. */
+.led-glow {
+  box-shadow: 0 0 6px currentColor;
+}
+/* Only things that are working right now pulse, and only when motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .led-pulse {
+    animation: led-pulse 2s ease-in-out infinite;
+  }
+}
+@keyframes led-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+
+/* People who ask for less motion get none: no fades, no chart transitions, no LED pulse. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
   }
 }

@@ -24,7 +24,7 @@ export function AdminApp({ currentUserId }: { currentUserId: string }) {
             role="tab"
             aria-selected={tab === value}
             onClick={() => setTab(value)}
-            className={cn("cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition", tab === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text")}
+            className={cn("cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition", tab === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {t(`tabs.${value}`)}
           </button>

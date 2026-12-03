@@ -8,11 +8,19 @@ import { LineChart, type ChartSeries } from "@/components/line-chart";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { monthsInRange, partialFirstMonth, runningTotals, summarize } from "./cash-flow-data";
-import { useMoney } from "./money";
+import { Money, useMoney } from "@/lib/money";
 
-type Range = "month" | "3m" | "1y";
-const RANGES: Range[] = ["month", "3m", "1y"];
-const MONTHS: Record<Exclude<Range, "month">, number> = { "3m": 3, "1y": 12 };
+// The same ranges and words as the net-worth chart on this page.
+type Range = "1m" | "3m" | "1y" | "all";
+const RANGES: Range[] = ["1m", "3m", "1y", "all"];
+const MONTHS: Record<Exclude<Range, "1m" | "all">, number> = { "3m": 3, "1y": 12 };
+
+/** How many calendar months from the first month with data up to this one, both included. */
+function monthsSinceFirst(months: readonly MonthTotals[], current: string): number {
+  const first = months.reduce((min, m) => (m.month < min ? m.month : min), current);
+  const index = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+  return index(current) - index(first) + 1;
+}
 
 /** Noon UTC keeps the day the same in every time zone the chart may be shown in. */
 const toTime = (day: string) => Date.parse(`${day}T12:00:00Z`);
@@ -32,10 +40,10 @@ interface CashFlowProps {
 export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps) {
   const t = useTranslations("finance.cashFlow");
   const locale = useLocale();
-  const wholeMoney = useMoney(0);
-  const signedWholeMoney = useMoney(0, { signed: true });
+  const wholeMoney = useMoney("whole");
+  const signedWholeMoney = useMoney("whole", { signed: true });
   const money = useMoney();
-  const signedMoney = useMoney(2, { signed: true });
+  const signedMoney = useMoney("exact", { signed: true });
   const [range, setRange] = useState<Range>("3m");
 
   if (months.length === 0) {
@@ -50,11 +58,12 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
   const currentMonth = today.slice(0, 7);
   // Card purchases of this month reach the bank only with next month's bill.
   const cardThisMonth = cardMonths.find((m) => m.month === currentMonth)?.expenses ?? 0;
-  const shown = range === "month" ? months.filter((m) => m.month === currentMonth) : monthsInRange(months, currentMonth, MONTHS[range]);
+  const count = range === "all" ? monthsSinceFirst(months, currentMonth) : range === "1m" ? 1 : MONTHS[range];
+  const shown = range === "1m" ? months.filter((m) => m.month === currentMonth) : monthsInRange(months, currentMonth, count);
   const summary = summarize(shown, currentMonth, partialFirstMonth(months, currentMonth));
-  const quietMonth = range === "month" && summary.income === 0 && summary.expenses === 0;
+  const quietMonth = range === "1m" && summary.income === 0 && summary.expenses === 0;
   const series: BarSeries[] = [
-    { id: "income", label: t("income"), tone: "accent" },
+    { id: "income", label: t("income"), tone: "success" },
     { id: "expenses", label: t("expenses"), tone: "danger" },
   ];
 
@@ -71,7 +80,7 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
               onClick={() => setRange(value)}
               className={cn(
                 "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition",
-                range === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text",
+                range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
               )}
             >
               {t(`ranges.${value}`)}
@@ -82,18 +91,18 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
 
       {/* Whole shekels: three totals side by side must fit a phone. Exact amounts are in the tooltips. */}
       <dl className="grid grid-cols-3 gap-3">
-        <Figure label={t("income")} value={wholeMoney(summary.income)} dot="bg-accent" />
+        <Figure label={t("income")} value={wholeMoney(summary.income)} dot="bg-success" />
         <Figure label={t("expenses")} value={wholeMoney(summary.expenses)} dot="bg-danger" />
         <Figure
           label={summary.net >= 0 ? t("left") : t("over")}
           value={signedWholeMoney(summary.net)}
-          className={summary.net >= 0 ? "text-accent" : "text-danger"}
+          className={summary.net >= 0 ? "text-success" : "text-danger"}
         />
       </dl>
 
       {quietMonth ? (
         <p className="py-6 text-center text-sm text-muted">{t("noMovements")}</p>
-      ) : range === "month" ? (
+      ) : range === "1m" ? (
         <MonthChart
           days={days}
           today={today}
@@ -122,8 +131,8 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
           footer={(group) => {
             const net = (group.values[0] ?? 0) - (group.values[1] ?? 0);
             return (
-              <div className={cn("mt-0.5 border-t border-border pt-0.5 font-medium", net >= 0 ? "text-accent" : "text-danger")}>
-                {net >= 0 ? t("left") : t("over")}: <bdi>{signedMoney(net)}</bdi>
+              <div className={cn("mt-0.5 border-t border-border pt-0.5 font-medium", net >= 0 ? "text-success" : "text-danger")}>
+                {net >= 0 ? t("left") : t("over")}: <Money value={signedMoney(net)} />
               </div>
             );
           }}
@@ -131,10 +140,10 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
       )}
 
       <div className="flex flex-col gap-0.5 text-xs text-muted">
-        {range !== "month" && summary.averageIncome !== null && summary.averageExpenses !== null && (
+        {range !== "1m" && summary.averageIncome !== null && summary.averageExpenses !== null && (
           <p>{t("average", { income: wholeMoney(summary.averageIncome), expenses: wholeMoney(summary.averageExpenses) })}</p>
         )}
-        {range === "month" && cardThisMonth > 0 && <p>{t("cardsThisMonth", { amount: wholeMoney(cardThisMonth) })}</p>}
+        {range === "1m" && cardThisMonth > 0 && <p>{t("cardsThisMonth", { amount: wholeMoney(cardThisMonth) })}</p>}
         <p>{t("note")}</p>
       </div>
     </Card>
@@ -148,11 +157,9 @@ function Figure({ label, value, dot, className }: { label: string; value: string
         {dot && <span className={cn("size-2 shrink-0 rounded-full", dot)} />}
         <span className="truncate">{label}</span>
       </dt>
-      <dd className={cn("text-base font-bold tabular-nums sm:text-xl", className)} dir="ltr">
+      <dd className={cn("text-base font-bold sm:text-xl", className)}>
         {/* truncate on the text itself, so an overlong amount ends in "…" rather than losing digits. */}
-        <bdi className="block truncate text-start" title={value}>
-          {value}
-        </bdi>
+        <Money value={value} title={value} className="block truncate text-start" />
       </dd>
     </div>
   );
@@ -181,9 +188,9 @@ function MonthChart({
   // line. That anchor is not a real day, so hovering skips it.
   const start = { t: Date.parse(`${today.slice(0, 8)}01T00:00:00Z`), v: 0, skipHover: true };
   const series: ChartSeries[] = [
-    { id: "income", label: incomeLabel, tone: "accent", area: true, points: [start, ...totals.map((d) => ({ t: toTime(d.day), v: d.income }))] },
+    { id: "income", label: incomeLabel, tone: "success", area: true, points: [start, ...totals.map((d) => ({ t: toTime(d.day), v: d.income }))] },
     { id: "expenses", label: expensesLabel, tone: "danger", area: true, points: [start, ...totals.map((d) => ({ t: toTime(d.day), v: d.expenses }))] },
   ];
   // Running totals never go below zero: a zero-based axis, wide enough for money labels.
-  return <LineChart label={label} ariaLabel={ariaLabel} series={series} formatValue={format} curve="smooth" daily min={0} axisWidth={64} height={200} />;
+  return <LineChart label={label} ariaLabel={ariaLabel} series={series} formatValue={format} curve="step" daily min={0} axisWidth={64} height={200} />;
 }

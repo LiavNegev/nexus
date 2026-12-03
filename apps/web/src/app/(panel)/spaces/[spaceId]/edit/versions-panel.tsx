@@ -29,7 +29,7 @@ export function VersionsPanel({ spaceId, currentVersion, busy, onRestore }: { sp
           <li key={v.version} className="flex items-center justify-between gap-2 text-sm">
             <span>
               <span className="font-medium">{v.version}</span> <span className="text-muted">· {format.format(new Date(v.createdAt))}</span>
-              {v.version === currentVersion && <span className="ms-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t("current")}</span>}
+              {v.version === currentVersion && <span className="ms-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent-soft-fg">{t("current")}</span>}
             </span>
             {v.version !== currentVersion && (
               <Button variant="outline" className="h-8 px-3" disabled={busy} onClick={() => onRestore(v.version)}>

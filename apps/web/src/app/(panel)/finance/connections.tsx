@@ -53,7 +53,7 @@ function StatusLine({ connection }: { connection: ConnectionView }) {
   const t = useTranslations("finance");
   const working = connection.status === "queued" || connection.status === "syncing";
   const Icon = working ? LoaderCircle : connection.status === "ok" ? CircleCheck : connection.status === "error" ? CircleAlert : CircleDashed;
-  const tone = connection.status === "ok" ? "text-accent" : connection.status === "error" ? "text-danger" : "text-muted";
+  const tone = connection.status === "ok" ? "text-success" : connection.status === "error" ? "text-danger" : "text-muted";
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-sm font-medium", tone)}>
       <Icon aria-hidden className={cn("size-4", working && "animate-spin")} />

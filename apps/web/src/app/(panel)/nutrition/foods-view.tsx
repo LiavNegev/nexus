@@ -149,7 +149,7 @@ function FoodDialog({ nutrition, food, onClose }: { nutrition: Nutrition; food: 
                   if (option === "unit" && Number(serving) >= 10) setServing("1");
                   if (option !== "unit" && Number(serving) < 10) setServing("100");
                 }}
-                className={cn("cursor-pointer rounded-md py-1.5 text-xs font-medium", unit === option ? "bg-accent-soft text-accent" : "text-muted hover:text-text")}
+                className={cn("cursor-pointer rounded-md py-1.5 text-xs font-medium", unit === option ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
               >
                 {t(`foods.unitOption.${option}`)}
               </button>

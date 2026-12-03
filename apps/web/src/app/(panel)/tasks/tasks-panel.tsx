@@ -123,7 +123,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
           <>
             <p className="text-sm">{t(connectHref === START_PATH ? "reconnect.owner" : "reconnect.ownerConnect")}</p>
             {/* An API route that redirects to Google: a full page navigation, not the client router. */}
-            <a href={connectHref} className="inline-flex h-10 items-center self-start rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+            <a href={connectHref} className="inline-flex h-10 items-center self-start rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
               {t(connectHref === START_PATH ? "reconnect.button" : "reconnect.connect")}
             </a>
           </>
@@ -288,7 +288,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
                       onClick={() => toggle(task)}
                       className={cn(
                         "mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition disabled:cursor-default",
-                        done ? "border-accent bg-accent text-accent-fg" : "border-muted hover:border-accent",
+                        done ? "border-text bg-text text-bg" : "border-muted hover:border-text",
                       )}
                     >
                       {done && <Check aria-hidden className="size-3" strokeWidth={3} />}
@@ -297,7 +297,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
                       <p className={cn("wrap-break-word", done && "text-muted line-through")}>{task.title || "—"}</p>
                       {task.notes && <p className="line-clamp-2 text-xs wrap-break-word text-muted">{task.notes}</p>}
                       {task.due && (
-                        <p className={cn("text-xs tabular-nums", overdue ? "font-medium text-danger" : "text-muted")}>
+                        <p className={cn("text-xs font-mono tabular-nums", overdue ? "font-medium text-danger" : "text-muted")}>
                           {overdue && `${t("overdue")} · `}
                           {dateFormat.format(parseDateString(task.due))}
                         </p>

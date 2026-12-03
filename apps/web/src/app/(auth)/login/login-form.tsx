@@ -76,7 +76,7 @@ export function LoginForm({ next, google, googleError }: { next: string; google:
           {google.httpsUrl ? (
             <p className="text-sm text-muted">
               {t("google.needsHttps")}{" "}
-              <a href={google.httpsUrl} className="font-medium text-accent hover:underline">
+              <a href={google.httpsUrl} className="font-medium text-text underline underline-offset-4">
                 {t("google.openHttps")}
               </a>
             </p>

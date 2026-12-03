@@ -67,6 +67,8 @@ pnpm contract:check              # what CI runs: lint + types up to date
 - API routes live under `apps/web/src/app/api/v1/**/route.ts` and wrap handlers in
   `withModule(request, module, need, ...)` (shareable modules), `withAdmin(...)` (server, apps, admin) or
   `withUser(...)` (per-caller: me, notifications, sharing). 401 when signed out. A route test fails if none is used. Request bodies are validated with zod.
+- Colours have one meaning each ("orange is the spark": selection, main action, live/attention only);
+  numbers in `font-mono tabular-nums`; money only via `lib/money.tsx`. See `docs/design-tokens.md` (ADR-019).
 - Every user-visible string comes from `packages/core/messages/*.json`. Hebrew is the
   default locale and RTL. Use logical CSS (`ms-/me-/ps-/pe-/start/end`), never left/right.
 - Domain logic goes in `packages/core`, not in route handlers.

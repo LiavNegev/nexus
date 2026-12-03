@@ -1,6 +1,11 @@
 package io.github.liavnegev.nexus.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,12 +22,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.data.Loaded
 import io.github.liavnegev.nexus.data.UnauthorizedException
 import io.github.liavnegev.nexus.resources.Res
 import io.github.liavnegev.nexus.resources.offline_banner
+import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.nexusPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -111,6 +123,42 @@ fun NexusCard(modifier: Modifier = Modifier, title: String? = null, content: @Co
 fun LabelValueRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
     }
+}
+
+enum class LedTone { Ok, Live, Warning, Danger, Off }
+
+/**
+ * An 8dp status "LED" (the web panel's Led): filled for running/OK, live, warning and danger, a
+ * hollow ring for stopped. Always shown next to a text label, never alone.
+ */
+@Composable
+fun Led(tone: LedTone, modifier: Modifier = Modifier) {
+    val palette = nexusPalette()
+    val shape = CircleShape
+    val base = modifier.size(8.dp).clip(shape)
+    when (tone) {
+        LedTone.Off -> Box(base.border(1.5.dp, palette.muted, shape))
+        else -> Box(base.background(when (tone) {
+            LedTone.Ok -> palette.success
+            LedTone.Live -> palette.accent
+            LedTone.Warning -> palette.warning
+            else -> palette.danger
+        }))
+    }
+}
+
+/** The wordmark, used once (on the first screen): NEX in the text colour, US in orange. */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    Text(
+        buildAnnotatedString {
+            append("NEX")
+            withStyle(SpanStyle(color = accent)) { append("US") }
+        },
+        style = MaterialTheme.typography.titleLarge.merge(NexusNumbers).copy(letterSpacing = 4.sp),
+        modifier = modifier,
+    )
 }

@@ -46,7 +46,7 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
             onClick={() => setTab(key)}
             className={cn(
               "cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition",
-              tab === key ? "bg-accent-soft text-accent" : "text-muted hover:text-text",
+              tab === key ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
             )}
           >
             {key === "store" ? t("tabStore") : t("tabInstalled", { count: installed.length })}
@@ -61,13 +61,13 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
           {suggested.length > 0 && !needle && category === "all" && (
             <section>
               <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-                <Sparkles aria-hidden className="size-5 text-accent" />
+                <Sparkles aria-hidden className="size-5 text-muted" />
                 {t("suggested")}
               </h2>
               <div className="grid gap-3 md:grid-cols-2">
                 {suggested.map((app) => (
                   <Link key={app.id} href={`/apps/${app.id}`} className="block">
-                    <Card className="flex h-full items-start gap-3 border-accent/40 p-4 transition hover:bg-surface-2">
+                    <Card className="flex h-full items-start gap-3 p-4 transition hover:bg-surface-2">
                       <AppIconView icon={{ kind: "icon", slug: app.icon }} size={40} />
                       <div className="min-w-0">
                         <div className="font-semibold">{app.name}</div>
@@ -94,7 +94,7 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
                     aria-pressed={category === key}
                     className={cn(
                       "cursor-pointer rounded-full border px-3 py-1 text-sm transition",
-                      category === key ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:text-text",
+                      category === key ? "border-accent bg-accent-soft text-accent-soft-fg" : "border-border text-muted hover:text-text",
                     )}
                   >
                     {t(`category.${key}`)}
@@ -154,18 +154,18 @@ export function StateBadge({ app }: { app: StoreApp }) {
   const job = app.job && (app.job.status === "queued" || app.job.status === "running") ? app.job : null;
   if (job) return <span className="rounded-full bg-warning-soft px-2 py-0.5 text-warning">{t(`working.${job.action}`)}</span>;
   if (app.install) {
-    const tone = app.install.status === "running" ? "bg-accent-soft text-accent" : app.install.status === "failed" ? "bg-danger-soft text-danger" : "bg-surface-2 text-muted";
+    const tone = app.install.status === "running" ? "bg-success-soft text-success" : app.install.status === "failed" ? "bg-danger-soft text-danger" : "bg-surface-2 text-muted";
     const status = <span className={cn("rounded-full px-2 py-0.5", tone)}>{t(`status.${app.install.status}`)}</span>;
     if (!app.updateAvailable) return status;
     return (
       <>
         {status}
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{t("updateAvailable")}</span>
+        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent-soft-fg">{t("updateAvailable")}</span>
       </>
     );
   }
   if (app.state === "running-elsewhere") return <span className="rounded-full bg-surface-2 px-2 py-0.5 text-muted">{t("runningElsewhere")}</span>;
-  if (app.suggestion) return <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{t("recommended")}</span>;
+  if (app.suggestion) return <span className="rounded-full bg-surface-2 px-2 py-0.5 text-text">{t("recommended")}</span>;
   return null;
 }
 
@@ -177,7 +177,7 @@ function InstalledRow({ app }: { app: StoreApp }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       <AppIconView icon={{ kind: "icon", slug: app.icon }} size={32} />
-      <Link href={`/apps/${app.id}`} className="min-w-0 flex-1 hover:text-accent">
+      <Link href={`/apps/${app.id}`} className="min-w-0 flex-1 underline-offset-4 hover:underline">
         <div className="truncate font-medium">{app.name}</div>
         {port !== undefined && (
           <div className="text-xs text-muted" dir="ltr">
@@ -187,7 +187,7 @@ function InstalledRow({ app }: { app: StoreApp }) {
       </Link>
       <StateBadge app={app} />
       {url && app.install?.status === "running" && (
-        <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
+        <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-sm font-medium text-text underline-offset-4 hover:underline">
           {t("open")}
           <ExternalLink aria-hidden className="size-3.5" />
         </a>

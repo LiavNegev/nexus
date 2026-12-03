@@ -72,7 +72,7 @@ export function GoalsDialog({ nutrition, onClose }: { nutrition: Nutrition; onCl
           ))}
         </div>
         {!values.calories && fromMacros > 0 && (
-          <button type="button" className="cursor-pointer self-start text-sm font-medium text-accent hover:underline" onClick={() => setValues({ ...values, calories: String(fromMacros) })}>
+          <button type="button" className="cursor-pointer self-start text-sm font-medium text-text underline underline-offset-4" onClick={() => setValues({ ...values, calories: String(fromMacros) })}>
             {t("goals.useMacros", { value: fromMacros })}
           </button>
         )}

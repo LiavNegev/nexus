@@ -13,7 +13,14 @@
     "themeDark": "Dark mode",
     "admin": "Admin",
     "spaces": "Spaces",
-    "account": "Account"
+    "account": "Account",
+    "groups": {
+      "life": "Life",
+      "lab": "Home & lab",
+      "system": "System"
+    },
+    "accountMenu": "Account menu",
+    "language": "Language"
   },
   "status": {
     "active": "Active",
@@ -592,9 +599,10 @@
       "over": "Overspent",
       "range": "Time range",
       "ranges": {
-        "month": "This month",
+        "1m": "1 month",
         "3m": "3 months",
-        "1y": "1 year"
+        "1y": "1 year",
+        "all": "All"
       },
       "average": "Monthly average: income {income}, expenses {expenses}",
       "cardsThisMonth": "Credit card purchases this month: {amount} (charged to the bank next month)",

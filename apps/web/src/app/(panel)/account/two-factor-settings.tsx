@@ -135,7 +135,7 @@ export function TwoFactorSettings({ enabled, hasPassword }: { enabled: boolean; 
         </ol>
         <QrCode value={step.totpURI} label={t("qrLabel")} />
         <details className="text-sm">
-          <summary className="cursor-pointer text-accent">{t("manual")}</summary>
+          <summary className="cursor-pointer font-medium text-text underline underline-offset-4">{t("manual")}</summary>
           <p dir="ltr" className="mt-2 break-all font-mono">{secret.replace(/(.{4})/g, "$1 ").trim()}</p>
         </details>
         <label className="flex flex-col gap-1.5 text-sm font-medium">

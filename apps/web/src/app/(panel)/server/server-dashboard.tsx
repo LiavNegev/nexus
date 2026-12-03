@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
 import { appIconFor } from "@panel/core/app-icons";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppIconView } from "@/components/app-icon";
+import { SegmentedMeter } from "@/components/segmented-meter";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatBytes, formatDuration, formatPercent, relativeTime } from "@/lib/format";
@@ -62,7 +63,13 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
             detail={t("ofTotal", { total: formatBytes(host.memTotal) })}
             meter={memPct}
           />
-          <StatTile label={t("temperature")} value={host.tempC === null ? "–" : `${Math.round(host.tempC)}°C`} />
+          <StatTile
+            label={t("temperature")}
+            value={host.tempC === null ? "–" : `${Math.round(host.tempC)}°C`}
+            // 30–90 °C scale. CPUs throttle near 90 °C; 75 °C and up is worth a look.
+            meter={host.tempC}
+            scale={{ min: 30, max: 90, warnAt: 75, dangerAt: 85 }}
+          />
           <StatTile
             label={t("uptime")}
             value={formatDuration(host.uptimeS, locale)}
@@ -90,7 +97,12 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
                       </span>
                     )}
                   </div>
-                  {!disk.notMounted && <Meter value={pct} label={`${disk.label} ${formatPercent(pct)}`} />}
+                  {!disk.notMounted && (
+                    <div className="flex items-center gap-3">
+                      <SegmentedMeter value={pct} label={`${disk.label} ${formatPercent(pct)}`} className="flex-1" />
+                      <span className="w-12 shrink-0 text-end font-mono text-sm tabular-nums">{formatPercent(pct)}</span>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -114,7 +126,7 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
                 role="radio"
                 aria-checked={sort === mode}
                 onClick={() => setSort(mode)}
-                className={cn("cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition", sort === mode ? "bg-accent-soft text-accent" : "text-muted hover:text-text")}
+                className={cn("cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition", sort === mode ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
               >
                 {t(`sort.${mode}`)}
               </button>
@@ -262,7 +274,7 @@ function ContainerRow({ container: c, onChanged }: { container: ContainerView; o
       <AppIconView icon={c.icon} className="text-xl" />
       <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-x-4 gap-y-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_5rem_6rem]">
         <div className="min-w-0" dir="ltr">
-          <Link href={`/server/${encodeURIComponent(c.name)}`} className="block truncate text-start font-medium hover:text-accent hover:underline">
+          <Link href={`/server/${encodeURIComponent(c.name)}`} className="block truncate text-start font-medium underline-offset-4 hover:underline">
             {c.name}
           </Link>
           <div className="truncate text-start text-xs text-muted">{c.image}</div>
@@ -284,39 +296,27 @@ function ContainerRow({ container: c, onChanged }: { container: ContainerView; o
 
 function Metric({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
-    <span className={cn("text-sm whitespace-nowrap tabular-nums", className)}>
-      <span className="text-muted">{label}</span> {value}
+    <span className={cn("text-sm whitespace-nowrap font-mono tabular-nums", className)}>
+      <span className="text-muted">{label}</span> <span className="font-mono">{value}</span>
     </span>
   );
 }
 
-function StatTile({ label, value, detail, meter }: { label: string; value: string; detail?: string; meter?: number | null }) {
+type Scale = { min: number; max: number; warnAt: number; dangerAt: number };
+
+/** The four stat cards share one shape: label, value, detail and a segmented meter. */
+function StatTile({ label, value, detail, meter, scale }: { label: string; value: string; detail?: string; meter?: number | null; scale?: Scale }) {
   return (
     <Card className="flex flex-col gap-1">
       <div className="text-sm font-medium text-muted">{label}</div>
-      <div className="text-2xl font-bold tabular-nums">{value}</div>
+      <div className="font-mono text-2xl font-bold tabular-nums">{value}</div>
       {detail && <div className="text-xs text-muted">{detail}</div>}
-      {meter !== undefined && meter !== null && <Meter value={meter} label={`${label} ${value}`} className="mt-2" />}
+      {meter !== undefined && meter !== null && (
+        <div className="mt-auto pt-2">
+          <SegmentedMeter value={meter} {...scale} label={`${label} ${value}`} valueText={value} />
+        </div>
+      )}
     </Card>
-  );
-}
-
-function Meter({ value, label, className }: { value: number; label: string; className?: string }) {
-  const pct = Math.min(100, Math.max(0, value));
-  return (
-    <div
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(pct)}
-      className={cn("h-2 overflow-hidden rounded-full bg-surface-2", className)}
-    >
-      <div
-        className={cn("h-full rounded-full", pct >= 97 ? "bg-danger" : pct >= 90 ? "bg-warning" : "bg-accent")}
-        style={{ width: `${pct}%` }}
-      />
-    </div>
   );
 }
 

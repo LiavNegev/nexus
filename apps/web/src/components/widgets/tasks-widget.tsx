@@ -56,7 +56,7 @@ export function TasksWidget({ block, title, data, permission, reload, href }: Wi
                   onClick={() => void toggle(task.id, done)}
                   aria-pressed={done}
                   aria-label={t("check", { name: task.title })}
-                  className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border border-border", done && "bg-accent text-accent-fg", canEdit && "cursor-pointer")}
+                  className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border border-border", done && "border-text bg-text text-bg", canEdit && "cursor-pointer")}
                 >
                   {done && <Check aria-hidden className="size-3.5" />}
                 </button>

@@ -101,7 +101,7 @@ export function BarChart({ label, series, groups, formatValue, formatAxis = form
           {[0, model.top / 2, model.top].map((tick) => (
             <g key={tick}>
               <line x1={MARGIN.left} x2={width - MARGIN.right} y1={model.y(tick)} y2={model.y(tick)} className="stroke-border" strokeWidth={1} strokeDasharray={tick === 0 ? undefined : "2 4"} />
-              <text x={MARGIN.left - 8} y={model.y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-[11px]">
+              <text x={MARGIN.left - 8} y={model.y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-xs">
                 {formatAxis(tick)}
               </text>
             </g>
@@ -112,7 +112,7 @@ export function BarChart({ label, series, groups, formatValue, formatAxis = form
           {model.bars.map((bar) => bar.d && <path key={bar.key} d={bar.d} className={TONE[bar.tone].fill} />)}
           {groups.map((group, index) =>
             index % model.labelEvery === (groups.length - 1) % model.labelEvery ? (
-              <text key={group.key} x={model.center(index)} y={height - 5} textAnchor="middle" className="fill-muted text-[11px]">
+              <text key={group.key} x={model.center(index)} y={height - 5} textAnchor="middle" className="fill-muted text-xs">
                 {group.label}
               </text>
             ) : null,

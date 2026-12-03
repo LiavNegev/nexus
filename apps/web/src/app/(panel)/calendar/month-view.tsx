@@ -84,7 +84,7 @@ export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onO
                     event.stopPropagation();
                     onOpenDay(day);
                   }}
-                  className="cursor-pointer px-1.5 text-start text-xs font-medium text-muted hover:text-accent"
+                  className="cursor-pointer px-1.5 text-start text-xs font-medium text-muted hover:text-text"
                 >
                   {t("more", { count: dayEvents.length - MAX_CHIPS })}
                 </button>

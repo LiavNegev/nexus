@@ -111,7 +111,7 @@ export function InvitesTab() {
           </p>
         )}
         {link && (
-          <div className="mt-4 rounded-lg border border-accent/40 bg-accent-soft p-3">
+          <div className="mt-4 rounded-lg border border-accent/40 bg-accent-soft p-3 text-accent-soft-fg">
             <p className="text-sm font-medium">{t("linkTitle")}</p>
             <p className="mb-2 text-xs text-muted">{t("linkHint")}</p>
             <div className="flex gap-2">

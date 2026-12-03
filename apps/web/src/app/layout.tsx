@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo } from "next/font/google";
+import { Heebo, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
@@ -14,6 +14,8 @@ import tokens from "../../../../contracts/design-tokens.json";
 import "./globals.css";
 
 const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"] });
+// Numbers (metrics, times, sizes, amounts) in a mono face with tabular figures: the panel reads like an instrument.
+const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], weight: ["400", "500", "700"] });
 
 // Every page depends on the signed-in user and the locale cookie.
 export const dynamic = "force-dynamic";
@@ -42,7 +44,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const user = await getCurrentUser().catch(() => null);
   const theme = resolveTheme(user?.theme);
   return (
-    <html lang={locale} dir={direction(locale)} className={`${heebo.variable} h-full antialiased`} suppressHydrationWarning {...initialHtmlTheme(theme)}>
+    <html lang={locale} dir={direction(locale)} className={`${heebo.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning {...initialHtmlTheme(theme)}>
       <body className="min-h-full font-sans">
         <ThemeProvider nonce={nonce} attribute={THEME_ATTRIBUTE} defaultTheme={theme} enableSystem disableTransitionOnChange>
           {user && <ThemeSync theme={theme} />}

@@ -110,7 +110,7 @@ export function SpacesList({ initial }: { initial: SpaceSummary[] }) {
           {spaces.map((space, index) => (
             <li key={space.id}>
               <Card className="flex flex-wrap items-center gap-3 p-4">
-                <span className="rounded-lg bg-accent-soft p-2.5 text-accent"><LayoutGrid aria-hidden className="size-5" /></span>
+                <span className="rounded-lg bg-surface-2 p-2.5 text-muted"><LayoutGrid aria-hidden className="size-5" /></span>
                 <div className="min-w-0 flex-1">
                   {renaming?.id === space.id ? (
                     <form onSubmit={(e) => { e.preventDefault(); void rename(space.id, renaming.name); }} className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ export function SpacesList({ initial }: { initial: SpaceSummary[] }) {
                     </form>
                   ) : (
                     <>
-                      <Link href={`/spaces/${space.id}`} className="block truncate font-semibold hover:text-accent">{space.name}</Link>
+                      <Link href={`/spaces/${space.id}`} className="block truncate font-semibold underline-offset-4 hover:underline">{space.name}</Link>
                       <p className="text-xs text-muted">{t("version", { version: space.currentVersion })}</p>
                     </>
                   )}

@@ -11,7 +11,7 @@ describe("eventColor", () => {
   it("falls back to the calendar color, then to a default", () => {
     expect(eventColor({ colorId: null, calendarId: "cal" }, calendars)).toBe("#0b8043");
     expect(eventColor({ colorId: "99", calendarId: "cal" }, calendars)).toBe("#0b8043");
-    expect(eventColor({ colorId: null, calendarId: "other" }, calendars)).toBe("#0f766e");
+    expect(eventColor({ colorId: null, calendarId: "other" }, calendars)).toBe("#616161");
   });
 
   it("covers Google's eleven color ids exactly once", () => {

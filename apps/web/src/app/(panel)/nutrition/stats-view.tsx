@@ -49,7 +49,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
             role="radio"
             aria-checked={range === value}
             onClick={() => setRange(value)}
-            className={cn("cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium", range === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text")}
+            className={cn("cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium", range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
           >
             {t("stats.days", { count: value })}
           </button>
@@ -111,7 +111,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
                           <span className={cn("size-2.5 rounded-full", macro.bar)} aria-hidden />
                           {t(`macros.${macro.key}`)}
                         </div>
-                        <div className="tabular-nums text-muted">
+                        <div className="font-mono tabular-nums text-muted">
                           {report.split![macro.key]}% · {number(report.average![macro.key])} {t("gramsShort")}
                         </div>
                       </li>
@@ -128,9 +128,9 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
                     <div key={meal} className="flex items-center gap-3 text-sm">
                       <span className="w-20 shrink-0">{t(`meals.${meal}`)}</span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
-                        <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, pct)}%` }} />
+                        <div className="h-full rounded-full bg-muted" style={{ width: `${Math.min(100, pct)}%` }} />
                       </div>
-                      <span className="w-20 shrink-0 text-end tabular-nums text-muted">{t("kcal", { value })}</span>
+                      <span className="w-20 shrink-0 text-end font-mono tabular-nums text-muted">{t("kcal", { value })}</span>
                     </div>
                   );
                 })}
@@ -147,7 +147,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium">{food.name}</span>
                     <span className="text-muted">{t("stats.times", { count: food.count })}</span>
-                    <span className="w-20 text-end tabular-nums text-muted">{t("kcal", { value: food.calories })}</span>
+                    <span className="w-20 text-end font-mono tabular-nums text-muted">{t("kcal", { value: food.calories })}</span>
                   </li>
                 ))}
               </ol>
@@ -164,7 +164,7 @@ function Tile({ label, value, detail }: { label: string; value: string; detail?:
   return (
     <Card className="flex flex-col gap-1 p-4">
       <div className="text-xs font-medium text-muted">{label}</div>
-      <div className="text-xl font-bold tabular-nums">{value}</div>
+      <div className="text-xl font-bold font-mono tabular-nums">{value}</div>
       {detail && <div className="text-xs text-muted">{detail}</div>}
     </Card>
   );

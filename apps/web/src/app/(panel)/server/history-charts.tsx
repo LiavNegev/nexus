@@ -37,7 +37,7 @@ export function HistoryCharts({ container, cpuMax }: { container?: string; cpuMa
               }}
               className={cn(
                 "cursor-pointer rounded-md px-3 py-1 text-sm font-medium transition",
-                range === value ? "bg-accent-soft text-accent" : "text-muted hover:text-text",
+                range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
               )}
             >
               {t(`range.${value}`)}
@@ -184,9 +184,9 @@ function Usage({
               {row.label}
             </span>
             <span className="h-2 overflow-hidden rounded-full bg-surface-2">
-              <span className={cn("block h-full rounded-full", row.muted ? "bg-muted" : "bg-accent")} style={{ width: `${(row.value / scale) * 100}%` }} />
+              <span className={cn("block h-full rounded-full", row.muted ? "bg-border" : "bg-muted")} style={{ width: `${(row.value / scale) * 100}%` }} />
             </span>
-            <span className="text-end tabular-nums text-muted">{format(row.value)}</span>
+            <span className="text-end font-mono tabular-nums text-muted">{format(row.value)}</span>
           </li>
         ))}
       </ul>

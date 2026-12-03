@@ -175,6 +175,26 @@ Recovery when both phone and codes are lost: an admin turns it off for that user
 admin's password; signs them out everywhere; audited). Secrets and backup codes are encrypted by
 better-auth with `BETTER_AUTH_SECRET`, so that secret must not be rotated casually.
 
+**ADR-019 Liav Lab redesign, at the owner's request (2026-12-03).** The owner's brief
+(`docs/design/redesign-brief.md`) is the scope. New palette in `contracts/design-tokens.json`
+(near-black, grays, Lab Orange; Ember as the light-mode accent because Lab Orange fails contrast on
+white), plus new tokens `accent-hover`, `accent-soft-fg`, `success`, `success-soft`, and font
+family `mono`. "One colour = one meaning" (docs/design-tokens.md): orange only for selection,
+the main action and live/attention; links, segmented controls, charts and meters go gray; OK is
+green with a label; errors are red with a glyph. Layout changes from the brief: home loses the
+modules grid (the menu already lists every module), the menu is grouped (Life / Home & lab /
+System), Spaces gets its own icon, sign out, language and theme move into an account menu,
+one money formatter, one set of chart ranges per page, step curves for balances, a meter on the
+temperature card. Signature: numbers in JetBrains Mono (served by `next/font` at build time, no
+runtime call to Google; no npm dependency), LED status dots, 20-block meters on the server page,
+the split wordmark once. Two small choices the brief left open:
+1. `accent-soft-fg` is a token, not a one-off: the brief says Ember on `accent-soft` is too low
+   in light mode (4.39:1) and names `#9A3412`.
+2. Light `warning-soft` is `#FFFBEB`, so warning text on it stays above 4.5:1.
+
+The Android app takes the palette from the same JSON, plus the LED, gray meters, mono numbers,
+the wordmark on the setup screen, and a neutral sign-out button. The LED pulse is web-only for now.
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

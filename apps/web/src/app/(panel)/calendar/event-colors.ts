@@ -14,8 +14,9 @@ export const EVENT_COLORS = [
 ] as const;
 
 const BY_ID = new Map<string, string>(EVENT_COLORS.map((color) => [color.id, color.hex]));
-// A real colour, not var(--accent): the readable text colour is computed from it. Same as the light accent token.
-const FALLBACK = "#0f766e";
+// A real colour, not a CSS variable: the readable text colour is computed from it. Graphite
+// (Google's own gray), not orange: orange is kept for selection and attention.
+const FALLBACK = "#616161";
 
 /** Calendar id -> the calendar's color in Google. */
 export type ColorMap = ReadonlyMap<string, string | null>;

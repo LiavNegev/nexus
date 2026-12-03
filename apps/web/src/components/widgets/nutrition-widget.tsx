@@ -20,7 +20,7 @@ export function NutritionWidget({ title, data, href }: WidgetProps<NutritionToda
     <WidgetFrame title={title} href={href}>
       <div className="flex flex-col gap-2">
         <div>
-          <p className="text-xl font-bold tabular-nums">
+          <p className="text-xl font-bold font-mono tabular-nums">
             {n.format(Math.round(data.totals.calories))} <span className="text-sm font-normal text-muted">{t("calories")}</span>
           </p>
           {goal ? (
@@ -36,7 +36,7 @@ export function NutritionWidget({ title, data, href }: WidgetProps<NutritionToda
           {macros.map((m) => (
             <div key={m.key}>
               <dt className="text-muted">{t(m.key)}</dt>
-              <dd className="font-medium tabular-nums">{t("grams", { value: n.format(m.value) })}</dd>
+              <dd className="font-medium font-mono tabular-nums">{t("grams", { value: n.format(m.value) })}</dd>
             </div>
           ))}
         </dl>
