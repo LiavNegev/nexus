@@ -1199,7 +1199,7 @@ components:
         href: { type: string }
         refreshSeconds: { type: integer, minimum: 10, description: "How often the client should ask again." }
         private: { type: boolean, description: "Figures are sensitive (finances): the client hides them until tapped." }
-        detail: { type: [object, "null"], description: "Module-specific extra for the module's own card. calendar: {today: CalendarEvent[], tomorrow: CalendarEvent[]}; nutrition: {meals: string[]} (meal keys with at least one entry today); printer: {state, jobName, progressPct, remainingS}; server: {containers: {running, stopped} | null}." }
+        detail: { type: [object, "null"], additionalProperties: true, description: "Module-specific extra for the module's own card. calendar: {today: CalendarEvent[], tomorrow: CalendarEvent[]}; nutrition: {meals: string[]} (meal keys with at least one entry today); printer: {state, jobName, progressPct, remainingS}; server: {containers: {running, stopped} | null}." }
     ShareableModule: { type: string, enum: [shopping, calendar, tasks, finance, nutrition, smartHome, printer] }
     UserRef:
       type: object

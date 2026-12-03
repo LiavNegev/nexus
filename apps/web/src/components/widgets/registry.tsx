@@ -6,6 +6,7 @@ import type { WidgetData } from "@panel/core/spaces/widgets";
 import { Component, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { getModule } from "@panel/core/modules";
+import { BriefWidget } from "./brief-widget";
 import { CalendarWidget } from "./calendar-widget";
 import { FinanceWidget } from "./finance-widget";
 import { HeadingWidget } from "./heading-widget";
@@ -32,6 +33,7 @@ const COMPONENTS: Partial<Record<BlockType, (props: WidgetProps<any>) => ReactNo
   "nutrition.today": NutritionWidget,
   "finance.summary": FinanceWidget,
   "server.stats": ServerWidget,
+  brief: BriefWidget,
 };
 
 /** Catches a widget that chokes on unexpected data, so one block never takes the page down. */
@@ -51,8 +53,8 @@ export function widgetTitle(t: ReturnType<typeof useTranslations>, block: Layout
 
 /** The module page a widget links to, for the block's own instance. */
 export function widgetHref(block: LayoutBlock): string | undefined {
-  const moduleId = moduleForBlock(block.type);
-  if (block.type === "server.stats") return "/server";
+  const moduleId = moduleForBlock(block.type, block.config);
+  if (block.type === "server.stats" || (block.type === "brief" && block.config?.module === "server")) return "/server";
   const info = moduleId ? getModule(moduleId) : undefined;
   if (!info || !block.source) return undefined;
   return `${info.href}?instance=${encodeURIComponent(block.source.instanceId)}`;

@@ -1563,7 +1563,9 @@ export interface components {
             /** @description Figures are sensitive (finances): the client hides them until tapped. */
             private: boolean;
             /** @description Module-specific extra for the module's own card. calendar: {today: CalendarEvent[], tomorrow: CalendarEvent[]}; nutrition: {meals: string[]} (meal keys with at least one entry today); printer: {state, jobName, progressPct, remainingS}; server: {containers: {running, stopped} | null}. */
-            detail: Record<string, never> | null;
+            detail: {
+                [key: string]: unknown;
+            } | null;
         };
         /** @enum {string} */
         ShareableModule: "shopping" | "calendar" | "tasks" | "finance" | "nutrition" | "smartHome" | "printer";
