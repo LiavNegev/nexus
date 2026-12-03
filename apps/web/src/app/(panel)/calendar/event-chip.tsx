@@ -1,20 +1,14 @@
 "use client";
 
-import { useLocale } from "next-intl";
 import type { CSSProperties } from "react";
-import { useDisplayPrefs } from "@/components/display-prefs";
+import { useTimeFormat } from "@/components/display-prefs";
 import { cn } from "@/lib/cn";
 import { eventColor, type ColorMap } from "./event-colors";
 import type { CalendarEvent } from "./use-calendar";
 
 export type { ColorMap };
 
-export function useTimeFormat() {
-  const locale = useLocale();
-  const { timeFormat } = useDisplayPrefs();
-  // The person's choice (Settings > Display). 24-hour is the default: shorter, and what Israeli calendars use.
-  return new Intl.DateTimeFormat(locale, timeFormat === "12h" ? { hour: "numeric", minute: "2-digit", hourCycle: "h12" } : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-}
+export { useTimeFormat };
 
 /**
  * One event as a compact button in Nexus's own style: a soft tint of the event's color, a bar in

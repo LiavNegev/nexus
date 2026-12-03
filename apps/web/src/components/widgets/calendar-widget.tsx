@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeFormat } from "@/components/display-prefs";
 import type { CalendarAgendaData } from "@panel/core/spaces/widgets";
 import { useLocale, useTranslations } from "next-intl";
 import type { WidgetProps } from "./types";
@@ -12,7 +13,7 @@ export function CalendarWidget({ title, data, href }: WidgetProps<CalendarAgenda
   const locale = useLocale();
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const time = useTimeFormat();
   const dayLabel = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "short" });
 
   // A timed event belongs to the day it starts on (or today if it is already running).

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { createContext, useContext, type ReactNode } from "react";
 
 /**
@@ -25,3 +26,10 @@ export function DisplayPrefsProvider({ value, children }: { value: DisplayPrefs;
 }
 
 export const useDisplayPrefs = () => useContext(DisplayPrefsContext);
+
+/** Clock times in the person's chosen format (Settings > Display). 24-hour is the default: shorter, and what Israeli calendars use. */
+export function useTimeFormat() {
+  const locale = useLocale();
+  const { timeFormat } = useDisplayPrefs();
+  return new Intl.DateTimeFormat(locale, timeFormat === "12h" ? { hour: "numeric", minute: "2-digit", hourCycle: "h12" } : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+}
