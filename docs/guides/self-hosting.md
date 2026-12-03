@@ -189,7 +189,7 @@ Nexus updates are image updates. Database changes are applied for you by the `mi
 3. Set the version in `.env` (or leave it unset to follow `latest`):
 
    ```bash
-   NEXUS_VERSION=v2.1.0
+   NEXUS_VERSION=2.1.0
    ```
 
 4. Pull and restart:

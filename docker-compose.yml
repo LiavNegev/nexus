@@ -1,8 +1,8 @@
 name: ${COMPOSE_PROJECT_NAME:-nexus}
 
 x-app-env: &app-env
-  DATABASE_URL: postgres://panel:${POSTGRES_PASSWORD}@db:5432/panel
-  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+  DATABASE_URL: postgres://panel:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing - run scripts/init-env.sh, see .env.example}@db:5432/panel
+  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?APP_ENCRYPTION_KEY missing - run scripts/init-env.sh, see .env.example}
   DOCKER_API_URL: http://docker-proxy:2375
   # Containers of this stack are shown in the panel but cannot be stopped from it.
   PANEL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-nexus}
@@ -15,7 +15,7 @@ x-app-env: &app-env
   FEATURE_GOOGLE_LOGIN: ${FEATURE_GOOGLE_LOGIN:-false}
 
 # Images: published to GitHub Container Registry on every version tag
-# (.github/workflows/release.yml). Pin a version with NEXUS_VERSION=v2.0.0 in .env.
+# (.github/workflows/release.yml). Pin a version with NEXUS_VERSION=2.0.0 in .env.
 # To build from source instead, add -f docker-compose.build.yml (see that file).
 x-images:
   web: &web-image ${NEXUS_WEB_IMAGE:-ghcr.io/liavnegev/nexus-web:${NEXUS_VERSION:-latest}}
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: panel
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing - run scripts/init-env.sh, see .env.example}
       POSTGRES_DB: panel
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -82,8 +82,8 @@ services:
       - "${PANEL_BIND:-0.0.0.0}:${PANEL_PORT:-3080}:3000"
     environment:
       <<: *app-env
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      BETTER_AUTH_URL: ${PANEL_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET missing - run scripts/init-env.sh, see .env.example}
+      BETTER_AUTH_URL: ${PANEL_URL:?PANEL_URL missing - run scripts/init-env.sh, see .env.example}
       PANEL_TRUSTED_ORIGINS: ${PANEL_TRUSTED_ORIGINS:-}
     networks: [app, docker-api]
     depends_on:
