@@ -1,12 +1,15 @@
 import { getConnection } from "@panel/core/home-assistant/store";
 import { getDb } from "@panel/db";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { requireModulePage } from "@/lib/module-page";
 import { SmartHomeApp } from "./smart-home-app";
 
-export const metadata: Metadata = { title: "Smart home" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations())("modules.smartHome.name") };
+}
 
 export default async function SmartHomePage({ searchParams }: { searchParams: Promise<{ instance?: string | string[] }> }) {
   const raw = (await searchParams).instance;

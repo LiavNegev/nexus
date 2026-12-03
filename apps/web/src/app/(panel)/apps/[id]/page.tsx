@@ -1,6 +1,7 @@
 import { getApp } from "@panel/core/apps/catalog";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getStoreOverview } from "@/lib/apps-api";
 import { requireAdmin } from "@/lib/session";
 import { AppDetail } from "./app-detail";
@@ -8,7 +9,7 @@ import { AppDetail } from "./app-detail";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: getApp((await params).id)?.name ?? "Apps" };
+  return { title: getApp((await params).id)?.name ?? (await getTranslations())("modules.apps.name") };
 }
 
 export default async function AppPage({ params }: Props) {

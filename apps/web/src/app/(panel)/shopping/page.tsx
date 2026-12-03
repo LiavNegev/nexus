@@ -1,11 +1,14 @@
 import { ensureDefaultCategories, getShoppingData } from "@panel/core/shopping-store";
 import { getDb } from "@panel/db";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getLocale } from "next-intl/server";
 import { requireModulePage } from "@/lib/module-page";
 import { ShoppingApp } from "./shopping-app";
 
-export const metadata: Metadata = { title: "Shopping" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations())("modules.shopping.name") };
+}
 
 export default async function ShoppingPage({ searchParams }: { searchParams: Promise<{ instance?: string }> }) {
   const { access, view } = await requireModulePage("shopping", (await searchParams).instance);
