@@ -255,7 +255,7 @@ export function SpaceEditor({ initial, instances, isAdmin }: { initial: Space; i
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
-          <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4" aria-label={te("selected")}>
+          <section className="flex flex-col gap-3 card p-4" aria-label={te("selected")}>
             <h2 className="font-semibold">{block ? widgetTitle(tw, block) : te("selected")}</h2>
             {!block ? (
               <p className="text-sm text-muted">{te("none")}</p>

@@ -62,12 +62,14 @@ interface LineChartProps {
 }
 
 const MARGIN = { top: 8, right: 8, bottom: 22, left: 52 };
-/** Money labels on a fitted axis ("-₪10,000") need a little more room. */
-const WIDE_LEFT = 64;
+/** Axis labels are 12px JetBrains Mono: about 7.3px a character, plus the gap to the plot. */
+const CHAR_PX = 7.3;
+const LABEL_GAP = 14;
 
 /**
- * "accent" is the main series. It is drawn in the text colour (Silver in dark mode), not orange:
- * orange marks only the hovered point, the crosshair and the selected time (redesign brief §2).
+ * "accent" is the main series. On straight-line charts (server history) it is drawn in the text
+ * colour, with orange only for the hovered point and the crosshair. Smooth charts (finances) are
+ * the owner's signature look (round 2 §4): an orange line with a soft glow over an orange fade.
  */
 export const TONE: Record<ChartTone, { stroke: string; fill: string; dot: string; text: string }> = {
   accent: { stroke: "stroke-text", fill: "fill-text", dot: "bg-text", text: "text-text" },
@@ -75,6 +77,8 @@ export const TONE: Record<ChartTone, { stroke: string; fill: string; dot: string
   danger: { stroke: "stroke-danger", fill: "fill-danger", dot: "bg-danger", text: "text-danger" },
   muted: { stroke: "stroke-muted", fill: "fill-muted", dot: "bg-muted", text: "text-muted" },
 };
+
+const SMOOTH_ACCENT = { stroke: "stroke-accent", fill: "fill-accent", dot: "bg-accent", text: "text-accent" };
 
 /** Rounds up to 1, 2 or 5 times a power of ten, so axis labels are round numbers. */
 export function niceMax(value: number): number {
@@ -135,6 +139,7 @@ export function LineChart({
   // Gradient ids must be unique on the page, which can hold several charts.
   const gradientId = useId().replace(/:/g, "");
   const smooth = curve === "smooth";
+  const tone = (line: ChartSeries) => (smooth && (line.tone ?? "accent") === "accent" ? SMOOTH_ACCENT : TONE[line.tone ?? "accent"]);
 
   const lines = useMemo<ChartSeries[]>(() => series ?? [{ id: "main", label, points: points ?? [], tone: "accent", area: true }], [series, points, label]);
 
@@ -160,7 +165,9 @@ export function LineChart({
       yTicks = [yMin, (yMin + yMax) / 2, yMax];
     }
 
-    const left = axisWidth ?? (min === "auto" ? WIDE_LEFT : MARGIN.left);
+    // Room for the widest y label (money needs more than percentages); `axisWidth` is a floor.
+    const widest = Math.max(...yTicks.map((tick) => formatValue(tick).length));
+    const left = Math.max(axisWidth ?? MARGIN.left, Math.ceil(widest * CHAR_PX) + LABEL_GAP);
     const plotW = width - left - MARGIN.right;
     const plotH = height - MARGIN.top - MARGIN.bottom;
     const baseline = MARGIN.top + plotH;
@@ -207,7 +214,7 @@ export function LineChart({
     // Overlapping fills get lighter so neither muddies the other.
     const areaCount = lines.filter((line) => line.area).length;
     return { left, areaCount, primary, x, y, paths, baseline, xTicks, yTicks, timeFormat, tooltipFormat, valueAt, zero };
-  }, [lines, width, height, max, min, curve, smooth, daily, axisWidth, locale]);
+  }, [lines, width, height, max, min, curve, smooth, daily, axisWidth, locale, formatValue]);
 
   const nearestTo = (event: MouseEvent<SVGSVGElement>): number | null => {
     if (!model || model.primary.length === 0) return null;
@@ -279,10 +286,11 @@ export function LineChart({
                 y1={model.y(tick)}
                 y2={model.y(tick)}
                 className="stroke-border"
+                strokeOpacity={smooth ? 0.6 : 1}
                 strokeWidth={1}
                 strokeDasharray={smooth ? "2 4" : undefined}
               />
-              <text x={model.left - 8} y={model.y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-xs">
+              <text x={model.left - 8} y={model.y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted font-mono text-xs">
                 {formatValue(tick)}
               </text>
             </g>
@@ -294,7 +302,7 @@ export function LineChart({
               x={model.x(tick)}
               y={height - 5}
               textAnchor={index === 0 ? "start" : index === model.xTicks.length - 1 ? "end" : "middle"}
-              className="fill-muted text-xs"
+              className="fill-muted font-mono text-xs"
             >
               {model.timeFormat.format(tick)}
             </text>
@@ -303,9 +311,9 @@ export function LineChart({
             <defs>
               {model.paths.map(({ line }) =>
                 line.area ? (
-                  <linearGradient key={line.id} id={`${gradientId}-${line.id}`} x1="0" y1="0" x2="0" y2="1" className={TONE[line.tone ?? "accent"].text}>
-                    <stop offset="0%" stopColor="currentColor" stopOpacity={model.areaCount > 1 ? 0.08 : 0.12} />
-                    <stop offset="100%" stopColor="currentColor" stopOpacity={0.02} />
+                  <linearGradient key={line.id} id={`${gradientId}-${line.id}`} x1="0" y1="0" x2="0" y2="1" className={tone(line).text}>
+                    <stop offset="0%" stopColor="currentColor" stopOpacity={model.areaCount > 1 ? 0.14 : 0.28} />
+                    <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
                   </linearGradient>
                 ) : null,
               )}
@@ -317,7 +325,7 @@ export function LineChart({
               (smooth ? (
                 <path key={`${line.id}-area`} d={area} fill={`url(#${gradientId}-${line.id})`} />
               ) : (
-                <path key={`${line.id}-area`} d={area} className={cn(TONE[line.tone ?? "accent"].fill, "opacity-[0.08]")} />
+                <path key={`${line.id}-area`} d={area} className={cn(tone(line).fill, "opacity-[0.08]")} />
               )),
           )}
           {model.paths.map(({ line, d }, index) => (
@@ -325,7 +333,8 @@ export function LineChart({
               key={line.id}
               d={d}
               fill="none"
-              className={TONE[line.tone ?? "accent"].stroke}
+              // Smooth charts: each line glows softly in its own colour.
+              className={cn(tone(line).stroke, smooth && cn(tone(line).text, "chart-glow"))}
               strokeWidth={index === 0 ? (smooth ? 2.5 : 2) : 1.5}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -334,7 +343,8 @@ export function LineChart({
           {active && (
             <g pointerEvents="none">
               <line x1={model.x(active.t)} x2={model.x(active.t)} y1={MARGIN.top} y2={model.baseline} className="stroke-accent" strokeWidth={1} strokeDasharray="3 3" />
-              <circle cx={model.x(active.t)} cy={model.y(active.v)} r={4.5} className="fill-accent stroke-surface" strokeWidth={2} />
+              {smooth && <circle cx={model.x(active.t)} cy={model.y(active.v)} r={9} className="fill-accent" fillOpacity={0.2} />}
+              <circle cx={model.x(active.t)} cy={model.y(active.v)} r={4.5} className={cn("fill-accent stroke-surface", smooth && "chart-glow text-accent")} strokeWidth={2} />
             </g>
           )}
         </svg>
@@ -342,7 +352,7 @@ export function LineChart({
       {model && active && (
         <div
           dir={textDirection}
-          className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap shadow-md"
+          className="pointer-events-none absolute top-0 z-10 rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs whitespace-nowrap shadow-md"
           // Physical on purpose: the chart's time axis is left-to-right in every language (the wrapper
           // is dir="ltr") and this is an x pixel in that axis; a logical inset would flip with the
           // tooltip's own text direction.
@@ -350,16 +360,16 @@ export function LineChart({
           style={model.x(active.t) > width / 2 ? { right: width - model.x(active.t) + 10 } : { left: model.x(active.t) + 10 }}
         >
           {lines.length === 1 ? (
-            <div className="font-semibold">{formatValue(active.v)}</div>
+            <div className="font-mono font-semibold tabular-nums">{formatValue(active.v)}</div>
           ) : (
             lines.map((line, index) => {
               const value = model.valueAt[index]?.get(active.t);
               if (value === null || value === undefined) return null;
               return (
                 <div key={line.id} className={cn("flex items-center gap-1.5", index === 0 && "font-semibold")}>
-                  <span className={cn("size-2 rounded-full", TONE[line.tone ?? "accent"].dot)} />
+                  <span className={cn("size-2 rounded-full", tone(line).dot)} />
                   <span className="text-muted">{line.label}</span>
-                  <span className="ms-auto ps-3">{formatValue(value)}</span>
+                  <span className="ms-auto ps-3 font-mono tabular-nums">{formatValue(value)}</span>
                 </div>
               );
             })

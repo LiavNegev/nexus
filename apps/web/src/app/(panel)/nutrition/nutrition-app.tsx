@@ -42,7 +42,7 @@ export function NutritionApp({ initial, view }: { initial: NutritionDay; view: I
 
       <SharedBanner view={view} />
 
-      <div className="flex self-start rounded-lg border border-border bg-surface p-0.5" role="tablist">
+      <div className="flex self-start rounded-full border border-border bg-surface p-0.5" role="tablist">
         {TABS.map((value) => (
           <button
             key={value}
@@ -51,7 +51,7 @@ export function NutritionApp({ initial, view }: { initial: NutritionDay; view: I
             aria-selected={tab === value}
             onClick={() => setTab(value)}
             className={cn(
-              "cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition",
+              "cursor-pointer glow rounded-full px-4 py-1.5 text-sm font-medium transition",
               tab === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
             )}
           >

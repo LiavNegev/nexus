@@ -37,7 +37,7 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
         <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
       </div>
 
-      <div role="tablist" className="flex w-fit gap-1 rounded-lg border border-border bg-surface p-1">
+      <div role="tablist" className="flex w-fit gap-1 rounded-full border border-border bg-surface p-1">
         {(["store", "installed"] as const).map((key) => (
           <button
             key={key}
@@ -45,7 +45,7 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              "cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition",
+              "cursor-pointer glow rounded-full px-3 py-1.5 text-sm font-medium transition",
               tab === key ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
             )}
           >
@@ -66,8 +66,8 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
               </h2>
               <div className="grid gap-3 md:grid-cols-2">
                 {suggested.map((app) => (
-                  <Link key={app.id} href={`/apps/${app.id}`} className="block">
-                    <Card className="flex h-full items-start gap-3 p-4 transition hover:bg-surface-2">
+                  <Link key={app.id} href={`/apps/${app.id}`} className="block rounded-xl">
+                    <Card className="glow flex h-full items-start gap-3 p-4 transition hover:bg-surface-2">
                       <AppIconView icon={{ kind: "icon", slug: app.icon }} size={40} />
                       <div className="min-w-0">
                         <div className="font-semibold">{app.name}</div>
@@ -130,8 +130,8 @@ function AppCard({ app }: { app: StoreApp }) {
   const t = useTranslations("apps");
   const locale = useLocale() as "he" | "en";
   return (
-    <Link href={`/apps/${app.id}`} className="block">
-      <Card className="flex h-full flex-col gap-3 p-4 transition hover:bg-surface-2">
+    <Link href={`/apps/${app.id}`} className="block rounded-xl">
+      <Card className="glow flex h-full flex-col gap-3 p-4 transition hover:bg-surface-2">
         <div className="flex items-center gap-3">
           <AppIconView icon={{ kind: "icon", slug: app.icon }} size={40} />
           <div className="min-w-0 flex-1">

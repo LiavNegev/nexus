@@ -75,7 +75,7 @@ fun NexusTheme(dark: Boolean, content: @Composable () -> Unit) {
                 small = RoundedCornerShape(NexusRadius.sm),
                 medium = RoundedCornerShape(NexusRadius.md),
                 large = RoundedCornerShape(NexusRadius.lg),
-                extraLarge = RoundedCornerShape(NexusRadius.lg),
+                extraLarge = RoundedCornerShape(NexusRadius.xl),
             ),
             content = content,
         )
@@ -91,3 +91,21 @@ val NexusNumbers = TextStyle(fontFamily = FontFamily.Monospace, fontFeatureSetti
 @Composable
 @ReadOnlyComposable
 fun nexusPalette(): NexusPalette = LocalNexusPalette.current
+
+/**
+ * How a Google event colorId (1 to 11) is drawn: the Nexus event colours from the tokens, as on
+ * the web. No colorId, or an unknown one, is graphite (8).
+ */
+fun NexusPalette.eventColor(colorId: String?): Color = when (colorId) {
+    "1" -> event1
+    "2" -> event2
+    "3" -> event3
+    "4" -> event4
+    "5" -> event5
+    "6" -> event6
+    "7" -> event7
+    "9" -> event9
+    "10" -> event10
+    "11" -> event11
+    else -> event8
+}

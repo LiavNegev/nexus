@@ -3,13 +3,13 @@ import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes } from "
 import { cn } from "@/lib/cn";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-xl border border-border bg-surface p-5", className)} {...props} />;
+  return <div className={cn("card p-5", className)} {...props} />;
 }
 
 type ButtonVariant = "primary" | "ghost" | "outline";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
+  primary: "primary-glow bg-accent text-accent-fg hover:bg-accent-hover",
   outline: "border border-border bg-surface hover:bg-surface-2",
   ghost: "hover:bg-surface-2",
 };
@@ -22,7 +22,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60",
+        "glow inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60",
         buttonVariants[variant],
         className,
       )}

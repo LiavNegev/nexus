@@ -77,7 +77,7 @@ export function ContainerActions({ container, onDone }: { container: Target; onD
       <dialog
         ref={dialog}
         onClose={() => setConfirming(null)}
-        className="m-auto w-[min(92vw,24rem)] rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+        className="m-auto w-[min(92vw,24rem)] card p-5 text-text backdrop:bg-black/50"
       >
         {confirming && (
           <>

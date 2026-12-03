@@ -12,8 +12,10 @@ import { canEdit, isOwner, type InstanceView } from "@/lib/instance";
 import { TasksPanel } from "../tasks/tasks-panel";
 import { useDueTasks } from "../tasks/use-tasks";
 import { relativeTime } from "@/lib/format";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { AgendaView } from "./agenda-view";
 import { ConnectPanel } from "./connect-panel";
+import { eventColorVar, nearestColorId } from "./event-colors";
 import { addDays, shiftAnchor, startOfDay, type CalendarViewMode } from "./date-utils";
 import { EventDialog, type DialogTarget } from "./event-dialog";
 import { MonthView } from "./month-view";
@@ -52,8 +54,8 @@ export function CalendarApp({
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<CalendarError | null>(null);
   const [reconnect, setReconnect] = useState(false);
-  // Phones show the calendar or the tasks, one at a time; wide screens show both.
-  const [tab, setTab] = useState<"calendar" | "tasks">("calendar");
+  // Wide screens (the lg breakpoint) show the tasks beside the calendar; phones show only the calendar.
+  const wide = useMediaQuery("(min-width: 64rem)");
   // Due dates are drawn into the calendar only for the viewer's own tasks on their own calendar.
   const dueTasks = useDueTasks(instance.instanceId === null && tasks.view.instanceId === null);
 
@@ -129,20 +131,7 @@ export function CalendarApp({
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex gap-1 rounded-lg border border-border bg-surface p-0.5 lg:hidden" role="group" aria-label={t("tabs.calendar")}>
-        {(["calendar", "tasks"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={tab === value}
-            onClick={() => setTab(value)}
-            className={cn("flex-1 cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition", tab === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
-          >
-            {t(`tabs.${value}`)}
-          </button>
-        ))}
-      </div>
-      <div className={cn("flex min-w-0 flex-col gap-4", tab === "tasks" && "max-lg:hidden")}>
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="me-auto text-2xl font-bold">{title}</h1>
           {owner && <ShareButton module="calendar" />}
@@ -173,7 +162,7 @@ export function CalendarApp({
               <Forward aria-hidden className="size-4" />
             </Button>
           </div>
-          <div className="ms-auto flex rounded-lg border border-border bg-surface p-0.5" role="group" aria-label={t("view")}>
+          <div className="ms-auto flex rounded-full border border-border bg-surface p-0.5" role="group" aria-label={t("view")}>
             {VIEWS.map((value) => (
               <button
                 key={value}
@@ -181,7 +170,7 @@ export function CalendarApp({
                 aria-pressed={view === value}
                 onClick={() => setView(value)}
                 className={cn(
-                  "cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition",
+                  "cursor-pointer glow rounded-full px-3 py-1.5 text-sm font-medium transition",
                   view === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
                 )}
               >
@@ -223,7 +212,7 @@ export function CalendarApp({
           />
         )}
 
-        <details className="rounded-xl border border-border bg-surface">
+        <details className="card">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
             {t("calendars")}
             {state.account?.lastSyncAt && (
@@ -242,7 +231,7 @@ export function CalendarApp({
                   onChange={async (event) => setError(await request("PATCH", `/calendars/${c.id}`, { selected: event.target.checked }))}
                   className="size-4 accent-(--accent)"
                 />
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: c.color ?? "var(--muted)" }} />
+                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: eventColorVar(c.color ? nearestColorId(c.color) : "8") }} />
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
                 {!c.writable && <span className="text-xs text-muted">{t("readOnly")}</span>}
               </label>
@@ -271,11 +260,14 @@ export function CalendarApp({
           />
         )}
       </div>
-      <aside className={cn("flex min-w-0 flex-col gap-3", tab === "calendar" && "max-lg:hidden")}>
-        <h2 className="text-lg font-semibold">{tTasks("pageTitle")}</h2>
-        {tasks.view.access === "owner" ? null : <SharedBanner view={tasks.view} />}
-        <TasksPanel instance={tasks.view} connectHref={tasks.connectHref} />
-      </aside>
+      {/* Phones show only the calendar: Tasks has its own tab in the bottom bar. */}
+      {wide && (
+        <aside className="flex min-w-0 flex-col gap-3">
+          <h2 className="text-lg font-semibold">{tTasks("pageTitle")}</h2>
+          {tasks.view.access === "owner" ? null : <SharedBanner view={tasks.view} />}
+          <TasksPanel instance={tasks.view} connectHref={tasks.connectHref} />
+        </aside>
+      )}
     </div>
   );
 }

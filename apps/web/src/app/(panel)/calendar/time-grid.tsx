@@ -3,7 +3,7 @@
 import { useLocale } from "next-intl";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
-import { addDays, DAY_MS, overlapsDay, placeInLanes, sameDay, startOfDay } from "./date-utils";
+import { addDays, DAY_MS, isWeekend, overlapsDay, placeInLanes, sameDay, startOfDay } from "./date-utils";
 import { EventChip, useTimeFormat, type ColorMap } from "./event-chip";
 import type { CalendarEvent } from "./use-calendar";
 
@@ -44,7 +44,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
   return (
     // Header and grid share one scroll container, so their columns always line up
     // (a separate header would be wider than the grid by the width of the scrollbar).
-    <div ref={scroller} className="max-h-[75vh] overflow-y-auto rounded-xl border border-border bg-surface">
+    <div ref={scroller} className="card max-h-[75vh] overflow-y-auto">
       <div className="sticky top-0 z-20 grid border-b border-border bg-surface" style={columns}>
         <div />
         {days.map((day) => {
@@ -53,7 +53,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
             <div key={day.getTime()} className="min-w-0 border-s border-border px-1 py-1.5">
               <div className={cn("flex items-baseline justify-center gap-1.5 text-xs font-medium", isToday ? "text-accent" : "text-muted")}>
                 <span>{weekday.format(day)}</span>
-                <span className={cn("text-base tabular-nums", isToday ? "font-bold" : "text-text")}>{day.getDate()}</span>
+                <span className={cn("font-mono text-base tabular-nums", isToday ? "font-bold" : "text-text")}>{day.getDate()}</span>
               </div>
               <div className="mt-1 flex flex-col gap-0.5">
                 {events
@@ -82,7 +82,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
             return (
               <div
                 key={day.getTime()}
-                className="relative cursor-pointer border-s border-border"
+                className={cn("relative cursor-pointer border-s border-border", isWeekend(day) && "bg-surface-2/50")}
                 onClick={(event) => {
                   const offset = event.clientY - event.currentTarget.getBoundingClientRect().top;
                   const hour = Math.min(23, Math.max(0, Math.floor(offset / HOUR_PX)));
@@ -93,10 +93,14 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
                   <div key={hour} className="absolute inset-x-0 border-t border-border/60" style={{ top: hour * HOUR_PX }} />
                 ))}
                 {sameDay(day, now) && (
+                  // Now: an orange 2px line with a dot on the start edge.
                   <div
-                    className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-danger"
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 z-10 h-0.5 -translate-y-1/2 bg-accent"
                     style={{ top: ((now.getTime() - dayStart) / DAY_MS) * 24 * HOUR_PX }}
-                  />
+                  >
+                    <span className="absolute top-1/2 -start-1 size-2 -translate-y-1/2 rounded-full bg-accent" />
+                  </div>
                 )}
                 {timed.map(({ item, lane, lanes }) => {
                   // Clip to this day, for events that cross midnight.
@@ -110,7 +114,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
                       className="absolute px-0.5"
                       style={{ top, height, insetInlineStart: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}
                     >
-                      <EventChip event={item} colors={colors} onOpen={onOpenEvent} showTime={height >= 34} className="h-full flex-wrap content-start items-start shadow-sm" />
+                      <EventChip event={item} colors={colors} onOpen={onOpenEvent} showTime={height >= 34} className="h-full flex-wrap content-start items-start" />
                     </div>
                   );
                 })}

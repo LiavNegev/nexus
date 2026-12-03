@@ -1,13 +1,13 @@
 "use client";
 
 import type { CalendarView } from "@panel/core/calendar-store";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Repeat } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { addDays, combine, parseDateString, toDateString, toTimeString } from "./date-utils";
-import { EVENT_COLORS } from "./event-colors";
+import { EVENT_COLORS, eventColorVar } from "./event-colors";
 import type { Calendar, CalendarError, CalendarEvent } from "./use-calendar";
 
 export type DialogTarget = { kind: "new"; start: Date; allDay: boolean } | { kind: "edit"; event: CalendarEvent };
@@ -109,7 +109,7 @@ export function EventDialog({
     <dialog
       ref={attach}
       onClose={onClose}
-      className="m-auto max-h-[92dvh] w-[min(94vw,30rem)] overflow-y-auto rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+      className="m-auto max-h-[92dvh] w-[min(94vw,30rem)] overflow-y-auto card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-4 text-lg font-semibold">{t(editing ? (readOnly ? "eventDetails" : "editEvent") : "newEvent")}</h2>
       <form onSubmit={save} className="flex flex-col gap-4">
@@ -131,6 +131,13 @@ export function EventDialog({
           </Field>
         )}
 
+        {/* Chips no longer carry a repeat icon; the dialog is where a repeating event says so. */}
+        {editing?.recurring && readOnly && (
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <Repeat aria-hidden className="size-4" />
+            {t("repeats")}
+          </p>
+        )}
         {editing?.recurring && !readOnly && (
           <fieldset className="flex flex-col gap-1.5 text-sm">
             <legend className="mb-1.5 font-medium">{t("recurringScope")}</legend>
@@ -208,7 +215,7 @@ export function EventDialog({
                 title={t(`colors.${color.key}`)}
                 disabled={readOnly}
                 onClick={() => setColorId(color.id)}
-                style={{ backgroundColor: color.hex }}
+                style={{ backgroundColor: eventColorVar(color.id) }}
                 className={cn(
                   "size-7 cursor-pointer rounded-full transition disabled:cursor-default",
                   colorId === color.id ? "ring-2 ring-text ring-offset-2 ring-offset-surface" : "hover:scale-110",

@@ -1,6 +1,6 @@
 import { listInstances } from "@panel/core/authz";
 import { getCalendarState, listEventsInRange, type EventView } from "@panel/core/calendar-store";
-import { getModule } from "@panel/core/modules";
+import { getModule, modules } from "@panel/core/modules";
 import { countUnread } from "@panel/core/notifications";
 import { getShoppingData } from "@panel/core/shopping-store";
 import { listSpaces } from "@panel/core/spaces/store";
@@ -10,7 +10,8 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ModuleIcon } from "@/components/module-icon";
 import { GoLink } from "@/components/go-link";
-import { Card, Led } from "@/components/ui";
+import { Card, Led, StatusBadge } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { relativeTime } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -42,6 +43,8 @@ export default async function DashboardPage() {
     listSpaces(db, user.id),
   ]);
   const shared = instances.shared.filter((i) => getModule(i.module));
+  // System modules (server, apps) are admin-only.
+  const visibleModules = modules.filter((m) => m.kind === "shareable" || user.role === "admin");
   const onList = shopping.items.filter((item) => item.state !== "off").length;
   const dueCount = shopping.items.filter((item) => item.isDue).length;
 
@@ -88,7 +91,7 @@ export default async function DashboardPage() {
                   <ul className="flex flex-col gap-1.5">
                     {group.events.slice(0, MAX_UPCOMING).map((event) => (
                       <li key={event.id} className="flex gap-3 text-sm">
-                        <span className="w-14 shrink-0 font-mono text-muted tabular-nums">{event.allDay ? t("calendar.allDay") : time.format(new Date(event.start))}</span>
+                        <span className={cn("w-14 shrink-0 text-muted", !event.allDay && "font-mono tabular-nums")}>{event.allDay ? t("calendar.allDay") : time.format(new Date(event.start))}</span>
                         <span className="min-w-0 truncate font-medium">{event.title || "—"}</span>
                       </li>
                     ))}
@@ -130,7 +133,7 @@ export default async function DashboardPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {mySpaces.map((space) => (
-              <Link key={space.id} href={`/spaces/${space.id}`} className="rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium transition hover:border-muted">
+              <Link key={space.id} href={`/spaces/${space.id}`} className="glow rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium transition hover:border-muted">
                 {space.name}
               </Link>
             ))}
@@ -145,8 +148,8 @@ export default async function DashboardPage() {
             {shared.map((instance) => {
               const m = getModule(instance.module)!;
               return (
-                <Link key={instance.id} href={`${m.href}?instance=${instance.id}`} className="group">
-                  <Card className="h-full transition group-hover:border-muted">
+                <Link key={instance.id} href={`${m.href}?instance=${instance.id}`} className="group rounded-xl">
+                  <Card className="glow h-full transition group-hover:border-muted">
                     <div className="flex items-start justify-between gap-3">
                       <span className="rounded-lg bg-surface-2 p-2.5 text-muted">
                         <ModuleIcon name={m.icon} className="size-5" />
@@ -165,6 +168,25 @@ export default async function DashboardPage() {
         </section>
       )}
 
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">{t("dashboard.modules")}</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleModules.map((m) => (
+            <Link key={m.id} href={m.href} className="group rounded-xl">
+              <Card className="glow h-full transition group-hover:border-muted">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="rounded-lg bg-surface-2 p-2.5 text-muted">
+                    <ModuleIcon name={m.icon} className="size-5" />
+                  </span>
+                  <StatusBadge status={m.status} label={t(`status.${m.status}`)} />
+                </div>
+                <h3 className="mt-4 font-semibold">{t(`modules.${m.id}.name`)}</h3>
+                <p className="mt-1 text-sm text-muted">{t(`modules.${m.id}.description`)}</p>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

@@ -20,6 +20,11 @@ export function startOfWeek(date: Date): Date {
   return addDays(startOfDay(date), -date.getDay());
 }
 
+/** Friday and Saturday: the Israeli weekend, tinted in the month and week grids. */
+export function isWeekend(date: Date): boolean {
+  return date.getDay() === 5 || date.getDay() === 6;
+}
+
 export function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }

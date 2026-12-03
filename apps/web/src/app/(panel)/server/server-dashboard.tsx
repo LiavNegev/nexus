@@ -118,7 +118,7 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
             <h2 className="text-lg font-semibold">{t("containers")}</h2>
             {overview.dockerOk && <span className="text-sm text-muted">{t("summary", { running, total: containers.length })}</span>}
           </div>
-          <div className="flex rounded-lg border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("sort.label")}>
+          <div className="flex rounded-full border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("sort.label")}>
             {SORT_MODES.map((mode) => (
               <button
                 key={mode}
@@ -126,7 +126,7 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
                 role="radio"
                 aria-checked={sort === mode}
                 onClick={() => setSort(mode)}
-                className={cn("cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition", sort === mode ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
+                className={cn("cursor-pointer glow rounded-full px-3 py-1 text-xs font-medium transition", sort === mode ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
               >
                 {t(`sort.${mode}`)}
               </button>

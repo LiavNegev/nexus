@@ -1,7 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Boxes, Check, Languages, LayoutDashboard, LogOut, Monitor, Moon, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, Boxes, Languages, LayoutDashboard, LogOut, Monitor, Moon, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -133,8 +133,8 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
 
 function NavGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="mt-4 flex flex-col gap-1">
-      <div aria-hidden className="px-3 pb-1 text-xs font-medium tracking-wide text-muted uppercase">
+    <div role="group" aria-label={label} className="mt-6 flex flex-col gap-1">
+      <div aria-hidden className="px-3 pb-1 text-xs text-muted">
         {label}
       </div>
       {children}
@@ -160,12 +160,14 @@ function NavLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
-        // The current page: soft orange row, orange icon and label, and a 3px bar on the start edge.
-        active ? "bg-accent-soft text-accent-soft-fg before:absolute before:inset-y-1.5 before:start-0 before:w-[3px] before:rounded-full before:bg-accent" : "hover:bg-surface-2",
+        // Keyboard focus shows the glow (centred) instead of an outline box around the row.
+        "glow flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none",
+        // The current page: soft orange row, orange icon and label, a 3px bar on the start edge and a steady glow.
+        active ? "bg-accent-soft text-accent-soft-fg" : "hover:bg-surface-2",
         dimmed && !active && "text-muted",
       )}
     >
+      {active && <span aria-hidden className="absolute inset-y-1.5 start-0 w-[3px] rounded-full bg-accent" />}
       {children}
       {label}
     </Link>
@@ -225,11 +227,12 @@ function TabLink({ href, active, label, children }: { href: string; active: bool
       className={cn(
         // A fifth of the screen each: five in view, the rest one swipe away. On a wide screen
         // (a phone turned sideways) they all fit side by side.
-        "relative flex w-1/5 shrink-0 snap-start flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium sm:w-auto sm:min-w-20 sm:flex-1 sm:shrink",
+        "glow flex w-1/5 shrink-0 snap-start flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium sm:w-auto sm:min-w-20 sm:flex-1 sm:shrink",
         // The current tab: orange, with a short bar on its top edge.
-        active ? "text-accent before:absolute before:inset-x-1/4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent" : "text-muted",
+        active ? "text-accent" : "text-muted",
       )}
     >
+      {active && <span aria-hidden className="absolute inset-x-1/4 top-0 h-[3px] rounded-b-full bg-accent" />}
       {children}
       <span className="max-w-full truncate">{label}</span>
     </Link>
@@ -239,12 +242,51 @@ function TabLink({ href, active, label, children }: { href: string; active: bool
 const subscribeNever = () => () => {};
 
 const iconButton =
-  "relative inline-flex size-10 cursor-pointer items-center justify-center rounded-lg transition hover:bg-surface-2";
+  "glow relative inline-flex size-10 cursor-pointer items-center justify-center rounded-lg transition hover:bg-surface-2";
 
+/**
+ * The header's controls, counted from the end edge: Notifications · Language · Theme · Account. Language and
+ * theme are one click each, as before the first redesign (round 2 §1); only signing out sits
+ * behind the account icon, so it is never a stray click next to everyday buttons.
+ */
 function Toolbar({ unreadCount, notificationsActive, userName }: { unreadCount: number; notificationsActive: boolean; userName: string }) {
   const t = useTranslations("nav");
+  const tTheme = useTranslations("theme");
+  const locale = useLocale();
+  const router = useRouter();
+  const { theme, setTheme } = useTheme();
+  const [pending, startTransition] = useTransition();
+  // next-themes only knows the stored theme in the browser; render the icon after mount.
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const current: Theme = mounted && (themes as readonly string[]).includes(theme ?? "") ? (theme as Theme) : "system";
+  const ThemeIcon = current === "light" ? Sun : current === "dark" ? Moon : Monitor;
+  const themeLabel = `${tTheme("label")}: ${tTheme(current)}`;
+
+  // Both choices are saved on the account (PATCH /me), which also sets the language cookie.
+  const savePreference = (body: { locale?: "he" | "en"; theme?: Theme }) =>
+    fetch("/api/v1/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+  const switchLanguage = () =>
+    startTransition(async () => {
+      await savePreference({ locale: locale === "he" ? "en" : "he" });
+      router.refresh();
+    });
+
+  const cycleTheme = () => {
+    const next = themes[(themes.indexOf(current) + 1) % themes.length];
+    setTheme(next);
+    void savePreference({ theme: next }).then(() => router.refresh());
+  };
+
   return (
     <>
+      <AccountMenu userName={userName} />
+      <button type="button" className={iconButton} onClick={cycleTheme} aria-label={themeLabel} title={themeLabel}>
+        <ThemeIcon aria-hidden className="size-5" />
+      </button>
+      <button type="button" className={iconButton} onClick={switchLanguage} disabled={pending} aria-label={t("switchLanguage")} title={t("switchLanguage")}>
+        <Languages aria-hidden className="size-5" />
+      </button>
       <Link
         href="/notifications"
         aria-current={notificationsActive ? "page" : undefined}
@@ -260,32 +302,20 @@ function Toolbar({ unreadCount, notificationsActive, userName }: { unreadCount: 
           </span>
         )}
       </Link>
-      <AccountMenu userName={userName} />
     </>
   );
 }
 
-/**
- * Account, language, theme and sign out live behind the account icon, so signing out is never a
- * stray click next to everyday buttons (redesign brief §3.4).
- */
+/** The account icon opens a small menu: the account page and sign out. */
 function AccountMenu({ userName }: { userName: string }) {
   const t = useTranslations("nav");
-  const tTheme = useTranslations("theme");
-  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
   // Remember the page the menu was opened on: moving to another page closes it by itself.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
-  const setOpen = (value: boolean) => setOpenOn(value ? pathname : null);
-  const [pending, startTransition] = useTransition();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  // next-themes only knows the stored theme in the browser; mark the choice after mount.
-  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
-  const current: Theme = mounted && (themes as readonly string[]).includes(theme ?? "") ? (theme as Theme) : "system";
 
   // Close on a click outside and on Escape (focus goes back to the button).
   useEffect(() => {
@@ -307,29 +337,13 @@ function AccountMenu({ userName }: { userName: string }) {
     };
   }, [open]);
 
-  // Both choices are saved on the account (PATCH /me), which also sets the language cookie.
-  const savePreference = (body: { locale?: "he" | "en"; theme?: Theme }) =>
-    fetch("/api/v1/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-
-  const switchLanguage = () =>
-    startTransition(async () => {
-      await savePreference({ locale: locale === "he" ? "en" : "he" });
-      router.refresh();
-    });
-
-  const chooseTheme = (next: Theme) => {
-    setTheme(next);
-    void savePreference({ theme: next }).then(() => router.refresh());
-  };
-
   const signOut = async () => {
     await authClient.signOut();
     router.replace("/login");
     router.refresh();
   };
 
-  const item = "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-start text-sm hover:bg-surface-2 disabled:opacity-50";
-  const ThemeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
+  const item = "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-start text-sm hover:bg-surface-2";
 
   return (
     <div ref={root} className="relative">
@@ -341,35 +355,18 @@ function AccountMenu({ userName }: { userName: string }) {
         title={t("accountMenu")}
         aria-expanded={open}
         aria-controls="account-menu"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpenOn(open ? null : pathname)}
       >
         <UserRound aria-hidden className="size-5" />
       </button>
       {open && (
-        <div id="account-menu" className="absolute end-0 top-12 z-20 w-64 rounded-lg border border-border bg-surface p-1.5 shadow-lg">
+        <div id="account-menu" className="absolute end-0 top-12 z-20 w-60 rounded-lg border border-border bg-surface p-1.5 shadow-lg">
           <div className="truncate px-3 pt-1.5 pb-2 text-xs text-muted">{userName}</div>
           <Link href="/account" className={item} aria-current={pathname === "/account" ? "page" : undefined}>
             <UserRound aria-hidden className="size-4 text-muted" />
             {t("account")}
           </Link>
-          <button type="button" className={item} onClick={switchLanguage} disabled={pending}>
-            <Languages aria-hidden className="size-4 text-muted" />
-            <span className="flex-1">{t("language")}</span>
-            <span className="text-muted">{t("switchLanguage")}</span>
-          </button>
-          <div role="group" aria-label={tTheme("label")} className="my-1 border-y border-border py-1">
-            <div aria-hidden className="px-3 pt-1 pb-0.5 text-xs text-muted">{tTheme("label")}</div>
-            {themes.map((choice) => {
-              const Icon = ThemeIcons[choice];
-              return (
-                <button key={choice} type="button" className={item} aria-pressed={current === choice} onClick={() => chooseTheme(choice)}>
-                  <Icon aria-hidden className="size-4 text-muted" />
-                  <span className="flex-1">{tTheme(choice)}</span>
-                  {current === choice && <Check aria-hidden className="size-4 text-accent" />}
-                </button>
-              );
-            })}
-          </div>
+          <div className="my-1 border-t border-border" />
           <button type="button" className={item} onClick={signOut}>
             <LogOut aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
             {t("signOut")}

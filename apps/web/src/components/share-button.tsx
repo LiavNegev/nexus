@@ -86,7 +86,7 @@ export function ShareButton({ module }: { module: ShareableModule }) {
       </Button>
       <dialog
         ref={dialog}
-        className="m-auto w-[min(92vw,30rem)] rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+        className="m-auto w-[min(92vw,30rem)] card p-5 text-text backdrop:bg-black/50"
       >
         <div className="mb-1 flex items-center gap-2">
           <h2 className="flex-1 text-lg font-semibold">{t("title")}</h2>

@@ -48,6 +48,21 @@ Rules that go with it:
   setup screen).
 - With `prefers-reduced-motion: reduce`, `globals.css` turns off every transition and animation.
 
+### Round 2 additions (ADR-019a, [design/redesign-brief-2.md](design/redesign-brief-2.md))
+- **Calendar colours.** Google's `colorId` stays the stored value (colour-coding done in Google
+  keeps working both ways); `event-1` … `event-11` say how each is drawn, light and dark. An event
+  without a colorId takes its calendar's colour, matched to the nearest Nexus colour by hue
+  (`nearestColorId` in `calendar/event-colors.ts`); grays and unknowns are graphite (`event-8`).
+  Chips: 14% tint over `surface` (22% on hover), a 3px bar in the full colour, normal text colour.
+- **Radii.** `rounded-sm/md/lg/xl` = the tokens 6/10/16/20px. Cards use the `card` utility
+  (20px, border at 70%, a faint top highlight); segmented controls are pills (`rounded-full`).
+- **Cursor glow.** Add `glow` to interactive surfaces (buttons, nav items, segmented controls,
+  link cards, calendar chips, chart cards). `components/glow-tracker.tsx` (mounted once) sets
+  `--mx/--my` on the hovered element; the light itself is CSS (`globals.css`). Only on devices with
+  a real pointer; keyboard focus shows it centred; touch gets a static glow while pressed.
+- **Finance charts** (`curve="smooth"`): orange line with a soft glow, orange fade to 0, dashed
+  grid at 60%; straight-line charts (server) keep the text-colour line.
+
 ## How dark mode is chosen (ADR-013)
 
 - `user.theme` is `light`, `dark` or `system`; signed-out visitors always follow `system`.
@@ -55,7 +70,7 @@ Rules that go with it:
   renders the signed-in user's explicit choice onto `<html>` on the server, so there is no
   flash; for `system` the next-themes inline script resolves the OS setting before paint.
 - The Tailwind `dark:` variant is `[data-theme="dark"]`.
-- The theme choice in the account menu (the person icon in the top bar) applies the change at once and saves it with
+- The theme button in the top bar (cycles System, Light, Dark) applies the change at once and saves it with
   `PATCH /api/v1/me {theme}`. `ThemeSync` makes the saved value win over the copy next-themes
   keeps in localStorage (for example after changing it on another device).
 - Pure helpers (`apps/web/src/lib/theme.ts`, `resolveLocale` in `src/i18n/config.ts`) hold the

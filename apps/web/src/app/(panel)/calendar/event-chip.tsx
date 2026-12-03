@@ -1,9 +1,9 @@
 "use client";
 
-import { Repeat } from "lucide-react";
 import { useLocale } from "next-intl";
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
-import { eventColor, textOn, type ColorMap } from "./event-colors";
+import { eventColor, type ColorMap } from "./event-colors";
 import type { CalendarEvent } from "./use-calendar";
 
 export type { ColorMap };
@@ -15,8 +15,9 @@ export function useTimeFormat() {
 }
 
 /**
- * One event as a compact button, filled with the event's color as in Google
- * Calendar. The text switches between white and dark to stay readable on it.
+ * One event as a compact button in Nexus's own style: a soft tint of the event's color, a bar in
+ * the full color on the start edge, and the normal text color (never white on the color). Title
+ * first, then the time. Whether it repeats is shown in the event dialog, not here.
  */
 export function EventChip({
   event,
@@ -24,15 +25,16 @@ export function EventChip({
   onOpen,
   showTime = true,
   className,
+  timeClassName,
 }: {
   event: CalendarEvent;
   colors: ColorMap;
   onOpen: (event: CalendarEvent) => void;
   showTime?: boolean;
   className?: string;
+  timeClassName?: string;
 }) {
   const time = useTimeFormat();
-  const background = eventColor(event, colors);
   return (
     <button
       type="button"
@@ -40,15 +42,15 @@ export function EventChip({
         clickEvent.stopPropagation();
         onOpen(event);
       }}
-      style={{ backgroundColor: background, color: textOn(background) }}
-      className={cn(
-        "flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden rounded px-1.5 py-0.5 text-start text-xs leading-4 transition hover:brightness-110",
-        className,
-      )}
+      style={{ "--chip": eventColor(event, colors) } as CSSProperties}
+      className={cn("event-chip glow flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden rounded-md ps-2.5 pe-1.5 py-0.5 text-start text-xs leading-4 text-text", className)}
     >
-      {showTime && !event.allDay && <span className="shrink-0 font-mono tabular-nums opacity-85">{time.format(event.start)}</span>}
-      <span className="min-w-0 flex-1 truncate font-medium">{event.title || "—"}</span>
-      {event.recurring && <Repeat aria-hidden className="size-3 shrink-0 opacity-85" />}
+      <span aria-hidden className="absolute inset-y-0.5 start-0.5 w-[3px] rounded-full bg-(--chip)" />
+      {/* dir="auto": an English title in the Hebrew page is cut at its own end ("Wake u…"). */}
+      <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
+        {event.title || "—"}
+      </span>
+      {showTime && !event.allDay && <span className={cn("shrink-0 font-mono text-muted tabular-nums", timeClassName)}>{time.format(event.start)}</span>}
     </button>
   );
 }

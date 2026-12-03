@@ -19,8 +19,7 @@
       "lab": "Home & lab",
       "system": "System"
     },
-    "accountMenu": "Account menu",
-    "language": "Language"
+    "accountMenu": "Account menu"
   },
   "status": {
     "active": "Active",
@@ -496,10 +495,7 @@
       "grape": "Grape",
       "graphite": "Graphite"
     },
-    "tabs": {
-      "calendar": "Calendar",
-      "tasks": "Tasks"
-    }
+    "repeats": "Repeating event"
   },
   "finance": {
     "tabs": {
@@ -1429,7 +1425,8 @@
       "invalid_body": "That value is not valid.",
       "failed": "That did not work.",
       "network": "The panel is not reachable. Check the network and try again."
-    }
+    },
+    "retry": "Try again"
   },
   "theme": {
     "label": "Theme",

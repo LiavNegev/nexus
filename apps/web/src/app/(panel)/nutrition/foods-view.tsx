@@ -121,7 +121,7 @@ function FoodDialog({ nutrition, food, onClose }: { nutrition: Nutrition; food: 
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto max-h-[90vh] w-[min(94vw,26rem)] overflow-y-auto rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+      className="m-auto max-h-[90vh] w-[min(94vw,26rem)] overflow-y-auto card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-4 text-lg font-semibold">{food ? t("foods.edit") : t("foods.new")}</h2>
       <form onSubmit={submit} className="flex flex-col gap-4">
@@ -137,7 +137,7 @@ function FoodDialog({ nutrition, food, onClose }: { nutrition: Nutrition; food: 
         </div>
         <div className="flex flex-col gap-1.5 text-sm font-medium">
           <span id={unitLabelId}>{t("foods.countedBy")}</span>
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-surface p-0.5" role="radiogroup" aria-labelledby={unitLabelId}>
+          <div className="grid grid-cols-3 gap-1 rounded-full border border-border bg-surface p-0.5" role="radiogroup" aria-labelledby={unitLabelId}>
             {UNITS.map((option) => (
               <button
                 key={option}
@@ -149,7 +149,7 @@ function FoodDialog({ nutrition, food, onClose }: { nutrition: Nutrition; food: 
                   if (option === "unit" && Number(serving) >= 10) setServing("1");
                   if (option !== "unit" && Number(serving) < 10) setServing("100");
                 }}
-                className={cn("cursor-pointer rounded-md py-1.5 text-xs font-medium", unit === option ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
+                className={cn("cursor-pointer glow rounded-full py-1.5 text-xs font-medium", unit === option ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
               >
                 {t(`foods.unitOption.${option}`)}
               </button>

@@ -163,7 +163,7 @@ function PasswordDialog({ pending: { user, mode }, onClose, onDone }: { pending:
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[min(92vw,26rem)] rounded-xl border border-border bg-surface p-5 text-text backdrop:bg-black/50"
+      className="m-auto w-[min(92vw,26rem)] card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-2 text-lg font-semibold">{t(mode === "delete" ? "deleteTitle" : "resetTitle", { name: user.name })}</h2>
       <p className="mb-4 text-sm text-muted">{t(mode === "delete" ? "deleteIntro" : "resetIntro")}</p>

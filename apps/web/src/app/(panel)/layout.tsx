@@ -3,6 +3,7 @@ import { countUnread } from "@panel/core/notifications";
 import { getDb } from "@panel/db";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
+import { GlowTracker } from "@/components/glow-tracker";
 import { requireUser } from "@/lib/session";
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
@@ -13,6 +14,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
 
   return (
     <AppShell modules={visibleModules} userName={user.name} unreadCount={unreadCount} isAdmin={user.role === "admin"}>
+      <GlowTracker />
       {children}
     </AppShell>
   );
