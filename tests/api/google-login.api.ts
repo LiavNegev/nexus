@@ -16,9 +16,13 @@ import { BASE_URL, Client, connect, randomIp, seedUser } from "./helpers";
 const FAKE_PORT = 3202;
 const OFF_PORT = 3203;
 const HTTPS_ORIGIN = "https://panel.test.ts.net:8443";
-// Unique per run: other test files seed users with names like "Stranger" (same e-mail pattern).
-const STRANGER = `nobody-${randomBytes(4).toString("hex")}@example.test`;
-const STRANGER2 = `nobody-${randomBytes(4).toString("hex")}@example.test`;
+// Every Google identity here is unique per run. Other test files seed users such as "Second" or
+// "Stranger" (`<name>@example.test`), and test files run in varying order: a fixed address could
+// belong to an existing user, and Google would then (correctly) sign that person in.
+const RUN = randomBytes(4).toString("hex");
+const mail = (name: string) => `${name}-${RUN}@example.test`;
+const STRANGER = mail("nobody");
+const STRANGER2 = mail("nobody2");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const db = connect();
@@ -231,7 +235,7 @@ describe("people without an account", () => {
 describe("invites with Google", () => {
   it("creates the user with the invite's role, consumes the invite, and cannot be reused", async () => {
     const { token, invite } = await createInvite(db.db, { createdBy: admin.id, role: "admin" });
-    identity("invited@example.test");
+    identity(mail("invited"));
     const flow = await startFlow({ inviteToken: token });
     // The token travels in a cookie that only the callback path gets, never in a URL.
     expect(flow.authorizeUrl.toString()).not.toContain(token);
@@ -239,7 +243,7 @@ describe("invites with Google", () => {
     const back = await comeBack(flow);
     expect(back.signedIn).toBe(true);
 
-    const created = await userByEmail("invited@example.test");
+    const created = await userByEmail(mail("invited"));
     expect(created?.role).toBe("admin");
     const row = await inviteById(invite.id);
     expect(row?.usedAt).not.toBeNull();
@@ -251,39 +255,39 @@ describe("invites with Google", () => {
     // Same invite, another Google person: the page refuses to start, and a replayed marker is useless.
     const reuse = await fetch(`${BASE_URL}/invite/${token}/google`, { method: "POST", headers: { Origin: BASE_URL, "x-forwarded-proto": "https", "x-forwarded-for": randomIp() } });
     expect(reuse.status).toBe(404);
-    identity("second@example.test");
+    identity(mail("second"));
     const plain = await startFlow();
     const marker = flow.cookies.split("; ").find((c) => c.startsWith("nexus_google_invite="))!;
     const replay = await comeBack({ ...plain, cookies: `${plain.cookies}; ${marker}` });
     expect(replay.signedIn).toBe(false);
-    expect(await userByEmail("second@example.test")).toBeUndefined();
+    expect(await userByEmail(mail("second"))).toBeUndefined();
   });
 
   it("an invite for another e-mail address refuses the Google account and stays usable", async () => {
-    const { token, invite } = await createInvite(db.db, { createdBy: admin.id, email: "meant-for@example.test" });
-    identity("someone-else@example.test");
+    const { token, invite } = await createInvite(db.db, { createdBy: admin.id, email: mail("meant-for") });
+    identity(mail("someone-else"));
     const back = await comeBack(await startFlow({ inviteToken: token }));
     expect(back.signedIn).toBe(false);
     expect(back.location).toContain("error=NO_NEXUS_ACCOUNT");
-    expect(await userByEmail("someone-else@example.test")).toBeUndefined();
+    expect(await userByEmail(mail("someone-else"))).toBeUndefined();
     const row = await inviteById(invite.id);
     expect(row?.usedAt).toBeNull();
 
     // The right person gets in, as a member.
-    identity("meant-for@example.test");
+    identity(mail("meant-for"));
     const ok = await comeBack(await startFlow({ inviteToken: token }));
     expect(ok.signedIn).toBe(true);
-    expect((await userByEmail("meant-for@example.test"))?.role).toBe("member");
+    expect((await userByEmail(mail("meant-for")))?.role).toBe("member");
   });
 
   it("an expired invite does not start, and an unverified Google e-mail is refused", async () => {
     const old = await createInvite(db.db, { createdBy: admin.id, now: new Date(Date.now() - 30 * 86_400_000) });
     expect((await fetch(`${BASE_URL}/invite/${old.token}/google`, { method: "POST", headers: { Origin: BASE_URL, "x-forwarded-proto": "https", "x-forwarded-for": randomIp() } })).status).toBe(404);
     const { token } = await createInvite(db.db, { createdBy: admin.id });
-    identity("unverified-invitee@example.test", { email_verified: false });
+    identity(mail("unverified-invitee"), { email_verified: false });
     const back = await comeBack(await startFlow({ inviteToken: token }));
     expect(back.signedIn).toBe(false);
-    expect(await userByEmail("unverified-invitee@example.test")).toBeUndefined();
+    expect(await userByEmail(mail("unverified-invitee"))).toBeUndefined();
   });
 
   it("the invite route refuses a plain-http address", async () => {
@@ -297,9 +301,9 @@ describe("unlinking", () => {
   it("is refused without a password, allowed with one, and audited", async () => {
     // Google-only user (created through an invite): no password, cannot unlink.
     const { token } = await createInvite(db.db, { createdBy: admin.id });
-    identity("google-only@example.test");
+    identity(mail("google-only"));
     const only = await comeBack(await startFlow({ inviteToken: token }));
-    const onlyUser = (await userByEmail("google-only@example.test"))!;
+    const onlyUser = (await userByEmail(mail("google-only")))!;
     const onlyAccount = (await googleAccount(onlyUser.id))!;
     const refused = await only.session.post("/api/auth/unlink-account", { accountId: onlyAccount.id });
     expect(refused.status).toBe(400);

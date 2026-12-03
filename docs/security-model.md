@@ -34,6 +34,17 @@ same network can in principle watch the traffic, so prefer the HTTPS address.
   by an admin; the link is single-use and expires.
 - Sensitive actions (installing or removing apps) ask for the password again, with a lockout
   after 5 wrong tries.
+- **Sign in with Google** (optional, off by default, HTTPS address only; see
+  [google-oauth.md](google-oauth.md)). Google proves who you are; Nexus still decides who may
+  enter. A Google sign-in only succeeds for an existing account with the same e-mail (which
+  Google must have verified), or through a valid invite. Anyone else is refused and nothing is
+  created. The invite travels through the Google round trip in a signed, `HttpOnly` cookie that
+  expires after 10 minutes, so the invite token never appears in a URL or a log. Only the
+  `openid email profile` scopes are requested. Google's tokens are stored encrypted. Unlinking
+  Google needs a password on the account, so nobody can lock themselves out.
+- better-auth's own checks on where a sign-in may return to (`callbackURL`) and where a request
+  comes from are pinned on in `apps/web/src/lib/auth.ts`. The library would otherwise switch
+  them off whenever a `TEST` environment variable is set.
 
 ### 3. The Android app
 The app never sees your password. It opens the panel in the phone's browser, you sign in

@@ -1,12 +1,17 @@
 import { googleLoginStatus } from "@panel/core/google-login";
 import { getDb, schema } from "@panel/db";
 import { eq, isNotNull } from "drizzle-orm";
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { requireUser } from "@/lib/session";
 import { GoogleLink } from "./google-link";
 
-/** The signed-in user's own sign-in methods. Reached at /account (the shell has no link to it yet). */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations())("nav.account") };
+}
+
+/** The signed-in user's own sign-in methods (toolbar: account icon). */
 export default async function AccountPage() {
   const user = await requireUser();
   const t = await getTranslations("auth.google");

@@ -12,7 +12,8 @@
     "themeLight": "Light mode",
     "themeDark": "Dark mode",
     "admin": "Admin",
-    "spaces": "Spaces"
+    "spaces": "Spaces",
+    "account": "Account"
   },
   "status": {
     "active": "Active",
