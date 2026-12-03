@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Deploys the last commit to the home server over SSH and rebuilds the stack there.
 # Only committed code is shipped. The server's .env, compose override and database volume are kept.
+# The server builds the images itself. Its .env should set
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml:docker-compose.override.yml
+# (drop the override part if there is none) and keep its COMPOSE_PROJECT_NAME.
 #
 # Usage: scripts/deploy.sh [ssh-host] [remote-dir]
 set -euo pipefail

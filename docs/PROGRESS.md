@@ -185,6 +185,58 @@ Files: `packages/core/src/authz.ts`, `packages/core/src/authz.db.test.ts`,
 - Rebase lesson: JSON conflict helper is now a 3-way merge plus a revert checker
   (`~/dev/nexus-tools/`); it caught and fixed a reverted password hint.
 
-## Waiting for review (agents finished, branches not pushed)
-- WP3a Google Tasks + env OAuth client: `~/dev/wt/wp3` (`feat/wp3-google-tasks`)
-- WP7 i18n/tokens/dark mode: `~/dev/wt/wp7` (`feat/wp7-i18n-tokens`)
+## WP3a — Google Tasks + env OAuth client (Sonnet) ✅ merged PR #14
+## WP7 — i18n per user, design tokens → CSS, dark mode (Sonnet) ✅ merged PR #15
+## Architect follow-ups ✅ merged PR #16
+- Live Tasks widget for spaces (`tasks.list`), calendar connect labels translated, page titles,
+  DB test for the Tasks store against the fake Google.
+## WP3b — Sign in with Google (Sonnet, finished by architect) ✅ merged PR #17
+- Flag-gated (`FEATURE_GOOGLE_LOGIN`, https only); existing users and invitees only; unlink needs
+  a password; audit lines. Found and fixed: better-auth disables its origin checks when `TEST`
+  is set, so they are now pinned on.
+## WP10 — Docs for a non-developer (Sonnet, finished by architect) ✅ merged PR #18
+
+## Owner feedback (2026-12-03)
+- The owner saw no change in the app they use: all v2 work lived in the test copy
+  (`~/dev/home-panel` + the `nexus-v2dev` stack). Agreed: the copy stays the test environment,
+  and everything is deployed into the real `~/home-panel`. "Nexus" is only the GitHub name.
+- Chat replies in English only (Hebrew text garbles their terminal).
+
+## Final verification on main (46ab266) ✅
+- typecheck 0, lint 0, i18n check, contract check: pass
+- `pnpm test` 544/544, `pnpm test:api` 124/124, Android 33/33 + debug APK
+- `pnpm audit --prod`: 0 high (2 known highs ignored with reasons, 1 moderate)
+- gitleaks: clean
+
+## Deployed v2 into ~/home-panel ✅ (2026-12-03)
+- Backup first, in `~/home-panel-backup-2026-12-03/` (mode 700):
+  - `panel-v1.dump`, a `pg_dump -Fc` of the live DB;
+  - `home-panel-folder.tgz` (includes `.env`);
+  - exact per-table row counts;
+  - images re-tagged `home-panel-{web,worker,agent}:v1-backup`.
+- `~/home-panel` is now a git checkout of `LiavNegev/nexus` main. `.env`,
+  `docker-compose.override.yml` and `.claude` were kept.
+- Two lines were added to `.env`:
+  - `COMPOSE_PROJECT_NAME=home-panel`, so the existing `home-panel_db-data` volume is used;
+  - `COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml:docker-compose.override.yml`,
+    which builds from the checkout, so no GHCR release is needed.
+- Migration 0011 applied. Every v1 table kept its exact row count; the new tables were added;
+  7 module instances were backfilled.
+- Health ok, signed-out API 401, login page hydrates under CSP with no console errors (LAN).
+- Test stack `nexus-v2dev` and `nexus-testdb` stopped (volumes kept).
+
+### Rollback (if ever needed)
+```bash
+cd ~/home-panel && docker compose down          # keeps the volume
+for i in web worker agent; do docker tag home-panel-$i:v1-backup home-panel-$i:latest; done
+docker compose up -d db
+docker compose exec -T db psql -U panel -d postgres -c 'DROP DATABASE panel WITH (FORCE);'
+docker compose exec -T db psql -U panel -d postgres -c 'CREATE DATABASE panel OWNER panel;'
+docker compose exec -T db pg_restore -U panel -d panel --no-owner < ~/home-panel-backup-2026-12-03/panel-v1.dump
+cd ~ && mv home-panel home-panel-v2 && tar -xzf home-panel-backup-2026-12-03/home-panel-folder.tgz
+cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
+```
+
+## Open
+- CI workflows are committed on local branch `ci/workflows`; pushing needs the `workflow` token
+  scope (`gh auth refresh -h github.com -s workflow`).
