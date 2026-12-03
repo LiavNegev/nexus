@@ -5,7 +5,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { BarChart } from "@/components/bar-chart";
 import { Card } from "@/components/ui";
+import { useDisplayPrefs } from "@/components/display-prefs";
 import { cn } from "@/lib/cn";
+import { formatNumericDate } from "@/lib/format";
 import { MACROS, useNumber } from "./format";
 import { useReport } from "./use-nutrition";
 
@@ -14,6 +16,7 @@ const RANGES = [7, 30, 90] as const;
 export function StatsView({ today, instanceId }: { today: string; instanceId: string | null }) {
   const t = useTranslations("nutrition");
   const format = useFormatter();
+  const { dateFormat } = useDisplayPrefs();
   const number = useNumber();
   const [range, setRange] = useState<(typeof RANGES)[number]>(7);
   const { report, error } = useReport(range, instanceId);
@@ -29,7 +32,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
         label:
           range === 7
             ? format.dateTime(date, { weekday: "short", timeZone: "UTC" })
-            : format.dateTime(date, { day: "numeric", month: "numeric", timeZone: "UTC" }),
+            : formatNumericDate(date, dateFormat, "none", true),
         title:
           range === 90
             ? t("stats.weekOf", { date: format.dateTime(date, { day: "numeric", month: "long", timeZone: "UTC" }) })
@@ -37,7 +40,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
         values: [point.calories],
       };
     });
-  }, [report, range, format, t, today]);
+  }, [report, range, format, t, today, dateFormat]);
 
   return (
     <div className="flex flex-col gap-4">

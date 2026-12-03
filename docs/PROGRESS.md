@@ -330,3 +330,27 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   count the card bill twice); tasks look at the first 8 lists; the finance widget's summary moved
   to `finance-summary.ts` so the widget and the brief share it. No new dependency.
 - Explained for the owner in `docs/briefs.md`.
+
+## Settings page (ADR-021) (2026-12-04)
+- `/settings` replaces `/account`: Account (name, username, e-mail, password, two-step, Google),
+  Display (language, theme, 24h/12h, numeric date order, week start) and, for admins,
+  Registration (open / invite only / closed) with the invite list. How-to: `docs/settings.md`.
+- Decisions where the spec left room:
+  - E-mail change without SMTP applies at once and sets `emailVerified=false` (nobody proved the
+    address); with SMTP, opening the link sets it `true`.
+  - A password change returns a fresh session for the caller: better-auth's
+    `revokeOtherSessions` deletes every session, including the current one, and issues a new one,
+    so the route forwards that new cookie (and the bearer header for the app).
+  - `POST /register` signs up through better-auth inside an in-process scope
+    (`runAsRegistration`); the user-create hook allows a member only inside that scope and only
+    while the mode is `open`, so `/api/auth/sign-up/email` stays shut.
+  - `closed` makes invite acceptance answer 403 `registration_closed` (the contract lists no 403
+    for `acceptInvite`; the extra status is additive). The Google invite path fails with
+    `REGISTRATION_CLOSED`, shown on the login page.
+  - Password strength is only enforced on registration and password change; setup and invite
+    accept keep their existing 10-character rule.
+  - Display prefs reach client components through `DisplayPrefsProvider` (panel layout). The home
+    page and widgets (other builder's files) still use the fixed 24h clock; they can switch to
+    `useDisplayPrefs()` / `useTimeFormat()` later.
+- New dependency: `nodemailer` (+ `@types/nodemailer`) in `packages/core`: the standard, actively
+  maintained Node mailer, needed to send the optional e-mail-change confirmation over SMTP.

@@ -1,4 +1,5 @@
 import { checkInvite } from "@panel/core/invites";
+import { getRegistrationMode } from "@panel/core/registration";
 import { getDb } from "@panel/db";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -14,6 +15,18 @@ export default async function InvitePage({ params }: Props) {
   const t = await getTranslations("invite");
   const invite = token.length >= 20 && token.length <= 200 ? await checkInvite(getDb(), token) : null;
 
+  // "Closed" (Settings > Registration) stops invites from being used too.
+  if (invite && (await getRegistrationMode(getDb())) === "closed") {
+    return (
+      <Card>
+        <h1 className="text-lg font-semibold">{t("closedTitle")}</h1>
+        <p className="mt-2 text-sm text-muted">{t("closedBody")}</p>
+        <Link href="/login" className="mt-4 inline-block text-sm font-medium text-text underline underline-offset-4">
+          {t("toLogin")}
+        </Link>
+      </Card>
+    );
+  }
   if (!invite) {
     return (
       <Card>

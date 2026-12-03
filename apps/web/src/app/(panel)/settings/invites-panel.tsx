@@ -15,7 +15,7 @@ interface InviteRow {
   usedBy: { name: string; email: string } | null;
 }
 
-export function InvitesTab() {
+export function InvitesPanel() {
   const t = useTranslations("admin.invites");
   const tRole = useTranslations("me.role");
   const format = useFormatter();

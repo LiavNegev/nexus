@@ -1,7 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Boxes, Languages, LayoutDashboard, LogOut, Monitor, Moon, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, Boxes, Languages, LayoutDashboard, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -350,7 +350,7 @@ function AccountMenu({ userName }: { userName: string }) {
       <button
         ref={button}
         type="button"
-        className={cn(iconButton, (open || pathname === "/account") && "text-accent")}
+        className={cn(iconButton, (open || pathname === "/settings") && "text-accent")}
         aria-label={t("accountMenu")}
         title={t("accountMenu")}
         aria-expanded={open}
@@ -362,9 +362,9 @@ function AccountMenu({ userName }: { userName: string }) {
       {open && (
         <div id="account-menu" className="absolute end-0 top-12 z-20 w-60 rounded-lg border border-border bg-surface p-1.5 shadow-lg">
           <div className="truncate px-3 pt-1.5 pb-2 text-xs text-muted">{userName}</div>
-          <Link href="/account" className={item} aria-current={pathname === "/account" ? "page" : undefined}>
-            <UserRound aria-hidden className="size-4 text-muted" />
-            {t("account")}
+          <Link href="/settings" className={item} aria-current={pathname === "/settings" ? "page" : undefined}>
+            <Settings aria-hidden className="size-4 text-muted" />
+            {t("settings")}
           </Link>
           <div className="my-1 border-t border-border" />
           <button type="button" className={item} onClick={signOut}>

@@ -28,7 +28,7 @@ export function InviteForm({ token, email, google }: { token: string; email: str
         return;
       }
       const body = (await response.json().catch(() => ({}))) as { error?: string };
-      setError(body.error === "email_taken" || body.error === "email_mismatch" || body.error === "not_found" ? body.error : "failed");
+      setError(body.error === "email_taken" || body.error === "email_mismatch" || body.error === "not_found" || body.error === "registration_closed" ? body.error : "failed");
     } catch {
       setError("failed");
     }

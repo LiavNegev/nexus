@@ -15,6 +15,9 @@ const PUBLIC_BY_CONTRACT = new Set([
   "calendar/oauth/callback", // Google redirects here; does its own session + state-cookie checks
   "invites/[token]", // the invite token is the credential
   "invites/[token]/accept",
+  "me/email/verify", // the single-use e-mail link token is the credential
+  "registration", // public: only tells the sign-in page whether to show "Create account"
+  "register", // public: works only while the admin set registration to open; rate limited
   "auth/mobile/token", // the one-time code + PKCE verifier are the credentials; rate-limited
 ]);
 

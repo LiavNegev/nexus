@@ -15,9 +15,12 @@ export function addMonths(date: Date, months: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + months, 1);
 }
 
-/** The Sunday on or before the date. Weeks start on Sunday, as in Israel. */
-export function startOfWeek(date: Date): Date {
-  return addDays(startOfDay(date), -date.getDay());
+export type WeekStart = "sunday" | "monday";
+
+/** The first day of the week on or before the date. Sunday by default, as in Israel; Monday is a setting. */
+export function startOfWeek(date: Date, weekStart: WeekStart = "sunday"): Date {
+  const offset = (date.getDay() - (weekStart === "monday" ? 1 : 0) + 7) % 7;
+  return addDays(startOfDay(date), -offset);
 }
 
 /** Friday and Saturday: the Israeli weekend, tinted in the month and week grids. */
@@ -55,9 +58,9 @@ export function combine(date: string, time: string): Date {
   return result;
 }
 
-/** The 42 days (six weeks) shown for a month, starting on a Sunday. */
-export function monthGrid(month: Date): Date[] {
-  const first = startOfWeek(new Date(month.getFullYear(), month.getMonth(), 1));
+/** The 42 days (six weeks) shown for a month, starting on the first day of the week. */
+export function monthGrid(month: Date, weekStart: WeekStart = "sunday"): Date[] {
+  const first = startOfWeek(new Date(month.getFullYear(), month.getMonth(), 1), weekStart);
   return Array.from({ length: 42 }, (_, index) => addDays(first, index));
 }
 
@@ -66,14 +69,14 @@ export type CalendarViewMode = "month" | "week" | "day" | "agenda";
 export const AGENDA_DAYS = 30;
 
 /** The time span a view shows, as [from, to). */
-export function visibleRange(view: CalendarViewMode, anchor: Date): { from: Date; to: Date } {
+export function visibleRange(view: CalendarViewMode, anchor: Date, weekStart: WeekStart = "sunday"): { from: Date; to: Date } {
   switch (view) {
     case "month": {
-      const days = monthGrid(anchor);
+      const days = monthGrid(anchor, weekStart);
       return { from: days[0]!, to: addDays(days[41]!, 1) };
     }
     case "week": {
-      const from = startOfWeek(anchor);
+      const from = startOfWeek(anchor, weekStart);
       return { from, to: addDays(from, 7) };
     }
     case "day":

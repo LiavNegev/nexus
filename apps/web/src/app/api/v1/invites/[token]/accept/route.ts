@@ -1,6 +1,7 @@
 import { googleLoginStatus } from "@panel/core/google-login";
 import { recordAudit } from "@panel/core/audit";
 import { acceptInvite, checkInvite } from "@panel/core/invites";
+import { getRegistrationMode } from "@panel/core/registration";
 import { getUser } from "@panel/core/users";
 import { getDb } from "@panel/db";
 import { hashPassword } from "better-auth/crypto";
@@ -31,6 +32,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if (body instanceof Response) return body;
 
   const db = getDb();
+  // "Closed" means no new accounts at all, invites included (ADR-021).
+  if ((await getRegistrationMode(db)) === "closed") return jsonError("registration_closed", 403);
   // Cheap pre-check so a bad token costs no password hashing.
   if (!(await checkInvite(db, token))) return notFoundResponse();
 
@@ -45,7 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const signedIn = await getAuth().api.signInEmail({ body: { email: body.email.toLowerCase(), password: body.password }, headers: request.headers, asResponse: true });
   const response = NextResponse.json(
     {
-      user: { id: result.userId, name: body.name.trim(), email: body.email.toLowerCase(), role: result.role, createdAt: (await getUser(db, result.userId))?.createdAt ?? new Date().toISOString(), locale: null, theme: "system" },
+      user: { id: result.userId, name: body.name.trim(), email: body.email.toLowerCase(), role: result.role, createdAt: (await getUser(db, result.userId))?.createdAt ?? new Date().toISOString(), locale: null, theme: "system", username: null, timeFormat: "24h", dateFormat: "dmy", weekStart: "sunday" },
       features: { googleLogin: googleLoginStatus().enabled },
     },
     { status: 201 },

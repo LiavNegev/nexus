@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import type { TaskView } from "@panel/core/google-tasks";
+import { useDisplayPrefs } from "@/components/display-prefs";
 import { isWeekend, monthGrid, overlapsDay, sameDay, toDateString } from "./date-utils";
 import { EventChip, type ColorMap } from "./event-chip";
 import { TaskChip } from "./task-chip";
@@ -24,7 +25,8 @@ interface MonthViewProps {
 export function MonthView({ anchor, events, colors, onOpenEvent, onNewEvent, onOpenDay, tasks = [] }: MonthViewProps) {
   const t = useTranslations("calendar");
   const locale = useLocale();
-  const days = monthGrid(anchor);
+  const { weekStart } = useDisplayPrefs();
+  const days = monthGrid(anchor, weekStart);
   const today = new Date();
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
 

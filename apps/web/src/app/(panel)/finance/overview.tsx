@@ -2,11 +2,12 @@
 
 import type { AccountView, TransactionView } from "@panel/core/finance-store";
 import { CreditCard, Landmark, LineChart } from "lucide-react";
-import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, Card, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { relativeTime } from "@/lib/format";
+import { formatNumericDate, relativeTime } from "@/lib/format";
+import { useDisplayPrefs } from "@/components/display-prefs";
 import { CashFlowCard } from "./cash-flow";
 import { Money, useMoney } from "@/lib/money";
 import { NetWorthCard } from "./net-worth";
@@ -133,9 +134,9 @@ function AccountRow({ account, money, updated }: { account: AccountView; money: 
 
 function TransactionRow({ txn, account, money }: { txn: TransactionView; account: AccountView | undefined; money: (amount: number, currency?: string) => string }) {
   const t = useTranslations("finance");
-  const locale = useLocale();
   const signedMoney = useMoney("exact", { signed: true });
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "2-digit" }).format(new Date(txn.date));
+  const { dateFormat } = useDisplayPrefs();
+  const day = formatNumericDate(new Date(txn.date), dateFormat, "short");
   const details = [
     account ? `${account.connectionLabel} ${maskNumber(account.externalId)}` : null,
     txn.installmentTotal ? t("installment", { number: txn.installmentNumber ?? 0, total: txn.installmentTotal }) : null,

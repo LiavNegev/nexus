@@ -3,6 +3,7 @@
 import type { CalendarState, EventView } from "@panel/core/calendar-store";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { withInstance } from "@/lib/instance";
+import { useDisplayPrefs } from "@/components/display-prefs";
 import { parseDateString, visibleRange, type CalendarViewMode, type Span } from "./date-utils";
 
 /** An event with its times as local Date objects. */
@@ -65,7 +66,8 @@ export function useCalendar(initialState: CalendarState, view: CalendarViewMode,
   const [state, setState] = useState(initialState);
   const [loaded, setLoaded] = useState<{ key: string; events: CalendarEvent[] } | null>(null);
 
-  const { from, to } = useMemo(() => visibleRange(view, anchor), [view, anchor]);
+  const { weekStart } = useDisplayPrefs();
+  const { from, to } = useMemo(() => visibleRange(view, anchor, weekStart), [view, anchor, weekStart]);
   const rangeKey = `${from.getTime()}-${to.getTime()}`;
   // A failed sync ("error") is retried in the background and usually recovers on its own;
   // only an authorization Google no longer accepts means connecting again.

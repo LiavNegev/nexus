@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { AuditTab } from "./audit-tab";
-import { InvitesTab } from "./invites-tab";
+import { InvitesPanel as InvitesTab } from "../settings/invites-panel";
 import { UsersTab } from "./users-tab";
 
 type Tab = "users" | "invites" | "audit";
