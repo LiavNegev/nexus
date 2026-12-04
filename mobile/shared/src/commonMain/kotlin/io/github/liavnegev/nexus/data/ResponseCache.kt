@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 data class CacheEntry(val savedAtMs: Long, val body: String)
 
 /**
- * Last-successful-response cache (spaces, layouts, widget data, /me, /instances).
+ * Last-successful-response cache (briefs, /me).
  *
  * Why not SQLDelight: the data is a handful of whole JSON documents that are always read and
  * replaced as a unit, never queried. A key-value file store needs no extra dependency, no

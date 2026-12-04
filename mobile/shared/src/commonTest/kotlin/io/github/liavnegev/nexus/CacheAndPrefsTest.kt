@@ -16,14 +16,14 @@ class CacheAndPrefsTest {
         var now = 1_000L
         val store = FakeStore()
         val cache = ResponseCache(store, "srv", { now })
-        assertNull(cache.get("spaces"))
-        cache.put("spaces", """{"spaces":[]}""")
-        assertEquals(1_000L, cache.get("spaces")?.savedAtMs)
-        assertEquals("""{"spaces":[]}""", cache.get("spaces")?.body)
+        assertNull(cache.get("briefs"))
+        cache.put("briefs", """{"briefs":[]}""")
+        assertEquals(1_000L, cache.get("briefs")?.savedAtMs)
+        assertEquals("""{"briefs":[]}""", cache.get("briefs")?.body)
         now = 5_000L
-        cache.put("spaces", """{"spaces":[1]}""")
-        assertEquals(5_000L, cache.get("spaces")?.savedAtMs)
-        assertEquals("""{"spaces":[1]}""", cache.get("spaces")?.body)
+        cache.put("briefs", """{"briefs":[1]}""")
+        assertEquals(5_000L, cache.get("briefs")?.savedAtMs)
+        assertEquals("""{"briefs":[1]}""", cache.get("briefs")?.body)
     }
 
     @Test fun cacheIsScopedPerServerAndSurvivesCorruption() {

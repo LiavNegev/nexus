@@ -323,14 +323,14 @@ describe("two-step sign-in", () => {
       const start = await fetch(`${BASE_URL}/api/auth/sign-in/social`, {
         method: "POST",
         headers: { Origin: BASE_URL, "x-forwarded-for": google.ip, "x-forwarded-proto": "https", "Content-Type": "application/json" },
-        body: JSON.stringify({ provider: "google", callbackURL: "/spaces", errorCallbackURL: "/login" }),
+        body: JSON.stringify({ provider: "google", callbackURL: "/shared", errorCallbackURL: "/login" }),
       });
       expect(start.status).toBe(200);
       google.adopt(start.headers);
       const state = new URL(((await start.json()) as { url: string }).url).searchParams.get("state");
       const back = await google.call("GET", `/api/auth/callback/google?code=good-code&state=${state}`);
       expect(back.status).toBe(302);
-      expect(back.headers.get("location")).toBe("/login/two-factor?next=%2Fspaces");
+      expect(back.headers.get("location")).toBe("/login/two-factor?next=%2Fshared");
       expect(await google.signedIn()).toBe(false);
       expect(google.has(".two_factor")).toBe(true);
       expect((await audit(member.id, "auth.two_factor_challenge")).some((r) => (r.meta as { method?: string } | null)?.method === "google")).toBe(true);
