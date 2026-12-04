@@ -81,10 +81,10 @@ Plain-language background: [security-model.md](security-model.md).
 ## V9 Communications
 | ASVS | Item | Status | Where / how, gaps |
 |---|---|---|---|
-| 9.1.1 | TLS for all connectivity | Partly | HTTPS through `tailscale serve`; plain HTTP is possible on the LAN |
+| 9.1.1 | TLS for all connectivity | Partly | HTTPS through `tailscale serve` or the Cloudflare tunnel (TLS ends at Cloudflare, then the connector reaches Nexus over localhost); plain HTTP is possible on the LAN |
 | 9.1.2-9.1.3 | Strong TLS configuration | N/A | Terminated by Tailscale |
 | 9.2.x | Server-side TLS to other services | Partly | Google and bank APIs over HTTPS; the Home Assistant URL may be plain HTTP on the LAN (user's choice) |
-| HSTS | Strict-Transport-Security | Met | Added only when `x-forwarded-proto` is https |
+| HSTS | Strict-Transport-Security | Met | Added only when `x-forwarded-proto` is https (so also behind the Cloudflare tunnel, which sets it) |
 
 ## V13 API and web service
 | ASVS | Item | Status | Where / how, gaps |
@@ -95,7 +95,7 @@ Plain-language background: [security-model.md](security-model.md).
 | 13.2.1 | HTTP methods restricted | Met | Route handlers export only their methods |
 | 13.2.3 | CSRF protection for cookie APIs | Met | See 4.2.2 |
 | 13.2.5 | Content type checked | Partly | JSON bodies are parsed leniently; CSRF safety does not depend on it |
-| 13.2.6 | Rate limiting | Met | `packages/core/src/rate-limit.ts`; 600/min on `/api/v1` |
+| 13.2.6 | Rate limiting | Met | `packages/core/src/rate-limit.ts`; 600/min on `/api/v1`, 120/min without credentials; keyed by the real TCP peer, or by `CF-Connecting-IP` only from `TRUSTED_PROXY_IPS` (ADR-023) |
 | 13.3 | SOAP / GraphQL | N/A | |
 
 ## V14 Configuration

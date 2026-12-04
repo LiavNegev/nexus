@@ -6,11 +6,13 @@ OWASP ASVS standard, is in [asvs-l2.md](asvs-l2.md).
 
 ## The big picture
 
-Nexus is built to live on your home network or behind your own VPN (Tailscale). It is **never
-meant to be reachable from the open internet**. Everything below is a second line of defence
-for the case where something on your network is hostile: a guest's phone, a compromised
-laptop, a malicious web page open in a browser on the same network, or a mistake in an app you
-installed from the app store.
+Nexus is built to live on your home network or behind your own VPN (Tailscale). It can also
+be published on the internet through a Cloudflare Tunnel guarded by Cloudflare Access
+([deploy/cloudflare.md](deploy/cloudflare.md), ADR-023). That is an opt-in; never forward the
+port on your router. Everything below is a second line of defence for the case where something
+on your network is hostile (a guest's phone, a compromised laptop, a malicious web page open
+on the same network, a mistake in an app you installed from the app store), and, when published,
+for the case where Access is misconfigured or bypassed.
 
 ## Layer by layer
 
@@ -19,6 +21,16 @@ The panel listens on one port (3080 by default). Do not forward it on your route
 from outside only through the VPN. If you use `tailscale serve`, you get HTTPS with a real
 certificate for free (see `docs/HTTPS_PLAN.md`). Over plain HTTP on the LAN, anyone on the
 same network can in principle watch the traffic, so prefer the HTTPS address.
+
+**Internet exposure (optional, ADR-023).** With the tunnel, the public address has two locks:
+Cloudflare Access first (an allow-list of e-mail addresses), then Nexus's own sign-in. One
+deliberate hole: the path `/api/v1/*` is set to *Bypass* in Access so the Android app can reach
+its API. Cloudflare states that a Bypass policy enforces no Access controls and requests are
+not logged, so on that path Nexus is the only gate. That is why every `/api/v1` route except a
+short, test-enforced list requires a session or bearer token, and why the password sign-in
+(`/api/auth/*`), the web pages and the app's browser sign-in page stay behind Access. The
+session cookie is `Secure` when `PANEL_URL` is https; plain-http browser sign-in on the LAN
+then no longer works (use the https name).
 
 ### 2. Signing in and sessions
 - Passwords are stored only as salted hashes (scrypt, done by better-auth). Nobody, including
@@ -107,11 +119,17 @@ Guessing passwords or invite links is slowed down by limits per client address:
 
 Too many requests get `429` with a `Retry-After` header. Counters live in the web
 process's memory: they reset when the container restarts, and they work because there is only
-one web process (no Redis needed). **Limit of the address detection:** the panel can only see
-the address a reverse proxy puts in `X-Forwarded-For`. Behind `tailscale serve` that is the
-real client, so limits work per device. If someone connects to the web port directly, they
-could invent that header; requests without it share one bucket. On a trusted LAN this is an
-acceptable weakness; do not expose the port to untrusted networks. There is no per-account
+one web process (no Redis needed). **Which address is "the client".** A browser or script can send any `X-Forwarded-For` or
+`CF-Connecting-IP` header it likes, and Next.js keeps a client-sent `X-Forwarded-For`. So Nexus
+never believes those by themselves. A small preload (`apps/web/peer-guard.cjs`) records the
+address that actually opened the TCP connection into a header the client cannot set. That
+address is the client, **unless** it is listed in `TRUSTED_PROXY_IPS` (the tunnel connector or
+Tailscale serve on the Docker host, seen by the container as the Compose network's gateway
+address). Only then the proxy's report is believed: `CF-Connecting-IP`, else `X-Forwarded-For`
+from the right. The result is used by the rate limits, the audit log and better-auth's own
+limits; an IPv6 visitor is counted by its /64. If the connection address is unknown (running
+`next dev`) everyone shares one bucket, the safe direction. Requests with neither a token nor a
+session cookie get an extra, tighter limit (120 per minute) on `/api/v1`. There is no per-account
 lockout for the main login, only the per-address limit.
 
 ### 7. Who may see what (sharing)

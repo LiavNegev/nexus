@@ -16,6 +16,7 @@ Service names are the Compose services: `db`, `migrate`, `web`, `worker`, `docke
 | `PANEL_TRUSTED_ORIGINS` | `web` | empty | No | No |
 | `GOOGLE_CLIENT_ID` | `migrate`, `web`, `worker` | empty | No | No (but keep private) |
 | `GOOGLE_CLIENT_SECRET` | `migrate`, `web`, `worker` | empty | No | Yes |
+| `TRUSTED_PROXY_IPS` | `web` | empty | No | No |
 | `PANEL_BIND` | Compose (host side of the `web` port mapping) | `0.0.0.0` | No | No |
 | `PANEL_PORT` | Compose (host side of the `web` port mapping) | `3080` | No | No |
 | `NEXUS_VERSION` | Compose (image tag for `web`, `worker`, `agent` images) | `latest` | No | No |
@@ -32,6 +33,8 @@ Service names are the Compose services: `db`, `migrate`, `web`, `worker`, `docke
 Notes:
 
 - `PANEL_URL` should be the address you normally type. Add every other address to `PANEL_TRUSTED_ORIGINS` (comma-separated). Requests that change data from an address in neither list are refused with `403 csrf`.
+- `TRUSTED_PROXY_IPS` (comma-separated IPs or CIDR ranges): the proxies on the Docker host, such as the Cloudflare Tunnel connector or Tailscale serve, whose `CF-Connecting-IP` / `X-Forwarded-For` Nexus believes for rate limits and the audit log. Anything else is judged by the address that actually connected. Empty means no proxy is trusted: behind a proxy every visitor then shares one rate-limit bucket. How to find the value: [deploy/cloudflare.md](../deploy/cloudflare.md).
+- `PANEL_URL` with `https://` turns on Secure session cookies; plain-http browser sign-in on another address then stops working (see [deploy/cloudflare.md](../deploy/cloudflare.md)).
 - `SMTP_URL` and `SMTP_FROM` (both needed) turn on the confirmation e-mail for an e-mail address change; see [settings.md](../settings.md). Without them nothing is sent.
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are commented out in `.env.example`. Setup steps are in [google-oauth.md](../google-oauth.md).
 - `FEATURE_GOOGLE_LOGIN`: `.env.example` lists it, and the web code checks for the value `true`. The current `docker-compose.yml` does not pass this variable into the `web` container, so setting it in `.env` alone has no effect. This is reported to the architect; until it is resolved, do not rely on it.

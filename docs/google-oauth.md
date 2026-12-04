@@ -10,6 +10,13 @@ Cloud Console. This page walks through it. No programming is needed.
 > Option A). The panel stays reachable only from your own network and Tailscale.
 > Open the panel at that address when you press "Connect Google".
 
+> **Public address (Cloudflare Tunnel, ADR-023):** if Nexus is published at
+> `https://nexus.example.com` ([deploy/cloudflare.md](deploy/cloudflare.md)), also add the
+> redirect URIs `https://nexus.example.com/api/v1/calendar/oauth/callback` and
+> `https://nexus.example.com/api/auth/callback/google`, plus the JavaScript origin
+> `https://nexus.example.com`. Keep the Tailscale ones below until you stop using that address.
+> Nexus uses the first `https://` address among `PANEL_URL` and `PANEL_TRUSTED_ORIGINS`.
+
 ## 1. Create (or reuse) the OAuth client
 
 1. Open <https://console.cloud.google.com/> and pick (or create) a project.

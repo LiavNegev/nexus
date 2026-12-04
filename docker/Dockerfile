@@ -60,6 +60,9 @@ ENV HOSTNAME=0.0.0.0
 COPY --from=web-build /repo/apps/web/.next/standalone ./
 COPY --from=web-build /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=web-build /repo/apps/web/public ./apps/web/public
+# Records the real TCP peer on every request (ADR-023): the base of trustworthy client addresses.
+COPY --from=web-build /repo/apps/web/peer-guard.cjs ./apps/web/peer-guard.cjs
+ENV NODE_OPTIONS="--require /app/apps/web/peer-guard.cjs"
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

@@ -89,6 +89,8 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET missing - run scripts/init-env.sh, see .env.example}
       BETTER_AUTH_URL: ${PANEL_URL:?PANEL_URL missing - run scripts/init-env.sh, see .env.example}
       PANEL_TRUSTED_ORIGINS: ${PANEL_TRUSTED_ORIGINS:-}
+      # Proxies whose CF-Connecting-IP / X-Forwarded-For may be believed (ADR-023). Empty = trust none.
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
     networks: [app, docker-api]
     depends_on:
       migrate:

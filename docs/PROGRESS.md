@@ -375,3 +375,28 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
 - No new dependency. Not checked on a device or emulator (none on the server, and no KVM access
   for this user); covered by unit tests and a debug APK build.
 
+## Public URL through Cloudflare: client address, scheme, docs (builder, ADR-023) (2026-12-04)
+- **Real client address.** Found that Next's standalone server fills `X-Forwarded-For` with the socket
+  peer only when the header is missing, so a client-sent value survives and the old "first hop" in
+  `audit.ts` / `clientKey` was forgeable (and behind the tunnel everybody would share one bucket).
+  New `packages/core/src/client-ip.ts` plus `apps/web/peer-guard.cjs`, a preload (set with
+  `NODE_OPTIONS` in the web image) that writes the TCP peer into `x-nexus-peer`, replacing any client
+  value. The peer is the client unless it is in the new `TRUSTED_PROXY_IPS` (IPs/CIDR; default empty);
+  then `CF-Connecting-IP`, else the rightmost non-trusted `X-Forwarded-For` hop. Used by the `/api/v1`
+  limiter, `rateLimited`, audit, and better-auth (`advanced.ipAddress.ipAddressHeaders` =
+  `x-nexus-client-ip`, set by `proxy.ts`). IPv6 clients are limited per /64. Unknown peer (dev) =
+  one shared "unknown" bucket.
+- **Cookies/origins.** No code change needed: better-auth derives Secure cookies from the https
+  `baseURL`, `parsePanelOrigins` already lists PANEL_URL first plus extras, `publicOrigin` honours
+  `X-Forwarded-Proto`, Google redirect URIs come from the first https origin. Added tests; documented
+  that plain-http browser sign-in on the LAN stops working after cutover (Secure cookies).
+- **Public API surface.** The route-guard test now also pins the exact public route list and checks
+  the secret-taking ones are rate limited. New limit `apiAnonymous` (120/min per client) for
+  `/api/v1` requests without bearer token or session cookie.
+- **Docs/config.** `docs/deploy/cloudflare.md` (new), env reference, `.env.example`, compose,
+  security model, ASVS rows, Google OAuth. No new dependency.
+- Not done: HSTS changes (already sent when `X-Forwarded-Proto` is https); the API test suite could
+  not be run in this worktree because the base commit deleted `contracts/layout.schema.json` while
+  spaces code still imports it, so `next build` fails; the Compose-network gateway address must be
+  read on the real server (`docker network inspect`).
+

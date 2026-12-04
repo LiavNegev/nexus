@@ -49,6 +49,7 @@
     "./account-tokens": "./src/account-tokens.ts",
     "./rate-limit": "./src/rate-limit.ts",
     "./security": "./src/security.ts",
+    "./client-ip": "./src/client-ip.ts",
     "./mobile-auth": "./src/mobile-auth.ts",
     "./invites": "./src/invites.ts",
     "./sharing": "./src/sharing.ts",
