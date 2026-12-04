@@ -26,7 +26,7 @@ export function PATCH(request: Request, { params }: Context) {
       actorId: user.id,
       action: "share.update",
       target: `instance:${access.instanceId}`,
-      meta: { module: access.module, grantee: share.grantee.id, permission: body.permission },
+      meta: { module: access.module, itemKey: share.itemKey, grantee: share.grantee.id, permission: body.permission },
       ip: requestIp(request),
     });
     return NextResponse.json(share);
@@ -44,7 +44,7 @@ export function DELETE(request: Request, { params }: Context) {
       actorId: user.id,
       action: "share.delete",
       target: `instance:${instanceId}`,
-      meta: { grantee: removed.granteeId, left: removed.granteeId === user.id },
+      meta: { module: removed.module, itemKey: removed.itemKey, grantee: removed.granteeId, permission: removed.permission, left: removed.granteeId === user.id },
       ip: requestIp(request),
     });
     return new NextResponse(null, { status: 204 });

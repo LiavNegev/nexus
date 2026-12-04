@@ -17,10 +17,10 @@ describe("invite tokens", () => {
 });
 
 describe("clientIp", () => {
-  it("takes the first hop of x-forwarded-for", () => {
-    expect(clientIp(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");
+  it("is the TCP peer recorded by the web server, not a forwarded header", () => {
+    expect(clientIp(new Headers({ "x-nexus-peer": "203.0.113.7", "x-forwarded-for": "10.0.0.1" }))).toBe("203.0.113.7");
   });
-  it("is null without the header", () => {
+  it("is null without the peer", () => {
     expect(clientIp(new Headers())).toBeNull();
   });
 });

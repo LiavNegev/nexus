@@ -67,27 +67,27 @@ never reach a browser or the phone.
 the Android app are both built against it; the app's API client is generated from it.
 `pnpm contract:check` (also in CI) fails when the code and the contract drift apart.
 
-Two more contract files:
-- `contracts/layout.schema.json`: the shape of a custom space;
-- `contracts/design-tokens.json`: colours and spacing for both light and dark, used by both
-  the web and Android.
+One more contract file: `contracts/design-tokens.json` holds colours and spacing for both light
+and dark, used by both the web and Android.
 
 ## Sharing model in one paragraph
 
 Each person owns one **instance** of each module (their shopping list, their calendar
-connection, and so on). A **share** row gives one other person view or edit rights on one
-instance. Data stays stored under the owner, and access is resolved per request. Details:
-ADR-003 and ADR-003a in [PLAN.md](PLAN.md); user guide: [guides/sharing.md](guides/sharing.md).
+connection, and so on). A **share** row gives one other person view or edit rights on the whole
+instance or on one **item** of it (one calendar, one task list). Only shopping, calendar, tasks and
+the smart home can be shared. Data stays stored under the owner, and access is resolved on every
+request in `packages/core/src/authz.ts`. Details: ADR-003, ADR-003a and ADR-022 in
+[PLAN.md](PLAN.md); the tutorial is [sharing-model.md](sharing-model.md); the user guide is
+[guides/sharing.md](guides/sharing.md).
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
-| **Module** | A feature area: shopping, calendar, tasks, finance, nutrition, smart home, printer (shareable); server, apps, admin (admin-only). |
-| **Instance** | One person's copy of a module. This is what gets shared. |
-| **Share** | "Person X may view / edit instance Y". |
-| **Space** | A personal dashboard built from widgets. |
-| **Layout** | The JSON describing a space: grid size and where each widget sits. Each save is a new **version**. |
+| **Module** | A feature area: shopping, calendar, tasks, finance, nutrition, smart home, printer (everyone has their own); server, apps, admin (admin-only). |
+| **Instance** | One person's copy of a module. Shopping, calendar, tasks and smart home instances can be shared. |
+| **Item** | One part of an instance: a single calendar or task list. |
+| **Share** | "Person X may view / edit instance Y" (everything in it, or one item). |
 | **Contract** | The OpenAPI file that both apps are built against. |
 | **Migration** | A numbered SQL file in `packages/db/drizzle/` that changes the database schema. Run automatically by `migrate`; migrations only add, they never reset data. |
 | **Bearer token** | A session token sent in a header instead of a cookie (used by the Android app). |

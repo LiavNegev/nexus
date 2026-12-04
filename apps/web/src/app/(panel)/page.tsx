@@ -1,9 +1,7 @@
 import { listBriefTiles } from "@panel/core/briefs";
 import { countUnread } from "@panel/core/notifications";
-import { listSpaces } from "@panel/core/spaces/store";
 import { getDb, schema } from "@panel/db";
 import { eq } from "drizzle-orm";
-import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { BriefTiles } from "@/components/briefs/brief-tiles";
 import { GoLink } from "@/components/go-link";
@@ -21,13 +19,12 @@ export default async function DashboardPage() {
 
   // Only the tile list is read here; every brief card loads its own data in the browser, so a
   // slow or broken integration cannot hold up the page.
-  const [t, format, unread, [heartbeat], tiles, mySpaces] = await Promise.all([
+  const [t, format, unread, [heartbeat], tiles] = await Promise.all([
     getTranslations(),
     getFormatter(),
     countUnread(db, user.id),
     db.select().from(schema.systemState).where(eq(schema.systemState.key, "worker.heartbeat")).limit(1),
     listBriefTiles(db, user),
-    listSpaces(db, user.id),
   ]);
 
   const lastSeen = heartbeat?.updatedAt;
@@ -63,22 +60,6 @@ export default async function DashboardPage() {
           </p>
         </Card>
       </section>
-
-      {mySpaces.length > 0 && (
-        <section>
-          <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-semibold">{t("spaces.myHome")}</h2>
-            <GoLink href="/spaces">{t("spaces.title")}</GoLink>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {mySpaces.map((space) => (
-              <Link key={space.id} href={`/spaces/${space.id}`} className="glow rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium transition hover:border-muted">
-                {space.name}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

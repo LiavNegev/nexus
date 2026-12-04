@@ -27,10 +27,11 @@ export async function callTasks<T = unknown>(instanceId: string | null, method: 
   }
 }
 
-const REFRESH_MS = 60_000;
+// Shared lists change under other people's hands, so the open page asks again every 10 s while the tab is visible (ADR-022).
+const REFRESH_MS = 10_000;
 
 /** Task lists and the tasks of the selected list, refreshed every minute while the tab is visible. */
-export function useTasks(instanceId: string | null, showCompleted: boolean) {
+export function useTasks(instanceId: string | null, showCompleted: boolean, initialListId?: string) {
   const [lists, setLists] = useState<TaskListView[] | null>(null);
   const [connected, setConnected] = useState(true);
   const [listId, setListId] = useState<string | null>(null);
@@ -50,8 +51,8 @@ export function useTasks(instanceId: string | null, showCompleted: boolean) {
     }
     setConnected(reply.data.connected);
     setLists(reply.data.lists);
-    setListId((current) => (current && reply.data.lists.some((list) => list.id === current) ? current : (reply.data.lists[0]?.id ?? null)));
-  }, [instanceId]);
+    setListId((current) => (current && reply.data.lists.some((list) => list.id === current) ? current : (reply.data.lists.find((list) => list.id === initialListId)?.id ?? reply.data.lists[0]?.id ?? null)));
+  }, [instanceId, initialListId]);
 
   const loadTasks = useCallback(async () => {
     const { listId: id, showCompleted: completed } = latest.current;

@@ -375,3 +375,71 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
 - No new dependency. Not checked on a device or emulator (none on the server, and no KVM access
   for this user); covered by unit tests and a debug APK build.
 
+
+## Per-item sharing, Spaces removed (2026-12-04, ADR-022)
+- Removed Spaces end to end: pages, `/spaces*` and `/widgets/data` routes, widgets, grid/layout/store
+  code, `contracts/layout.schema.json` users, translation keys, docs and tests. Briefs stay on the
+  home page; `BRIEF_MODULES` moved into `briefs/types.ts`; `ProgressBar` moved to `components/briefs/`.
+- Sharing on the existing model (`module_instances` + `shares`). `authz.ts` now returns, for a
+  grantee, `base` (whole-instance permission) and `items` (per-item permissions); helpers `itemAccess`,
+  `canItem`, `canWholeInstance`, `visibleItems`. The stronger permission wins per item.
+- Decisions the spec left open:
+  - Writes without permission answer 404, like `withModule` always did (also for item-level denials).
+  - Private modules (finance, nutrition, printer) stay `withModule` routes but `resolveAccess` only
+    opens them for the owner, so a stray share row grants nothing.
+  - `GET /instances/{id}/shares` on a private module is 404, like `/items`.
+  - Creating a task list needs edit on the whole instance (a new list is in nobody's item share).
+  - Choosing which calendars show (`PATCH /calendar/calendars/{id}`) is now owner-only.
+  - Sync (`POST /calendar/sync`) stays edit and returns only the caller's visible calendars.
+  - `listInstances().shared` is one entry per instance (strongest permission) even with item shares.
+  - Calendar/task writes use a guard callback (`CalendarGuard`) so the check lives in the store;
+    the view marks non-editable calendars `writable: false`; task pages use `InstanceView.editableItems`.
+  - Task share href is `/tasks?instance=…&list=<id>` (the page opens that list); calendar share href
+    is `/calendar?instance=…` (the calendar page shows only shared calendars).
+  - Pages poll every 10 s while the tab is visible (shopping 30 s, calendar and tasks 60 s before).
+  - The Shared area has no "leave" button (the API supports it); not in the scope.
+- Dependencies: removed `ajv` and `ajv-formats` from `packages/core` (only the removed layout
+  validator used them); no new ones.
+- Not touched: `mobile/` (docs `android-app.md` and `building-the-apk.md` still describe spaces until
+  the Android builder updates them).
+
+## 2026-12-04 — Android: spaces removed; mobile sign-in hand-off fixed (branch feat/mobile)
+- Android: removed Spaces (Home section, SpaceScreen, layout/widget code, widget write helpers, strings,
+  tests). Home = "At a glance" briefs + Settings. `humanize()` moved into `ui/Briefs.kt`.
+- Sign-in bug ("Allow does nothing"): Chrome on Android does not open an app from a 303 that follows a
+  form POST. `/oauth/mobile/decision` now redirects to the same-origin `/oauth/mobile/return`, which shows
+  a "Return to the Nexus app" button (a tap is a fresh gesture) linking to
+  `intent://auth?...#Intent;scheme=nexus;package=io.github.liavnegev.nexus;end`, with the plain
+  `nexus://auth?...` link as fallback. Deny shows the same page with `access_denied`.
+- Decisions: no automatic redirect (button only, simplest and reliable); the page validates its query
+  (code base64url, state, only `access_denied`) so nothing raw is echoed; `Cache-Control: no-store` and
+  `Referrer-Policy: no-referrer` are set in `proxy.ts` for that path; the `form-action nexus:` CSP exception
+  is no longer used and was removed from `proxy.ts` (the option stays in `buildCsp`). The code is single-use,
+  PKCE-bound and lives 60 s. The manifest filter (scheme nexus, host auth, BROWSABLE) and the state check in
+  `AppController.handleAuthUri` already fit and are unchanged.
+
+## Public URL through Cloudflare: client address, scheme, docs (builder, ADR-023) (2026-12-04)
+- **Real client address.** Found that Next's standalone server fills `X-Forwarded-For` with the socket
+  peer only when the header is missing, so a client-sent value survives and the old "first hop" in
+  `audit.ts` / `clientKey` was forgeable (and behind the tunnel everybody would share one bucket).
+  New `packages/core/src/client-ip.ts` plus `apps/web/peer-guard.cjs`, a preload (set with
+  `NODE_OPTIONS` in the web image) that writes the TCP peer into `x-nexus-peer`, replacing any client
+  value. The peer is the client unless it is in the new `TRUSTED_PROXY_IPS` (IPs/CIDR; default empty);
+  then `CF-Connecting-IP`, else the rightmost non-trusted `X-Forwarded-For` hop. Used by the `/api/v1`
+  limiter, `rateLimited`, audit, and better-auth (`advanced.ipAddress.ipAddressHeaders` =
+  `x-nexus-client-ip`, set by `proxy.ts`). IPv6 clients are limited per /64. Unknown peer (dev) =
+  one shared "unknown" bucket.
+- **Cookies/origins.** No code change needed: better-auth derives Secure cookies from the https
+  `baseURL`, `parsePanelOrigins` already lists PANEL_URL first plus extras, `publicOrigin` honours
+  `X-Forwarded-Proto`, Google redirect URIs come from the first https origin. Added tests; documented
+  that plain-http browser sign-in on the LAN stops working after cutover (Secure cookies).
+- **Public API surface.** The route-guard test now also pins the exact public route list and checks
+  the secret-taking ones are rate limited. New limit `apiAnonymous` (120/min per client) for
+  `/api/v1` requests without bearer token or session cookie.
+- **Docs/config.** `docs/deploy/cloudflare.md` (new), env reference, `.env.example`, compose,
+  security model, ASVS rows, Google OAuth. No new dependency.
+- Not done: HSTS changes (already sent when `X-Forwarded-Proto` is https); the API test suite could
+  not be run in this worktree because the base commit deleted `contracts/layout.schema.json` while
+  spaces code still imports it, so `next build` fails; the Compose-network gateway address must be
+  read on the real server (`docker network inspect`).
+

@@ -1,7 +1,13 @@
 import type { components } from "../api/openapi.gen";
-import type { BriefModule } from "../spaces/grid";
 
-export type { BriefModule };
+/** Modules that have a brief (contract: BriefModule). smartHome and apps opt out. */
+export const BRIEF_MODULES = ["calendar", "tasks", "server", "shopping", "finance", "nutrition", "printer"] as const;
+export type BriefModule = (typeof BRIEF_MODULES)[number];
+
+export function isBriefModule(value: unknown): value is BriefModule {
+  return typeof value === "string" && (BRIEF_MODULES as readonly string[]).includes(value);
+}
+
 export type BriefStatus = components["schemas"]["Brief"]["status"];
 export type BriefFigure = components["schemas"]["BriefFigure"];
 export type BriefItem = components["schemas"]["BriefItem"];
@@ -25,6 +31,11 @@ export interface BriefCaller {
 export interface BriefContext {
   /** Owner of the data (the instance owner, so a shared brief shows the owner's data). */
   ownerId: string;
+  /**
+   * Which items of the instance the caller may see (calendar ids / task list ids); null = all.
+   * An item-level share shows only those items (ADR-022).
+   */
+  items: ReadonlySet<string> | null;
   now: Date;
 }
 

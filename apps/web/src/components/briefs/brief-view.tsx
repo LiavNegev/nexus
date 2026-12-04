@@ -12,7 +12,7 @@ import { useState } from "react";
 import { GoLink } from "@/components/go-link";
 import { ModuleIcon } from "@/components/module-icon";
 import { Button, Led, type LedTone } from "@/components/ui";
-import { ProgressBar } from "@/components/widgets/widget-frame";
+import { ProgressBar } from "./progress-bar";
 import { cn } from "@/lib/cn";
 import { relativeTime } from "@/lib/format";
 import { Money, useMoney } from "@/lib/money";
@@ -35,8 +35,8 @@ export interface BriefViewProps {
 const LED: Record<Brief["status"], LedTone> = { ok: "ok", warning: "warning", error: "danger", not_configured: "off" };
 
 /**
- * One module's brief as a card: the home page and custom spaces use this same component. It
- * only draws; useBrief (home) or the widget loader (spaces) decides when to ask for data.
+ * One module's brief as a card on the home page. It only draws; useBrief decides when to ask
+ * for data.
  */
 export function BriefView({ module, title, sharedBy, brief, failed, onRetry, className }: BriefViewProps) {
   const t = useTranslations("briefs");

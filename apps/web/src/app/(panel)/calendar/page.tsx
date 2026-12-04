@@ -1,3 +1,4 @@
+import { canItem, visibleItems } from "@panel/core/authz";
 import { getCalendarState } from "@panel/core/calendar-store";
 import { getDb } from "@panel/db";
 import type { Metadata } from "next";
@@ -21,7 +22,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const tasksView = tasksInstance ? (await requireModulePage("tasks", tasksInstance)).view : OWN_INSTANCE;
   return (
     <CalendarApp
-      initialState={await getCalendarState(getDb(), access.ownerId)}
+      initialState={await getCalendarState(getDb(), access.ownerId, visibleItems(access), (id) => canItem(access, id, "edit"), access.access === "owner")}
       flash={error && FLASH_ERRORS.has(error) ? error : null}
       instance={view}
       tasks={{ view: tasksView, connectHref: tasksView.access === "owner" ? await connectHrefFor(user.id) : undefined }}

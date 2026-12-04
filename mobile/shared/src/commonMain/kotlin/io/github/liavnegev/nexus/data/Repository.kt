@@ -3,12 +3,8 @@ package io.github.liavnegev.nexus.data
 import io.github.liavnegev.nexus.api.apis.AdminApi
 import io.github.liavnegev.nexus.api.apis.AuthApi
 import io.github.liavnegev.nexus.api.apis.CalendarApi
-import io.github.liavnegev.nexus.api.apis.ShoppingApi
 import io.github.liavnegev.nexus.api.apis.SharingApi
-import io.github.liavnegev.nexus.api.apis.SmartHomeApi
-import io.github.liavnegev.nexus.api.apis.SpacesApi
 import io.github.liavnegev.nexus.api.apis.SystemApi
-import io.github.liavnegev.nexus.api.apis.TasksApi
 import io.github.liavnegev.nexus.api.infrastructure.HttpResponse
 import io.github.liavnegev.nexus.api.models.AdminSettings
 import io.github.liavnegev.nexus.api.models.AdminSettingsUpdate
@@ -17,25 +13,16 @@ import io.github.liavnegev.nexus.api.models.Brief
 import io.github.liavnegev.nexus.api.models.BriefModule
 import io.github.liavnegev.nexus.api.models.EmailChange
 import io.github.liavnegev.nexus.api.models.EmailChangeResult
-import io.github.liavnegev.nexus.api.models.EntityAction
 import io.github.liavnegev.nexus.api.models.ListBriefs200Response
 import io.github.liavnegev.nexus.api.models.MeUpdate
 import io.github.liavnegev.nexus.api.models.PasswordChange
 import io.github.liavnegev.nexus.api.models.RegistrationMode
-import io.github.liavnegev.nexus.api.models.Entity
-import io.github.liavnegev.nexus.api.models.GetWidgetDataRequest
-import io.github.liavnegev.nexus.api.models.LayoutBlock
 import io.github.liavnegev.nexus.api.models.ListInstances200Response
 import io.github.liavnegev.nexus.api.models.ListModules200Response
-import io.github.liavnegev.nexus.api.models.ListSpaces200Response
 import io.github.liavnegev.nexus.api.models.MeResponse
 import io.github.liavnegev.nexus.api.models.MobileTokenRequest
 import io.github.liavnegev.nexus.api.models.MobileTokenResponse
-import io.github.liavnegev.nexus.api.models.ShoppingState
-import io.github.liavnegev.nexus.api.models.Space
-import io.github.liavnegev.nexus.api.models.Task
 import io.github.liavnegev.nexus.api.models.TaskPatch
-import io.github.liavnegev.nexus.api.models.WidgetData
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -108,10 +95,6 @@ class Repository(
     private val base = serverUrl.trimEnd('/') + "/api/v1"
     private val system = SystemApi(base, client)
     private val sharing = SharingApi(base, client)
-    private val spaces = SpacesApi(base, client)
-    private val shopping = ShoppingApi(base, client)
-    private val tasks = TasksApi(base, client)
-    private val smartHome = SmartHomeApi(base, client)
     private val auth = AuthApi(base, client)
     private val admin = AdminApi(base, client)
 
@@ -163,16 +146,6 @@ class Repository(
     suspend fun me(): Loaded<MeResponse> = cached("me", MeResponse.serializer()) { system.getMe() }
     suspend fun modules(): Loaded<ListModules200Response> = cached("modules", ListModules200Response.serializer()) { system.listModules() }
     suspend fun instances(): Loaded<ListInstances200Response> = cached("instances", ListInstances200Response.serializer()) { sharing.listInstances() }
-    suspend fun spaces(): Loaded<ListSpaces200Response> = cached("spaces", ListSpaces200Response.serializer()) { spaces.listSpaces() }
-    suspend fun space(id: String): Loaded<Space> = cached("space.$id", Space.serializer()) { spaces.getSpace(id) }
-
-    suspend fun widgetData(spaceId: String, blocks: List<LayoutBlock>): Loaded<Map<String, WidgetData>> {
-        val l = cached("widgets.$spaceId", io.github.liavnegev.nexus.api.models.GetWidgetData200Response.serializer()) {
-            spaces.getWidgetData(GetWidgetDataRequest(blocks))
-        }
-        return Loaded(l.value.data, l.offlineSinceMs)
-    }
-
     // ---- briefs (ADR-020): the home screen's tiles, then one call per card ----
 
     suspend fun briefTiles(): Loaded<ListBriefs200Response> = cached("briefs", ListBriefs200Response.serializer()) { system.listBriefs() }
@@ -213,23 +186,6 @@ class Repository(
 
     suspend fun setRegistrationMode(mode: RegistrationMode): AdminSettings =
         call { admin.updateAdminSettings(AdminSettingsUpdate(registration = AdminSettingsUpdateRegistration(mode = mode))) }
-
-    // ---- writes (never cached; the caller refreshes widget data afterwards) ----
-
-    suspend fun setShoppingState(instanceId: String?, itemId: String, state: String): ShoppingState =
-        call { shopping.updateShoppingItem(itemId, mapOf("state" to JsonPrimitive(state)), instanceId) }
-
-    suspend fun setTaskCompleted(instanceId: String?, task: Task, completed: Boolean): Task =
-        call {
-            tasks.updateTask(
-                task.listId, task.id,
-                TaskPatch(status = if (completed) TaskPatch.Status.COMPLETED else TaskPatch.Status.NEEDS_ACTION),
-                instanceId,
-            )
-        }
-
-    suspend fun runEntityAction(instanceId: String?, entityId: String, action: String): Entity =
-        call { smartHome.runEntityAction(entityId, EntityAction(action = EntityActionKind.of(action)), instanceId) }
 
     // ---- auth ----
 
@@ -282,7 +238,3 @@ class Repository(
 
 enum class HealthCheck { Ok, NotNexus, Unreachable }
 
-private object EntityActionKind {
-    fun of(action: String): EntityAction.Action =
-        EntityAction.Action.entries.first { it.value == action }
-}

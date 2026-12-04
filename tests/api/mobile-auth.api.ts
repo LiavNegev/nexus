@@ -42,7 +42,7 @@ async function issueCode(state = "state-123") {
   const query = authorizeQuery(challenge, state);
   const response = await decide(query, "allow");
   expect(response.status).toBe(303);
-  const location = new URL(response.headers.get("location")!);
+  const location = new URL(response.headers.get("location")!, BASE_URL);
   return { verifier, code: location.searchParams.get("code")!, state: location.searchParams.get("state"), location: response.headers.get("location")!, query };
 }
 
@@ -56,15 +56,14 @@ describe("consent page", () => {
     expect(decodeURIComponent(location.slice("/login?next=".length))).toContain("/oauth/mobile/authorize?");
   });
 
-  it("shows the signed-in user and the consent form, and lets the form redirect to nexus://", async () => {
+  it("shows the signed-in user and the consent form, which posts only to Nexus itself", async () => {
     const response = await send(`/oauth/mobile/authorize?${authorizeQuery(pkce().challenge, "s2")}`, { headers: { Cookie: browser.cookie } });
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain(user.email);
     expect(html).toContain('action="/oauth/mobile/decision"');
-    expect(response.headers.get("content-security-policy")).toContain("form-action 'self' nexus:");
-    // Other pages keep the strict form-action.
-    expect((await send("/login")).headers.get("content-security-policy")).toContain("form-action 'self';");
+    // The decision now lands on /oauth/mobile/return (same origin), so no nexus: exception is needed.
+    expect(response.headers.get("content-security-policy")).toContain("form-action 'self';");
   });
 
   it.each([
@@ -84,9 +83,9 @@ describe("consent page", () => {
 });
 
 describe("decision", () => {
-  it("Allow redirects to nexus://auth with a code and the state", async () => {
+  it("Allow redirects to the same-origin return page with a code and the state", async () => {
     const { location, code, state } = await issueCode("my-state");
-    expect(location.startsWith("nexus://auth?code=")).toBe(true);
+    expect(location.startsWith("/oauth/mobile/return?code=")).toBe(true);
     expect(code.length).toBeGreaterThanOrEqual(43);
     expect(state).toBe("my-state");
   });
@@ -94,7 +93,27 @@ describe("decision", () => {
   it("Deny redirects with error=access_denied and the state", async () => {
     const response = await decide(authorizeQuery(pkce().challenge, "deny-state"), "deny");
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("nexus://auth?error=access_denied&state=deny-state");
+    expect(response.headers.get("location")).toBe("/oauth/mobile/return?error=access_denied&state=deny-state");
+  });
+
+  it("the return page offers an intent link and a nexus:// fallback, uncached and without referrer", async () => {
+    const { code } = await issueCode("ret-state");
+    const response = await send(`/oauth/mobile/return?code=${code}&state=ret-state`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    const html = (await response.text()).replaceAll("&amp;", "&");
+    expect(html).toContain(`href="intent://auth?code=${code}&state=ret-state#Intent;scheme=nexus;package=io.github.liavnegev.nexus;end"`);
+    expect(html).toContain(`href="nexus://auth?code=${code}&state=ret-state"`);
+  });
+
+  it("the return page shows the denied result and refuses junk", async () => {
+    const denied = await (await send("/oauth/mobile/return?error=access_denied&state=s")).text();
+    expect(denied).toContain("intent://auth?error=access_denied");
+    for (const query of ["code=short&state=s", "code=%22%3E%3Cscript%3E&state=s", "error=boom&state=s", "state=s"]) {
+      const html = await (await send(`/oauth/mobile/return?${query}`)).text();
+      expect(html).not.toContain("intent://");
+    }
   });
 
   it("refuses a cross-origin submit and invalid parameters", async () => {

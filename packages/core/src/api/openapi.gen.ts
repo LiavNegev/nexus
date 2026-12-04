@@ -408,7 +408,7 @@ export interface paths {
         /** Owner only. */
         get: operations["listShares"];
         put?: never;
-        /** Owner only. Sharing again with the same user replaces the permission. 400 cannot_share_with_self | unknown_user. */
+        /** Owner only. One share per item and user: sharing the same item with the same user again replaces the permission. 400 cannot_share_with_self | unknown_user | not_shareable (finances, nutrition, printer) | invalid_item (itemKey is not one of the owner's items, or set for shopping / smart home). Audited. */
         post: operations["createShare"];
         delete?: never;
         options?: never;
@@ -426,11 +426,46 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** The owner revokes, or the grantee leaves. */
+        /** The owner revokes, or the grantee leaves. Access ends with the very next request. Audited. */
         delete: operations["deleteShare"];
         options?: never;
         head?: never;
+        /** Owner only. Changes view / edit; applies to the very next request. Audited. */
         patch: operations["updateShare"];
+        trace?: never;
+    };
+    "/instances/{instanceId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner only. What can be shared one by one: calendars (calendar) or Google task lists (tasks). Empty for shopping and smart home, which are shared whole. 404 for a module that is not shareable. */
+        get: operations["listShareItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Shared area: everything shared with the caller (each with its owner) and everything the caller shared (each with its grantee and permission). */
+        get: operations["getSharingOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/users/directory": {
@@ -444,72 +479,6 @@ export interface paths {
         get: operations["listShareTargets"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/spaces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listSpaces"];
-        put?: never;
-        post: operations["createSpace"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/spaces/{spaceId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getSpace"];
-        /** Save a new layout version. `baseVersion` must equal the current version (optimistic locking). */
-        put: operations["saveSpace"];
-        post?: never;
-        delete: operations["deleteSpace"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/spaces/{spaceId}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listSpaceVersions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/widgets/data": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Data for several blocks at once (one round trip per space). Each block is authorised separately; a block without access gets `error: not_found`. */
-        post: operations["getWidgetData"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1567,8 +1536,16 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
-        /** @enum {string} */
-        ShareableModule: "shopping" | "calendar" | "tasks" | "finance" | "nutrition" | "smartHome" | "printer";
+        /**
+         * @description Modules every user owns one instance of.
+         * @enum {string}
+         */
+        InstanceModule: "shopping" | "calendar" | "tasks" | "finance" | "nutrition" | "smartHome" | "printer";
+        /**
+         * @description Instances that can be shared (ADR-022). Finances, nutrition and the printer are private.
+         * @enum {string}
+         */
+        ShareableModule: "shopping" | "calendar" | "tasks" | "smartHome";
         UserRef: {
             id: string;
             name: string;
@@ -1697,7 +1674,7 @@ export interface components {
         Instance: {
             /** Format: uuid */
             id: string;
-            module: components["schemas"]["ShareableModule"];
+            module: components["schemas"]["InstanceModule"];
             name: string | null;
             owner: components["schemas"]["UserRef"];
             /**
@@ -1706,11 +1683,22 @@ export interface components {
              */
             permission: "owner" | "view" | "edit";
         };
+        /** @description Which item of the instance (ADR-022): null = the whole instance (the shopping list, the smart home, or every calendar / task list including later ones); otherwise one calendar (Nexus calendar id) or one Google task list (its id). Shopping and smart home take only null. */
+        ItemKey: string | null;
+        ShareItem: {
+            /** @description The value to send as itemKey. */
+            key: string;
+            /** @description User data (calendar or list name); shown as-is. */
+            name: string;
+        };
         Share: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             instanceId: string;
+            itemKey: components["schemas"]["ItemKey"];
+            /** @description Name of the shared calendar or list; null for a whole-instance share, or when the item no longer exists. */
+            itemName: string | null;
             grantee: components["schemas"]["UserRef"];
             permission: components["schemas"]["Permission"];
             /** Format: date-time */
@@ -1719,131 +1707,37 @@ export interface components {
         ShareCreate: {
             granteeId: string;
             permission: components["schemas"]["Permission"];
+            itemKey?: components["schemas"]["ItemKey"];
         };
-        /** @description Defined by contracts/layout.schema.json (validated server-side with that file). */
-        Layout: {
-            /** @constant */
-            schemaVersion: 1;
-            /** @enum {integer} */
-            columns: 4 | 8 | 12;
-            blocks: components["schemas"]["LayoutBlock"][];
-        };
-        /** @description One block; full rules per type in contracts/layout.schema.json. */
-        LayoutBlock: {
-            id: string;
-            type: string;
-            title?: string;
-            grid: {
-                x: number;
-                y: number;
-                w: number;
-                h: number;
-            };
-            source?: {
-                /** Format: uuid */
-                instanceId: string;
-            };
-            config?: Record<string, never>;
-        };
-        SpaceSummary: {
+        /** @description One share someone else gave the caller. */
+        SharedWithMe: {
             /** Format: uuid */
-            id: string;
-            name: string;
-            icon: string | null;
-            sortOrder: number;
-            currentVersion: number;
+            shareId: string;
+            /** Format: uuid */
+            instanceId: string;
+            module: components["schemas"]["ShareableModule"];
+            itemKey: components["schemas"]["ItemKey"];
+            itemName: string | null;
+            owner: components["schemas"]["UserRef"];
+            permission: components["schemas"]["Permission"];
             /** Format: date-time */
-            updatedAt: string;
+            createdAt: string;
+            /** @description The module page for this share, with ?instance= (and the item where the page supports it). */
+            href: string;
         };
-        Space: components["schemas"]["SpaceSummary"] & {
-            version: number;
-            layout: components["schemas"]["Layout"];
-        };
-        SpaceCreate: {
-            name: string;
-            icon?: string | null;
-            layout?: components["schemas"]["Layout"];
-        };
-        SpaceSave: {
-            baseVersion: number;
-            name?: string;
-            icon?: string | null;
-            sortOrder?: number;
-            layout: components["schemas"]["Layout"];
-        };
-        /** @description `data` shape depends on the block type: shopping.list → ShoppingState; calendar.agenda → {events: CalendarEvent[]}; tasks.list → {list: TaskList, tasks: Task[]} (chosen list, else the first); smartHome.room → Room; smartHome.entity → Entity; printer.status → PrinterStatus; nutrition.today → NutritionTodayData; finance.summary → FinanceSummaryData; server.stats → ServerStatsData (admin only); brief → Brief (config.module picks the module; source required except for server, admin only); heading → {}. See docs/custom-spaces.md. */
-        WidgetData: {
-            type: string;
-            /** @enum {string} */
-            permission?: "owner" | "view" | "edit";
-            data?: Record<string, never>;
-            /** @enum {string} */
-            error?: "not_found" | "unavailable" | "unsupported";
-        };
-        NutrientTotals: {
-            calories: number;
-            protein: number;
-            carbs: number;
-            fat: number;
-        };
-        NutritionTodayData: {
-            /**
-             * Format: date
-             * @description Today in the server time zone
-             */
-            day: string;
-            totals: components["schemas"]["NutrientTotals"];
-            goals: {
-                calories: number | null;
-                protein: number | null;
-                carbs: number | null;
-                fat: number | null;
-            } | null;
-        };
-        FinanceSummaryData: {
-            balances: {
-                /** @enum {string} */
-                kind: "bank" | "card" | "investment";
-                currency: string;
-                total: number;
-                accounts: number;
-            }[];
-            /** @description Card spending and bank expenses are kept apart so a card bill is not counted twice. */
-            month: {
-                month: string;
-                cardSpending: number;
-                bankIncome: number;
-                bankExpenses: number;
-            };
+        /** @description One share the caller gave someone. */
+        SharedByMe: {
+            /** Format: uuid */
+            shareId: string;
+            /** Format: uuid */
+            instanceId: string;
+            module: components["schemas"]["ShareableModule"];
+            itemKey: components["schemas"]["ItemKey"];
+            itemName: string | null;
+            grantee: components["schemas"]["UserRef"];
+            permission: components["schemas"]["Permission"];
             /** Format: date-time */
-            balancesAt: string | null;
-        };
-        ServerStatsData: {
-            /** Format: date-time */
-            sampledAt: string | null;
-            cpuPct: number | null;
-            cpuCount: number | null;
-            /** @description bytes */
-            memUsed: number | null;
-            /** @description bytes */
-            memTotal: number | null;
-            load1: number | null;
-            tempC: number | null;
-            uptimeS: number | null;
-            disks: {
-                label: string;
-                /** @description bytes */
-                total: number;
-                /** @description bytes */
-                used: number;
-            }[];
-            /** @description null when Docker is unreachable */
-            containers: {
-                total: number;
-                running: number;
-                unhealthy: number;
-                restarting: number;
-            } | null;
+            createdAt: string;
         };
         ShoppingCategory: {
             /** Format: uuid */
@@ -2137,7 +2031,6 @@ export interface components {
         Instance: string;
         InstanceId: string;
         ShareId: string;
-        SpaceId: string;
         UserId: string;
         Id: string;
         ListId: string;
@@ -3019,6 +2912,55 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listShareItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instanceId: components["parameters"]["InstanceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ShareItem"][];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSharingOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sharedWithMe: components["schemas"]["SharedWithMe"][];
+                        sharedByMe: components["schemas"]["SharedByMe"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     listShareTargets: {
         parameters: {
             query?: never;
@@ -3039,204 +2981,6 @@ export interface operations {
                     };
                 };
             };
-        };
-    };
-    listSpaces: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The caller's spaces */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        spaces: components["schemas"]["SpaceSummary"][];
-                    };
-                };
-            };
-        };
-    };
-    createSpace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpaceCreate"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Space"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-        };
-    };
-    getSpace: {
-        parameters: {
-            query?: {
-                version?: number;
-            };
-            header?: never;
-            path: {
-                spaceId: components["parameters"]["SpaceId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The space with its current (or requested) layout */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Space"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    saveSpace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spaceId: components["parameters"]["SpaceId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpaceSave"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Space"];
-                };
-            };
-            /** @description invalid_layout (schema, overlap, outside the grid, duplicate ids, server.stats for non-admins) or invalid_source (block source not readable by the caller or of the wrong module) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            /** @description version_conflict: someone saved first (baseVersion is not the current version) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    deleteSpace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spaceId: components["parameters"]["SpaceId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listSpaceVersions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                spaceId: components["parameters"]["SpaceId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Versions, newest first */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        versions: {
-                            version: number;
-                            /** Format: date-time */
-                            createdAt: string;
-                        }[];
-                    };
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getWidgetData: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    blocks: components["schemas"]["LayoutBlock"][];
-                };
-            };
-        };
-        responses: {
-            /** @description Data keyed by block id */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            [key: string]: components["schemas"]["WidgetData"];
-                        };
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
         };
     };
     getShopping: {

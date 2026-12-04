@@ -11,6 +11,7 @@ import { validateAuthorizationCode } from "better-auth/oauth2";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { count, eq, isNotNull } from "drizzle-orm";
 import { protectIdToken } from "@panel/core/account-tokens";
+import { CLIENT_IP_HEADER } from "@panel/core/client-ip";
 import { clientIp, recordAudit, type AuditAction, type AuditMeta } from "@panel/core/audit";
 import { ensureInstances } from "@panel/core/authz";
 import { googleLoginStatus, INVITE_COOKIE, readCookie, verifyInviteMarker } from "@panel/core/google-login";
@@ -81,7 +82,9 @@ function createAuth() {
       .filter(Boolean),
     // better-auth switches its origin and callbackURL checks off by itself whenever NODE_ENV=test or
     // TEST is set. Pin them on, so no environment variable can open redirects or cross-site posts.
-    advanced: { disableOriginCheck: false },
+    // Client address for better-auth's own rate limits and session rows: the header our proxy sets
+    // from the real TCP peer (never X-Forwarded-For, which a client can forge). See ADR-023.
+    advanced: { disableOriginCheck: false, ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {

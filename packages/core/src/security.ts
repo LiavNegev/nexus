@@ -3,6 +3,8 @@
  * No `server-only` import and no Node-only APIs, so it also runs in the proxy.
  */
 
+import { rateLimitKey } from "./client-ip";
+
 export const SESSION_COOKIE = "better-auth.session_token";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -118,14 +120,11 @@ export function arrivedOverHttps(headers: Pick<Headers, "get">): boolean {
 }
 
 /**
- * Key for per-client rate limits. First hop of X-Forwarded-For, like the audit log and
- * better-auth do. Limits: Next cannot see the TCP peer, so a client that talks to the web port
- * directly (not through Tailscale serve) can invent this header and dodge a limit; requests
- * with no usable header share one "unknown" bucket, which is the safe direction.
+ * Key for per-client rate limits: the real client address (see client-ip.ts), never a header a
+ * client can invent. "unknown" when the TCP peer is not known, which is the safe direction.
  */
 export function clientKey(headers: Pick<Headers, "get">): string {
-  const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return first && first.length <= 64 && /^[0-9a-fA-F:.]+$/.test(first) ? first : "unknown";
+  return rateLimitKey(headers);
 }
 
 /** Only same-origin relative paths may be used as a post-login destination (no open redirect). */

@@ -24,7 +24,7 @@ export function agendaDays(events: EventView[], now: Date): { today: EventView[]
 }
 
 export async function calendarBrief(db: Database, ctx: BriefContext, href: string): Promise<Brief> {
-  const state = await getCalendarState(db, ctx.ownerId);
+  const state = await getCalendarState(db, ctx.ownerId, ctx.items);
   const account = state.account;
   if (!account) return emptyBrief("calendar", href, { status: "not_configured", reason: "not_connected" });
   if (account.status === "needs_auth") return emptyBrief("calendar", href, { status: "not_configured", reason: "not_connected", updatedAt: account.lastSyncAt });
@@ -32,7 +32,7 @@ export async function calendarBrief(db: Database, ctx: BriefContext, href: strin
   const { now } = ctx;
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
-  const days = agendaDays(await listEventsInRange(db, ctx.ownerId, from, to), now);
+  const days = agendaDays(await listEventsInRange(db, ctx.ownerId, from, to, ctx.items), now);
   const next = [...days.today, ...days.tomorrow];
   const { items, more } = fitItems(next);
   return emptyBrief("calendar", href, {

@@ -101,3 +101,33 @@ export function mobileRedirect(params: { code?: string; error?: "access_denied";
   query.set("state", params.state);
   return `${MOBILE_REDIRECT_URI}?${query.toString()}`;
 }
+
+export const MOBILE_APP_PACKAGE = "io.github.liavnegev.nexus";
+
+export interface ReturnParams {
+  code?: string;
+  error?: "access_denied";
+  state: string;
+}
+
+/** Same-origin page that shows the "Return to the app" button (Chrome will not open an app from a redirect after a form POST). */
+export function mobileReturnPath(params: ReturnParams): string {
+  return `/oauth/mobile/return?${mobileRedirect(params).split("?")[1]}`;
+}
+
+/** Validates the query of the return page: nothing unexpected is ever put into a link. */
+export function parseReturnParams(input: Record<string, string | string[] | undefined | null>): ReturnParams | null {
+  const get = (name: string) => (typeof input[name] === "string" ? (input[name] as string) : null);
+  const state = get("state");
+  const code = get("code");
+  const error = get("error");
+  if (!state || state.length > 200) return null;
+  if (error !== null) return error === "access_denied" && code === null ? { error, state } : null;
+  if (!code || code.length < 20 || code.length > 128 || !BASE64URL.test(code)) return null;
+  return { code, state };
+}
+
+/** Chrome's documented way to open an installed app from a link tap; the plain nexus:// link stays as the fallback. */
+export function mobileIntentUrl(params: ReturnParams): string {
+  return `intent://${mobileRedirect(params).slice("nexus://".length)}#Intent;scheme=nexus;package=${MOBILE_APP_PACKAGE};end`;
+}

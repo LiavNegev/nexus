@@ -1,7 +1,7 @@
 # The Android app
 
-**Goal:** Nexus on your phone: your spaces, shopping list, tasks and devices, also when the
-signal drops.
+**Goal:** Nexus on your phone: your daily briefs (calendar, tasks, shopping, finances and more) and
+settings, also when the signal drops.
 
 **You need:**
 - an Android phone (Android 8 or newer);
@@ -20,16 +20,16 @@ signal drops.
      release build of the app accepts only `https://`.
 3. **Sign in.** The app opens the panel's sign-in page in the phone's browser. Sign in there
    (password, or Google if it is enabled, plus your code if
-   [two-step sign-in](two-factor.md) is on), then press **Allow**. The browser hands you back to
-   the app. The app never sees your password.
+   [two-step sign-in](two-factor.md) is on), then press **Allow**. A page appears with a
+   **Return to the Nexus app** button: tap it and you are back in the app (Android only opens an
+   app after a tap, not from an automatic redirect). The app never sees your password.
 4. You land on **Home**, which shows:
    - **At a glance**: the same module cards as the web home page (calendar, tasks, finances,
      nutrition, shopping, 3D printer, and the server for admins). Smart home and Apps are plain
      links. A card shared with you says who shared it.
-   - your spaces.
+   - **Settings** (top right).
 
-**Check it worked:** the cards fill in one by one, and your spaces open and show the same widgets
-as on the web, stacked in one column.
+**Check it worked:** the cards fill in one by one.
 
 ## Home cards (briefs)
 

@@ -60,7 +60,8 @@ export function useViewMode(): [CalendarViewMode, (view: CalendarViewMode) => vo
 
 export type CalendarError = "needs_auth" | "read_only" | "not_connected" | "google_error" | "failed" | "network";
 
-const REFRESH_MS = 60_000;
+// Shared lists change under other people's hands, so the open page asks again every 10 s while the tab is visible (ADR-022).
+const REFRESH_MS = 10_000;
 
 export function useCalendar(initialState: CalendarState, view: CalendarViewMode, anchor: Date, instanceId: string | null) {
   const [state, setState] = useState(initialState);

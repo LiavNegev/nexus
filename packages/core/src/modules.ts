@@ -19,7 +19,7 @@ export interface PanelModule {
    * planned  - skeleton only, for a future project
    */
   status: ModuleStatus;
-  /** shareable = every user has an instance and can share it; system = host-level, admin only. */
+  /** shareable = every user has an instance of it (some are private, see SHAREABLE_MODULES in authz.ts); system = host-level, admin only. */
   kind: "shareable" | "system";
 }
 

@@ -11,11 +11,11 @@ Start with the [project README](../README.md). This page lists every document, g
 
 ## Use it
 
-- [Sharing](guides/sharing.md): invite people, share modules, revoke.
+- [Sharing](guides/sharing.md): invite people, share lists, calendars and the smart home, revoke.
+- [How sharing works](sharing-model.md): owners, instances, items, shares, view vs edit, and how the server enforces it.
 - [Settings](settings.md): name, e-mail, password, display preferences, and (admins) who may register.
 - [Two-step sign-in](guides/two-factor.md): authenticator-app codes, backup codes, lost phone.
 - [Smart home and printer: first 10 minutes](guides/smart-home-and-printer.md)
-- [Custom spaces tutorial](guides/custom-spaces-tutorial.md)
 - [Android app guide](guides/android-app.md)
 - [Home Assistant integration](integrations/home-assistant.md)
 - [Bambu printer integration](integrations/bambu.md)
@@ -36,8 +36,7 @@ Start with the [project README](../README.md). This page lists every document, g
 - [Plan and decisions (ADRs)](PLAN.md)
 - [Security model](security-model.md), [Security overview](security-overview.md), [ASVS L2 checklist](asvs-l2.md), [Security audit](SECURITY_AUDIT.md)
 - [Evaluation of other sign-in methods](evaluation-other-logins.md)
-- [Custom spaces reference](custom-spaces.md): the layout JSON and widget types.
-- [Module briefs](briefs.md): the small card each module shows on the home page, and as a space widget.
+- [Module briefs](briefs.md): the small card each module shows on the home page.
 - [Current state of v1](CURRENT_STATE.md) and [progress log](PROGRESS.md)
 
 ## Develop
@@ -45,5 +44,4 @@ Start with the [project README](../README.md). This page lists every document, g
 - [CONTRIBUTING.md](../CONTRIBUTING.md): dev setup, conventions, adding an endpoint or a string.
 - [CLAUDE.md](../CLAUDE.md): project memory and rules.
 - [Design tokens](design-tokens.md)
-- [Custom spaces reference](custom-spaces.md)
-- API contract: `contracts/openapi.yaml`; layout schema: `contracts/layout.schema.json`.
+- API contract: `contracts/openapi.yaml`.

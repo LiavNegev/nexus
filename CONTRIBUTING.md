@@ -47,7 +47,7 @@ pnpm devstack logs -f web
 
 - **One branch per change**, then a pull request, review, and merge to `main`.
 - **Conventional commits:** `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`.
-- **Contracts first.** `contracts/openapi.yaml`, `contracts/layout.schema.json`,
+- **Contracts first.** `contracts/openapi.yaml`,
   `contracts/design-tokens.json` and the database schema are shared by the web and Android
   apps. Change them deliberately, in their own commit, with the reason in the PR.
 - **Domain logic goes in `packages/core`**, not in route handlers.

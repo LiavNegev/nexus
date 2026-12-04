@@ -1,3 +1,4 @@
+import { canItem, visibleItems } from "@panel/core/authz";
 import { createCalendarEvent, listEventsInRange } from "@panel/core/calendar-store";
 import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
@@ -15,7 +16,7 @@ export function GET(request: Request) {
     const from = new Date(range.data.from);
     const to = new Date(range.data.to);
     if (to <= from || to.getTime() - from.getTime() > MAX_RANGE_MS) return NextResponse.json({ error: "invalid_range" }, { status: 400 });
-    return NextResponse.json({ events: await listEventsInRange(getDb(), access.ownerId, from, to) });
+    return NextResponse.json({ events: await listEventsInRange(getDb(), access.ownerId, from, to, visibleItems(access)) });
   });
 }
 
@@ -24,7 +25,7 @@ export function POST(request: Request) {
     const body = eventSchema.safeParse(await request.json().catch(() => undefined));
     if (!body.success || !body.data.calendarId) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
     try {
-      await createCalendarEvent(getDb(), access.ownerId, body.data.calendarId, body.data);
+      await createCalendarEvent(getDb(), access.ownerId, body.data.calendarId, body.data, (id) => canItem(access, id, "edit"));
     } catch (error) {
       return calendarErrorResponse(error);
     }

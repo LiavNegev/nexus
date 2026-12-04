@@ -1,7 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Boxes, Languages, LayoutDashboard, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, Languages, LayoutDashboard, LogOut, Monitor, Moon, Settings, Share2, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -76,6 +76,9 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
           <NavLink href="/" active={isActive("/")} label={t("nav.home")}>
             <LayoutDashboard aria-hidden className="size-5" />
           </NavLink>
+          <NavLink href="/shared" active={isActive("/shared")} label={t("nav.shared")}>
+            <Share2 aria-hidden className="size-5" />
+          </NavLink>
           {groups.map(
             (g) =>
               g.modules.length > 0 && (
@@ -84,17 +87,16 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
                 </NavGroup>
               ),
           )}
-          <NavGroup label={t("nav.groups.system")}>
-            {rest.map(moduleLink)}
-            <NavLink href="/spaces" active={isActive("/spaces")} label={t("nav.spaces")}>
-              <Boxes aria-hidden className="size-5" />
-            </NavLink>
-            {isAdmin && (
-              <NavLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
-                <ShieldCheck aria-hidden className="size-5" />
-              </NavLink>
-            )}
-          </NavGroup>
+          {(rest.length > 0 || isAdmin) && (
+            <NavGroup label={t("nav.groups.system")}>
+              {rest.map(moduleLink)}
+              {isAdmin && (
+                <NavLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
+                  <ShieldCheck aria-hidden className="size-5" />
+                </NavLink>
+              )}
+            </NavGroup>
+          )}
         </nav>
         <div className="truncate border-t border-border px-5 py-4 text-sm text-muted">{userName}</div>
       </aside>
@@ -118,8 +120,8 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
             <ModuleIcon name={m.icon} className="size-5" />
           </TabLink>
         ))}
-        <TabLink href="/spaces" active={isActive("/spaces")} label={t("nav.spaces")}>
-          <Boxes aria-hidden className="size-5" />
+        <TabLink href="/shared" active={isActive("/shared")} label={t("nav.shared")}>
+          <Share2 aria-hidden className="size-5" />
         </TabLink>
         {isAdmin && (
           <TabLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>

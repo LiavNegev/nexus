@@ -3,7 +3,6 @@ import { getDb } from "@panel/db";
 import { HaError } from "@panel/core/home-assistant/client";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { requireModulePage } from "@/lib/module-page";
 import { PrinterApp } from "./printer-app";
@@ -24,11 +23,6 @@ export default async function PrinterPage({ searchParams }: { searchParams: Prom
   });
   return (
     <div className="flex flex-col gap-3">
-      {access.access === "owner" && (
-        <div className="flex justify-end">
-          <ShareButton module="printer" />
-        </div>
-      )}
       <SharedBanner view={view} />
       <PrinterApp instance={instance} access={access.access} initial={initial} />
     </div>

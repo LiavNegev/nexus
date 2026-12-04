@@ -49,6 +49,7 @@
     "./account-tokens": "./src/account-tokens.ts",
     "./rate-limit": "./src/rate-limit.ts",
     "./security": "./src/security.ts",
+    "./client-ip": "./src/client-ip.ts",
     "./mobile-auth": "./src/mobile-auth.ts",
     "./invites": "./src/invites.ts",
     "./sharing": "./src/sharing.ts",
@@ -57,10 +58,6 @@
     "./printer/bambu": "./src/printer/bambu.ts",
     "./printer/discover": "./src/printer/discover.ts",
     "./printer/store": "./src/printer/store.ts",
-    "./spaces/grid": "./src/spaces/grid.ts",
-    "./spaces/layout": "./src/spaces/layout.ts",
-    "./spaces/store": "./src/spaces/store.ts",
-    "./spaces/widgets": "./src/spaces/widgets.ts",
     "./two-factor": "./src/two-factor.ts",
     "./password-strength": "./src/password-strength.ts",
     "./registration": "./src/registration.ts",
@@ -73,8 +70,6 @@
   },
   "dependencies": {
     "@panel/db": "workspace:*",
-    "ajv": "^8.20.0",
-    "ajv-formats": "^3.0.1",
     "drizzle-orm": "^0.45.4",
     "nodemailer": "^10.6.3"
   },

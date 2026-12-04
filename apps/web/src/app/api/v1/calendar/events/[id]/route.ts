@@ -1,3 +1,4 @@
+import { canItem } from "@panel/core/authz";
 import { deleteCalendarEvent, updateCalendarEvent } from "@panel/core/calendar-store";
 import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
@@ -14,7 +15,7 @@ export function PATCH(request: Request, { params }: Context) {
     const body = eventSchema.safeParse(await request.json().catch(() => undefined));
     if (!id.success || !body.success) return invalid();
     try {
-      await updateCalendarEvent(getDb(), access.ownerId, id.data, body.data, body.data.scope);
+      await updateCalendarEvent(getDb(), access.ownerId, id.data, body.data, body.data.scope, (calendar) => canItem(access, calendar, "edit"));
     } catch (error) {
       return calendarErrorResponse(error);
     }
@@ -28,7 +29,7 @@ export function DELETE(request: Request, { params }: Context) {
     const scope = z.enum(["this", "all"]).safeParse(new URL(request.url).searchParams.get("scope") ?? "this");
     if (!id.success || !scope.success) return invalid();
     try {
-      await deleteCalendarEvent(getDb(), access.ownerId, id.data, scope.data);
+      await deleteCalendarEvent(getDb(), access.ownerId, id.data, scope.data, (calendar) => canItem(access, calendar, "edit"));
     } catch (error) {
       return calendarErrorResponse(error);
     }

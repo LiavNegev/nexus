@@ -227,7 +227,7 @@ export function CalendarApp({
                 <input
                   type="checkbox"
                   checked={c.selected}
-                  disabled={!mayEdit}
+                  disabled={!owner}
                   onChange={async (event) => setError(await request("PATCH", `/calendars/${c.id}`, { selected: event.target.checked }))}
                   className="size-4 accent-(--accent)"
                 />

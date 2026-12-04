@@ -9,8 +9,9 @@ import { TasksPanel } from "./tasks-panel";
 export const metadata: Metadata = { title: "Tasks" };
 
 /** Standalone Tasks page: for people who only got Tasks shared, and as a direct link. */
-export default async function TasksPage({ searchParams }: { searchParams: Promise<{ instance?: string }> }) {
-  const { user, view } = await requireModulePage("tasks", (await searchParams).instance);
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ instance?: string; list?: string }> }) {
+  const { instance, list } = await searchParams;
+  const { user, view } = await requireModulePage("tasks", instance);
   const t = await getTranslations("modules.tasks");
   return (
     <div className="flex max-w-2xl flex-col gap-4">
@@ -19,7 +20,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         {view.access === "owner" && <ShareButton module="tasks" />}
       </div>
       <SharedBanner view={view} />
-      <TasksPanel instance={view} connectHref={view.access === "owner" ? await connectHrefFor(user.id) : undefined} />
+      <TasksPanel instance={view} connectHref={view.access === "owner" ? await connectHrefFor(user.id) : undefined} initialListId={list} />
     </div>
   );
 }

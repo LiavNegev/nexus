@@ -1,11 +1,19 @@
-import { bigserial, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, index, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user, type UserRole } from "./auth";
 
 /**
- * Modules a user owns an instance of and can share. System modules (server, apps)
- * are not here: they belong to the host and are admin-only.
+ * Modules every user owns one instance of (their own data, settings and integration secrets
+ * hang off it). System modules (server, apps) are not here: they belong to the host and are
+ * admin-only.
  */
-export const SHAREABLE_MODULES = ["shopping", "calendar", "tasks", "finance", "nutrition", "smartHome", "printer"] as const;
+export const INSTANCE_MODULES = ["shopping", "calendar", "tasks", "finance", "nutrition", "smartHome", "printer"] as const;
+export type InstanceModule = (typeof INSTANCE_MODULES)[number];
+
+/**
+ * The instances that can be shared (ADR-022). Finances, nutrition and the printer are private
+ * for now: the owner decided they are not shareable.
+ */
+export const SHAREABLE_MODULES = ["shopping", "calendar", "tasks", "smartHome"] as const satisfies readonly InstanceModule[];
 export type ShareableModule = (typeof SHAREABLE_MODULES)[number];
 
 export type SharePermission = "view" | "edit";
@@ -25,7 +33,7 @@ export const moduleInstances = pgTable(
     ownerId: text("owner_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    module: text("module").$type<ShareableModule>().notNull(),
+    module: text("module").$type<InstanceModule>().notNull(),
     /** Display name chosen by the owner; null = the module's translated name. */
     name: text("name"),
     /** Non-secret per-instance settings (e.g. Home Assistant URL, printer entity prefix). */
@@ -35,7 +43,13 @@ export const moduleInstances = pgTable(
   (t) => [uniqueIndex("module_instances_owner_module_idx").on(t.ownerId, t.module)],
 );
 
-/** The owner gave `granteeId` view or edit access to one instance. */
+/**
+ * The owner gave `granteeId` view or edit access to one item of an instance (ADR-022).
+ *
+ * `itemKey` says which item: null = the whole instance (the shopping list, the smart home, or
+ * every calendar / task list, including ones added later); otherwise one calendar
+ * (`calendars.id`) or one Google task list (its Google id). One row per item and grantee.
+ */
 export const shares = pgTable(
   "shares",
   {
@@ -43,13 +57,18 @@ export const shares = pgTable(
     instanceId: uuid("instance_id")
       .notNull()
       .references(() => moduleInstances.id, { onDelete: "cascade" }),
+    itemKey: text("item_key"),
     granteeId: text("grantee_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     permission: text("permission").$type<SharePermission>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("shares_instance_grantee_idx").on(t.instanceId, t.granteeId), index("shares_grantee_idx").on(t.granteeId)],
+  (t) => [
+    // NULLS NOT DISTINCT: at most one whole-instance share per grantee as well.
+    unique("shares_instance_item_grantee_key").on(t.instanceId, t.itemKey, t.granteeId).nullsNotDistinct(),
+    index("shares_grantee_idx").on(t.granteeId),
+  ],
 );
 
 /** Single-use invitation. Only a SHA-256 hash of the token is stored. */
@@ -107,34 +126,17 @@ export const auditLog = pgTable(
   (t) => [index("audit_log_at_idx").on(t.at), index("audit_log_actor_idx").on(t.actorId, t.at)],
 );
 
-/** A user's custom dashboard. The layout lives in space_versions (one row per save). */
-export const spaces = pgTable(
-  "spaces",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    ownerId: text("owner_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    icon: text("icon"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    currentVersion: integer("current_version").notNull().default(1),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [index("spaces_owner_idx").on(t.ownerId, t.sortOrder)],
-);
-
-/** Layout JSON per version, validated against contracts/layout.schema.json. */
-export const spaceVersions = pgTable(
-  "space_versions",
-  {
-    spaceId: uuid("space_id")
-      .notNull()
-      .references(() => spaces.id, { onDelete: "cascade" }),
-    version: integer("version").notNull(),
-    layout: jsonb("layout").$type<Record<string, unknown>>().notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [uniqueIndex("space_versions_space_version_idx").on(t.spaceId, t.version)],
-);
+/**
+ * Spaces were removed (ADR-022). Migration 0014 copied any saved space and its current layout
+ * here before dropping the spaces tables, so nothing was lost; nothing reads this table.
+ */
+export const retiredSpaces = pgTable("retired_spaces", {
+  id: uuid("id").primaryKey(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  layout: jsonb("layout").$type<Record<string, unknown>>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  retiredAt: timestamp("retired_at", { withTimezone: true }).notNull().defaultNow(),
+});

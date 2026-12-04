@@ -3,10 +3,10 @@
 Read this first in every session. Keep it current when stack, structure or rules change.
 
 ## What this is
-**Nexus** (formerly "Home Panel", repo `LiavNegev/nexus`) is a self-hosted, LAN/VPN-only "life management" control panel for a homelab: server stats and
+**Nexus** (formerly "Home Panel", repo `LiavNegev/nexus`) is a self-hosted "life management" control panel (LAN/VPN, plus `https://nexus.<domain>` behind Cloudflare Access, ADR-023) for a homelab: server stats and
 container control, an app store, shopping list, Google Calendar, finances (Israeli banks),
 nutrition. v2 (in progress, see `docs/PLAN.md`) adds multi-user workspaces with sharing,
-Google Tasks, Home Assistant, Bambu printer status, custom spaces, an OpenAPI contract and an
+Google Tasks, Home Assistant, Bambu printer status, per-item sharing with a Shared area (ADR-022; the old "custom spaces" were removed), an OpenAPI contract and an
 Android app.
 
 ## Stack (verified, not guessed)
@@ -53,12 +53,15 @@ pnpm contract:check              # what CI runs: lint + types up to date
 ## Contracts (architect-owned; packages may only propose changes, reviewed at merge)
 - `contracts/openapi.yaml` — the API (`x-contract: strict|loose`), types generated to
   `packages/core/src/api/openapi.gen.ts` (never edit by hand).
-- `contracts/layout.schema.json` — custom-space layouts (web + Android).
 - `contracts/design-tokens.json` — colors/spacing/type, light + dark.
 - `packages/db/src/schema/*` + `packages/db/drizzle/*.sql` — the database.
 
-## Sharing & authorization (ADR-003/003a)
-- One `module_instances` row per user × shareable module; data tables stay keyed by owner.
+## Sharing & authorization (ADR-003/003a/022)
+- One `module_instances` row per user × module (`INSTANCE_MODULES`); data tables stay keyed by owner.
+- Shareable: shopping, calendar, tasks, smart home (`SHAREABLE_MODULES`). Finances, nutrition, printer are private.
+- A share = (instance, item, grantee, view|edit). `shares.item_key` null = whole instance, else one
+  calendar (`calendars.id`) or one Google task list; grantees see only the items shared with them.
+- The Shared area (`GET /sharing`) lists shared with me / by me. Share, permission change, revoke are audited.
 - Module routes accept `?instance=<uuid>`; resolve with the central authz helper → owner id.
 - No access = 404. Writes need `edit`. Connecting accounts/credentials/sharing = owner only.
 - System modules (server, apps, admin) = `role: admin` only.
@@ -78,7 +81,7 @@ pnpm contract:check              # what CI runs: lint + types up to date
 - Branch per work package → architect review → merge to `main`.
 
 ## Rules (from the owner — always apply)
-1. The panel is LAN/VPN-only. Never expose it to the internet.
+1. The panel is reachable from the internet only as `nexus.<domain>` through Cloudflare Tunnel + Cloudflare Access (ADR-023): no router ports, no other public path. Never weaken the Access policy or widen the `/api/v1/*` bypass without the owner.
 2. Never modify the live stack or live DB. A copy of the live DB may be restored into the
    dev stack only, to test migrations; delete the dump afterwards.
 3. Stop and ask before: first push to GitHub; any network/infra change (DNS, reverse proxy,

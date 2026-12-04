@@ -17,7 +17,7 @@ export function dueTasks(tasks: TaskView[], today: string): { dueToday: TaskView
 }
 
 export async function tasksBrief(db: Database, ctx: BriefContext, href: string): Promise<Brief> {
-  const state = await getTaskLists(db, ctx.ownerId);
+  const state = await getTaskLists(db, ctx.ownerId, ctx.items);
   if (!state.connected) return emptyBrief("tasks", href, { status: "not_configured", reason: "not_connected" });
   const lists = await Promise.all(state.lists.slice(0, MAX_LISTS).map((l) => listTasks(db, ctx.ownerId, l.id)));
   const { dueToday, overdue } = dueTasks(lists.flat(), israelDay(ctx.now));
