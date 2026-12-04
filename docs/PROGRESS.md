@@ -402,3 +402,18 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   validator used them); no new ones.
 - Not touched: `mobile/` (docs `android-app.md` and `building-the-apk.md` still describe spaces until
   the Android builder updates them).
+
+## 2026-12-04 — Android: spaces removed; mobile sign-in hand-off fixed (branch feat/mobile)
+- Android: removed Spaces (Home section, SpaceScreen, layout/widget code, widget write helpers, strings,
+  tests). Home = "At a glance" briefs + Settings. `humanize()` moved into `ui/Briefs.kt`.
+- Sign-in bug ("Allow does nothing"): Chrome on Android does not open an app from a 303 that follows a
+  form POST. `/oauth/mobile/decision` now redirects to the same-origin `/oauth/mobile/return`, which shows
+  a "Return to the Nexus app" button (a tap is a fresh gesture) linking to
+  `intent://auth?...#Intent;scheme=nexus;package=io.github.liavnegev.nexus;end`, with the plain
+  `nexus://auth?...` link as fallback. Deny shows the same page with `access_denied`.
+- Decisions: no automatic redirect (button only, simplest and reliable); the page validates its query
+  (code base64url, state, only `access_denied`) so nothing raw is echoed; `Cache-Control: no-store` and
+  `Referrer-Policy: no-referrer` are set in `proxy.ts` for that path; the `form-action nexus:` CSP exception
+  is no longer used and was removed from `proxy.ts` (the option stays in `buildCsp`). The code is single-use,
+  PKCE-bound and lives 60 s. The manifest filter (scheme nexus, host auth, BROWSABLE) and the state check in
+  `AppController.handleAuthUri` already fit and are unchanged.

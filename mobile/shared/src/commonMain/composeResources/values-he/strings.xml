@@ -18,8 +18,6 @@
     <string name="signin_error_generic">ההתחברות נכשלה. נסו שוב.</string>
     <string name="signin_change_server">החלפת שרת</string>
     <string name="home_title">בית</string>
-    <string name="home_my_spaces">המרחבים שלי</string>
-    <string name="home_no_spaces">אין עדיין מרחבים. צרו אחד באפליקציית הווב.</string>
     <string name="modules_unavailable_on_phone">עדיין לא זמין באפליקציה</string>
     <string name="module_server">שרת</string>
     <string name="module_apps">אפליקציות</string>
@@ -31,8 +29,6 @@
     <string name="module_nutrition">תזונה</string>
     <string name="module_smartHome">בית חכם</string>
     <string name="module_printer">מדפסת</string>
-    <string name="space_empty">במרחב זה אין ווידג׳טים.</string>
-    <string name="space_untitled">מרחב</string>
     <string name="back">חזרה</string>
     <string name="refresh">רענון</string>
     <string name="retry">נסו שוב</string>
@@ -40,18 +36,6 @@
     <string name="error_generic">משהו השתבש.</string>
     <string name="offline_banner">לא מקוון · עודכן לאחרונה %1$s</string>
     <string name="offline_no_cache">אין חיבור ואין עדיין מידע שמור.</string>
-    <string name="widget_unsupported">הווידג׳ט אינו נתמך בגרסה זו של האפליקציה.</string>
-    <string name="widget_unavailable">הווידג׳ט אינו זמין כרגע.</string>
-    <string name="widget_not_found">הווידג׳ט כבר אינו זמין עבורך.</string>
-    <string name="widget_shopping">רשימת קניות</string>
-    <string name="widget_calendar">אג׳נדה</string>
-    <string name="widget_tasks">משימות</string>
-    <string name="widget_room">חדר</string>
-    <string name="widget_entity">מכשיר</string>
-    <string name="widget_printer">מדפסת</string>
-    <string name="widget_nutrition">תזונה היום</string>
-    <string name="widget_finance">כספים</string>
-    <string name="widget_server">שרת</string>
     <string name="shopping_empty">אין מה לקנות.</string>
     <string name="shopping_uncategorized">אחר</string>
     <string name="shopping_in_cart">בעגלה</string>

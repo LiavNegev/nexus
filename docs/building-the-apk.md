@@ -80,10 +80,10 @@ Check the file before you install: the downloaded size must match `ls -l dist/ne
    * A **release** build accepts `https://` only (enforced both in the app and by Android's
      network security policy).
 2. **Sign in.** Tap *Sign in with browser*. Chrome opens a Custom Tab on your server's page.
-   Sign in there (e-mail and password, or Google when the server has it enabled), approve,
-   and you are returned to the app automatically. The app never sees your password.
-3. **Home** shows your spaces, things shared with you, and the module list. Open a space to
-   see its widgets. Pull down to refresh.
+   Sign in there (e-mail and password, or Google when the server has it enabled), press
+   *Allow*, then tap **Return to the Nexus app** on the page that appears. The app never sees your password.
+3. **Home** shows the "At a glance" briefs (cards shared with you say who shared them) and a
+   Settings button. Pull down to refresh.
 
 ### How sign-in works (for the curious)
 
@@ -102,7 +102,7 @@ account on the server, otherwise the phone's language.
 
 ### Offline
 
-The last successful answers (spaces, layouts, widget data, your profile, instances) are
+The last successful answers (the briefs, your profile, instances) are
 kept on the phone. When the server cannot be reached you see them with an
 "offline · last updated ..." banner. Changes (ticking an item) need a connection.
 
@@ -110,13 +110,8 @@ kept on the phone. When the server cannot be reached you see them with an
 
 * Debug-signed APK only. Not on the Play Store. Android may show a "built for an older
   version" or Play Protect warning for sideloaded apps; that is normal.
-* Phone layout only: blocks are stacked in reading order (top to bottom, then start to end);
-  the multi-column grid is for the web app.
-* Editing is limited to ticking shopping items, completing tasks and switching devices on or
-  off. Creating spaces and editing layouts is done in the web app.
-* *Nutrition*, *Finance* and *Server* widgets show the numbers the server sends as a plain
-  list until the contract defines their exact shape.
-* "Shared with me" lists what was shared; shared items appear on screen through spaces.
+* The app shows briefs and settings only; everything else (editing lists, tasks, devices,
+  sharing) is done in the web app.
 * Fonts use the system font (the web app's Heebo is not bundled yet).
 * Not tested against a live backend yet: the server side of mobile sign-in
   (`/oauth/mobile/authorize`, `/api/v1/auth/mobile/*`) was being built in parallel.

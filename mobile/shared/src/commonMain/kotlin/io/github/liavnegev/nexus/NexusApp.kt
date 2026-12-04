@@ -17,7 +17,6 @@ import io.github.liavnegev.nexus.ui.ProvideLanguage
 import io.github.liavnegev.nexus.ui.SettingsScreen
 import io.github.liavnegev.nexus.ui.SetupScreen
 import io.github.liavnegev.nexus.ui.SignInScreen
-import io.github.liavnegev.nexus.ui.SpaceScreen
 
 /** Root composable shared by every platform. */
 @Composable
@@ -32,7 +31,6 @@ fun NexusApp(app: AppController, versionName: String) {
                             Screen.Setup -> SetupScreen(app)
                             Screen.SignIn -> SignInScreen(app)
                             Screen.Home -> HomeScreen(app)
-                            is Screen.SpaceDetail -> SpaceScreen(app, s.id, s.name)
                             Screen.Settings -> SettingsScreen(app, versionName)
                         }
                     }

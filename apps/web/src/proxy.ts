@@ -12,8 +12,8 @@ import { arrivedOverHttps, clientKey, generateNonce, isCsrfSafe, parsePanelOrigi
 
 const dev = process.env.NODE_ENV === "development";
 
-/** The consent page posts to our own route, which then redirects to the app's nexus:// link. Chrome applies form-action to that redirect too. */
-const MOBILE_CONSENT_PATH = "/oauth/mobile/authorize";
+/** The return page carries the one-time code in its URL, so it must never be cached or leak through Referer. */
+const MOBILE_RETURN_PATH = "/oauth/mobile/return";
 
 function jsonResponse(body: unknown, status: number, headers: Record<string, string>, extra: Record<string, string> = {}) {
   return NextResponse.json(body, { status, headers: { ...headers, ...extra } });
@@ -26,8 +26,11 @@ export function proxy(request: NextRequest) {
     nonce,
     dev,
     https: arrivedOverHttps(request.headers),
-    formActionExtra: pathname === MOBILE_CONSENT_PATH ? ["nexus:"] : [],
   });
+  if (pathname === MOBILE_RETURN_PATH) {
+    headers["Cache-Control"] = "no-store";
+    headers["Referrer-Policy"] = "no-referrer";
+  }
 
   if (pathname.startsWith("/api/")) {
     const safe = isCsrfSafe({
