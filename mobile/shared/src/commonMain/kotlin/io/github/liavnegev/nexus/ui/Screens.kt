@@ -14,18 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,13 +45,10 @@ import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.Screen
 import io.github.liavnegev.nexus.SetupError
 import io.github.liavnegev.nexus.SignInError
-import io.github.liavnegev.nexus.api.models.Instance
 import io.github.liavnegev.nexus.api.models.LayoutBlock
-import io.github.liavnegev.nexus.api.models.Module
+import io.github.liavnegev.nexus.api.models.BriefTile
 import io.github.liavnegev.nexus.api.models.SpaceSummary
-import io.github.liavnegev.nexus.data.LanguageChoice
 import io.github.liavnegev.nexus.data.Loaded
-import io.github.liavnegev.nexus.data.ThemeChoice
 import io.github.liavnegev.nexus.layout.BlockKind
 import io.github.liavnegev.nexus.layout.Layouts
 import io.github.liavnegev.nexus.layout.WidgetContent
@@ -152,7 +144,7 @@ private fun moduleLabel(id: String): StringResource? = when (id) {
 }
 
 @Composable
-private fun moduleName(id: String): String = moduleLabel(id)?.let { stringResource(it) } ?: id
+fun moduleName(id: String): String = moduleLabel(id)?.let { stringResource(it) } ?: id
 
 @Composable
 fun HomeScreen(app: AppController) {
@@ -160,12 +152,13 @@ fun HomeScreen(app: AppController) {
     val scope = rememberCoroutineScope()
     val me = remember(repo) { RemoteState(scope) { repo.me() } }
     val spaces = remember(repo) { RemoteState(scope) { repo.spaces() } }
-    val instances = remember(repo) { RemoteState(scope) { repo.instances() } }
-    val modules = remember(repo) { RemoteState(scope) { repo.modules() } }
-    val all = listOf<RemoteState<*>>(me, spaces, instances, modules)
-    fun refreshAll() = all.forEach { it.refresh() }
-    LaunchedEffect(repo) { refreshAll() }
-    LaunchedEffect(me.data) { me.data?.let { app.updateServerLocale(it.user.locale?.value) } }
+    val tiles = remember(repo) { RemoteState(scope) { repo.briefTiles() } }
+    val all = listOf<RemoteState<*>>(me, spaces, tiles)
+    // Pull-to-refresh also restarts every card's own timer, so each one asks again at once.
+    var refreshTick by remember { mutableStateOf(0) }
+    fun refreshAll() { all.forEach { it.refresh() }; refreshTick++ }
+    LaunchedEffect(repo) { all.forEach { it.refresh() } }
+    LaunchedEffect(me.data) { me.data?.let { app.applyMe(it) } }
 
     val offline = all.mapNotNull { it.offlineSinceMs }.minOrNull()
     val loading = all.any { it.loading }
@@ -190,6 +183,11 @@ fun HomeScreen(app: AppController) {
                         verticalArrangement = Arrangement.spacedBy(NexusSpace.sm),
                         modifier = Modifier.fillMaxSize(),
                     ) {
+                        // The module briefs first (ADR-020), as on the web home page; then the person's spaces.
+                        item { SectionTitle(stringResource(Res.string.home_at_a_glance)) }
+                        val tileList: List<BriefTile> = tiles.data?.briefs.orEmpty()
+                        if (tiles.data == null && tiles.failed) item { Muted(stringResource(Res.string.brief_load_failed)) }
+                        items(tileList, key = { "${it.module}.${it.instanceId ?: "own"}" }) { t -> BriefTileCard(app, repo, t, refreshTick) }
                         item { SectionTitle(stringResource(Res.string.home_my_spaces)) }
                         val spaceList: List<SpaceSummary> = spaces.data?.spaces.orEmpty().sortedBy { it.sortOrder }
                         if (spaceList.isEmpty() && spaces.data != null) item { Muted(stringResource(Res.string.home_no_spaces)) }
@@ -198,47 +196,11 @@ fun HomeScreen(app: AppController) {
                                 Text(listOfNotNull(s.icon, s.name).joinToString(" "), style = MaterialTheme.typography.titleMedium)
                             }
                         }
-                        item { SectionTitle(stringResource(Res.string.home_shared)) }
-                        val shared: List<Instance> = instances.data?.shared.orEmpty()
-                        if (shared.isEmpty() && instances.data != null) item { Muted(stringResource(Res.string.home_no_shared)) }
-                        items(shared, key = { it.id }) { i -> SharedInstanceCard(i) }
-                        item { SectionTitle(stringResource(Res.string.home_modules)) }
-                        items(modules.data?.modules.orEmpty(), key = { it.id }) { m -> ModuleRow(m) }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun SharedInstanceCard(i: Instance) {
-    NexusCard {
-        Text(i.name ?: moduleName(i.module.value), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(Res.string.home_owner_by, i.owner.name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            stringResource(if (i.permission == Instance.Permission.EDIT) Res.string.permission_edit else Res.string.permission_view),
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun ModuleRow(m: Module) {
-    Row(Modifier.fillMaxWidth().padding(vertical = NexusSpace.xs), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(moduleName(m.id))
-        Text(
-            stringResource(
-                when (m.status) {
-                    Module.Status.ACTIVE -> Res.string.status_active
-                    Module.Status.BUILDING -> Res.string.status_building
-                    Module.Status.PLANNED -> Res.string.status_planned
-                },
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-        )
-    }
-    HorizontalDivider()
 }
 
 @Composable
@@ -331,55 +293,5 @@ fun SpaceScreen(app: AppController, spaceId: String, name: String) {
                 }
             }
         }
-    }
-}
-
-// ------------------------------------------------------------------ settings
-
-@Composable
-fun SettingsScreen(app: AppController, versionName: String) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.settings_title)) },
-                navigationIcon = { TextButton(onClick = { app.back() }) { Text(stringResource(Res.string.back)) } },
-            )
-        },
-    ) { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
-            NexusCard(title = stringResource(Res.string.settings_server)) {
-                Text(app.serverUrl.orEmpty())
-                app.userName?.let { Text(stringResource(Res.string.settings_signed_in_as, it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                OutlinedButton(onClick = { app.changeServer() }) { Text(stringResource(Res.string.settings_change_server)) }
-            }
-            NexusCard(title = stringResource(Res.string.settings_language)) {
-                Column(Modifier.selectableGroup()) {
-                    ChoiceRow(app.language == LanguageChoice.System, stringResource(Res.string.lang_system)) { app.chooseLanguage(LanguageChoice.System) }
-                    ChoiceRow(app.language == LanguageChoice.Hebrew, stringResource(Res.string.lang_he)) { app.chooseLanguage(LanguageChoice.Hebrew) }
-                    ChoiceRow(app.language == LanguageChoice.English, stringResource(Res.string.lang_en)) { app.chooseLanguage(LanguageChoice.English) }
-                }
-            }
-            NexusCard(title = stringResource(Res.string.settings_theme)) {
-                Column(Modifier.selectableGroup()) {
-                    ChoiceRow(app.themeChoice == ThemeChoice.System, stringResource(Res.string.theme_system)) { app.chooseTheme(ThemeChoice.System) }
-                    ChoiceRow(app.themeChoice == ThemeChoice.Light, stringResource(Res.string.theme_light)) { app.chooseTheme(ThemeChoice.Light) }
-                    ChoiceRow(app.themeChoice == ThemeChoice.Dark, stringResource(Res.string.theme_dark)) { app.chooseTheme(ThemeChoice.Dark) }
-                }
-            }
-            // Not the orange main-action style: signing out is not what this screen is for.
-            OutlinedButton(onClick = { app.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.settings_sign_out)) }
-            Text(stringResource(Res.string.settings_version, versionName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun ChoiceRow(selected: Boolean, label: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick, role = Role.RadioButton).padding(vertical = NexusSpace.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(label, modifier = Modifier.padding(start = NexusSpace.md))
     }
 }

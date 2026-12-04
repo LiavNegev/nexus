@@ -4,8 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.liavnegev.nexus.api.models.MeResponse
+import io.github.liavnegev.nexus.api.models.Role
 import io.github.liavnegev.nexus.auth.AuthCallback
 import io.github.liavnegev.nexus.auth.Pkce
+import io.github.liavnegev.nexus.data.DisplayPrefs
 import io.github.liavnegev.nexus.data.HealthCheck
 import io.github.liavnegev.nexus.data.LanguageChoice
 import io.github.liavnegev.nexus.data.Prefs
@@ -63,6 +66,11 @@ class AppController(
     var serverLocale by mutableStateOf(prefs.serverLocale)
         private set
     var userName: String? by mutableStateOf(null)
+        private set
+    /** Settings > Display, from the last /me answer (the server keeps them, ADR-021). */
+    var displayPrefs by mutableStateOf(DisplayPrefs())
+        private set
+    var isAdmin by mutableStateOf(false)
         private set
     val backStack = mutableStateListOf<Screen>()
     var setupBusy by mutableStateOf(false)
@@ -218,6 +226,8 @@ class AppController(
         secure.remove(PENDING_KEY)
         token = null
         userName = null
+        isAdmin = false
+        displayPrefs = DisplayPrefs()
         signInBusy = false
         cacheStore.clear()
         if (!keepServer) {
@@ -231,6 +241,30 @@ class AppController(
 
     fun updateServerLocale(locale: String?) {
         if (locale != serverLocale) { prefs.serverLocale = locale; serverLocale = locale }
+    }
+
+    /** Takes what the screens need from a /me answer: name, role, display choices, server locale. */
+    fun applyMe(me: MeResponse) {
+        val u = me.user
+        userName = u.name
+        isAdmin = u.role == Role.ADMIN
+        displayPrefs = DisplayPrefs(u.timeFormat, u.dateFormat, u.weekStart)
+        updateServerLocale(u.locale?.value)
+    }
+
+    /**
+     * A password change ends every session on the server, this app's too, and returns a new
+     * token. Storing it keeps the app signed in, as the web panel keeps its own browser signed in.
+     */
+    fun replaceToken(newToken: String) {
+        secure.put(TOKEN_KEY, newToken)
+        token = newToken
+    }
+
+    /** Opens a panel page (a brief's href) in the browser: setup and full module pages live on the web. */
+    fun openOnWeb(path: String) {
+        val url = serverUrl ?: return
+        browser.open(url.trimEnd('/') + "/" + path.trimStart('/'))
     }
 
     fun chooseLanguage(l: LanguageChoice) { prefs.language = l; language = l }

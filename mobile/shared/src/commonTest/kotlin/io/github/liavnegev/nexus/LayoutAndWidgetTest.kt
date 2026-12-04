@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus
 
+import io.github.liavnegev.nexus.api.models.BriefModule
 import io.github.liavnegev.nexus.api.models.Layout
 import io.github.liavnegev.nexus.api.models.LayoutBlock
 import io.github.liavnegev.nexus.api.models.WidgetData
@@ -32,7 +33,8 @@ private val LAYOUT = """
     {"id":"b-ent","type":"smartHome.entity","grid":{"x":0,"y":5,"w":3,"h":1},"source":{"instanceId":"$INST"},"config":{"entityId":"light.desk"}},
     {"id":"b-prn","type":"printer.status","grid":{"x":3,"y":5,"w":3,"h":2},"source":{"instanceId":"$INST"},"config":{"showCamera":false}},
     {"id":"b-nut","type":"nutrition.today","grid":{"x":6,"y":5,"w":3,"h":2},"source":{"instanceId":"$INST"},"config":{}},
-    {"id":"b-future","type":"weather.forecast","grid":{"x":9,"y":5,"w":3,"h":2},"config":{"city":"x"}}
+    {"id":"b-future","type":"weather.forecast","grid":{"x":9,"y":5,"w":3,"h":2},"config":{"city":"x"}},
+    {"id":"b-brief","type":"brief","grid":{"x":0,"y":7,"w":6,"h":2},"source":{"instanceId":"$INST"},"config":{"module":"shopping"}}
   ]
 }
 """.trimIndent()
@@ -42,15 +44,15 @@ class LayoutAndWidgetTest {
 
     @Test fun parsesEveryBlockTypeAndUnknown() {
         val l = layout()
-        assertEquals(11, l.blocks.size)
+        assertEquals(12, l.blocks.size)
         val kinds = l.blocks.map { BlockKind.of(it.type) }.toSet()
-        assertEquals(BlockKind.entries.toSet(), kinds, "all 10 schema types plus Unknown must be present")
+        assertEquals(BlockKind.entries.toSet(), kinds, "all 11 schema types plus Unknown must be present")
     }
 
     @Test fun phoneOrderIsYThenX() {
         val ids = Layouts.phoneOrder(layout().blocks).map { it.id }
         assertEquals(
-            listOf("b-head", "b-shop", "b-cal", "b-task", "b-room", "b-fin", "b-srv", "b-ent", "b-prn", "b-nut", "b-future"),
+            listOf("b-head", "b-shop", "b-cal", "b-task", "b-room", "b-fin", "b-srv", "b-ent", "b-prn", "b-nut", "b-future", "b-brief"),
             ids,
         )
     }
@@ -96,7 +98,12 @@ class LayoutAndWidgetTest {
       "b-nut":{"type":"nutrition.today","permission":"view","data":{"calories":1200,"goals":{"calories":2000}}},
       "b-fin":{"type":"finance.summary","error":"unavailable"},
       "b-srv":{"type":"server.stats","error":"not_found"},
-      "b-future":{"type":"weather.forecast","error":"unsupported"}
+      "b-future":{"type":"weather.forecast","error":"unsupported"},
+      "b-brief":{"type":"brief","permission":"view","data":{
+        "module":"shopping","instanceId":"$INST","status":"ok","reason":null,
+        "figures":[{"key":"toBuy","value":5,"unit":"count"}],
+        "items":[{"text":"Coffee"},{"text":"Eggs"},{"text":"Milk"}],"more":2,
+        "updatedAt":"2026-12-02T08:00:00Z","href":"/shopping?instance=$INST","refreshSeconds":60,"private":false,"detail":null,"futureField":1}}
     }}
     """.trimIndent()
 
@@ -143,6 +150,14 @@ class LayoutAndWidgetTest {
         val c = assertIs<WidgetContent.Generic>(resolve("b-nut"))
         assertEquals(BlockKind.NutritionToday, c.kind)
         assertTrue("calories" in c.data)
+    }
+
+    @Test fun briefWidgetDecodesTheSameBriefAsTheHomeScreen() {
+        val c = assertIs<WidgetContent.BriefW>(resolve("b-brief"))
+        assertEquals(BriefModule.SHOPPING, c.brief.module)
+        assertEquals(5.0, c.brief.figures.single().value)
+        assertEquals(listOf("Coffee", "Eggs", "Milk"), c.brief.items.map { it.text })
+        assertEquals(2, c.brief.more)
     }
 
     @Test fun errorsAndUnknownTypesNeverCrash() {

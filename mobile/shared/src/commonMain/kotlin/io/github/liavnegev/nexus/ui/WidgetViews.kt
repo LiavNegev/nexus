@@ -80,6 +80,10 @@ fun WidgetView(kind: BlockKind, customTitle: String?, content: WidgetContent, ac
         }
         is WidgetContent.EntityW -> NexusCard(title = customTitle) { EntityRow(content.entity, actions) }
         is WidgetContent.Printer -> NexusCard(title = title) { PrinterView(content.status) }
+        is WidgetContent.BriefW -> NexusCard(title = customTitle ?: moduleName(content.brief.module.value)) {
+            if (content.brief.status == io.github.liavnegev.nexus.api.models.Brief.Status.NOT_CONFIGURED) Muted(stringResource(Res.string.brief_not_connected))
+            else BriefBody(content.brief)
+        }
         is WidgetContent.Generic -> NexusCard(title = title) { GenericView(content.data) }
         WidgetContent.Unsupported -> PlaceholderCard(title, stringResource(Res.string.widget_unsupported))
         WidgetContent.Unavailable -> PlaceholderCard(title, stringResource(Res.string.widget_unavailable))

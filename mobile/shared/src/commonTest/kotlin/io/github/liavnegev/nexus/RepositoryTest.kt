@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus
 
+import io.github.liavnegev.nexus.api.models.BriefModule
+import io.github.liavnegev.nexus.api.models.RegistrationMode
 import io.github.liavnegev.nexus.data.ApiException
 import io.github.liavnegev.nexus.data.HealthCheck
 import io.github.liavnegev.nexus.data.Repository
@@ -112,4 +114,80 @@ class RepositoryTest {
         assertEquals(HealthCheck.NotNexus, Repository.checkHealth("http://h", MockEngine { respondError(HttpStatusCode.NotFound) }))
         assertEquals(HealthCheck.Unreachable, Repository.checkHealth("http://h", MockEngine { throw IOException("refused") }))
     }
+
+    // ---- briefs and settings (ADR-020, ADR-021) ----
+
+    private val BRIEF = """{"module":"finance","instanceId":null,"status":"ok","reason":null,"figures":[{"key":"balance","value":6352.4,"unit":"money","currency":"ILS"}],"items":[],"more":0,"updatedAt":null,"href":"/finance","refreshSeconds":300,"private":true,"detail":null}"""
+
+    @Test fun briefTilesAndOneBriefWithInstance() = runTest {
+        val paths = mutableListOf<String>()
+        val r = repo(MockEngine { req ->
+            paths += req.url.encodedPath + (req.url.parameters["instance"]?.let { "?instance=$it" } ?: "")
+            if (req.url.encodedPath.endsWith("/briefs")) respond("""{"briefs":[{"module":"smartHome","kind":"link","instanceId":null,"href":"/smart-home","title":null,"sharedBy":null},{"module":"shopping","kind":"brief","instanceId":"i1","href":"/shopping?instance=i1","title":"Family","sharedBy":{"id":"u2","name":"Dana"}}]}""", HttpStatusCode.OK, JSON_HEADERS)
+            else respond(BRIEF, HttpStatusCode.OK, JSON_HEADERS)
+        })
+        val tiles = r.briefTiles().value.briefs
+        assertEquals("Dana", tiles[1].sharedBy?.name)
+        val b = r.brief(BriefModule.FINANCE, "i1").value
+        assertTrue(b.`private`)
+        assertEquals(listOf("/api/v1/briefs", "/api/v1/briefs/finance?instance=i1"), paths)
+    }
+
+    @Test fun briefFallsBackToCacheWhenOffline() = runTest {
+        var online = true
+        val r = repo(MockEngine { if (online) respond(BRIEF, HttpStatusCode.OK, JSON_HEADERS) else throw IOException("down") })
+        r.brief(BriefModule.FINANCE, null)
+        online = false
+        assertNotNull(r.brief(BriefModule.FINANCE, null).offlineSinceMs)
+    }
+
+    @Test fun passwordChangeReturnsTheNewToken() = runTest {
+        var body = ""
+        val r = repo(MockEngine { req ->
+            body = (req.body as io.ktor.http.content.TextContent).text
+            respond("", HttpStatusCode.NoContent, headersOf("set-auth-token", "new-token"))
+        })
+        assertEquals("new-token", r.changePassword("old-pass-123", "Correct-Horse-9"))
+        assertTrue("\"newPassword\":\"Correct-Horse-9\"" in body)
+    }
+
+    @Test fun weakPasswordCarriesTheReasons() = runTest {
+        val r = repo(MockEngine { respond("""{"error":"weak_password","reasons":["too_simple","common"]}""", HttpStatusCode.BadRequest, JSON_HEADERS) })
+        val e = assertFailsWith<ApiException> { r.changePassword("a", "b") }
+        assertEquals(400, e.status)
+        assertEquals("weak_password", e.code)
+        assertEquals(listOf("too_simple", "common"), e.reasons)
+    }
+
+    @Test fun profileSendsAnExplicitNullToRemoveTheUsername() = runTest {
+        var body = ""
+        val r = repo(MockEngine { req ->
+            body = (req.body as io.ktor.http.content.OutgoingContent.ByteArrayContent).bytes().decodeToString()
+            respond(ME, HttpStatusCode.OK, JSON_HEADERS)
+        })
+        r.updateProfile("Liav", null)
+        assertTrue("\"username\":null" in body, body)
+    }
+
+    @Test fun usernameTakenIsAConflict() = runTest {
+        val r = repo(MockEngine { respond("""{"error":"username_taken"}""", HttpStatusCode.Conflict, JSON_HEADERS) })
+        val e = assertFailsWith<ApiException> { r.updateProfile("Liav", "liav") }
+        assertEquals(409, e.status)
+        assertEquals("username_taken", e.code)
+    }
+
+    @Test fun registrationModeIsPatchedAsAdmin() = runTest {
+        var seen: HttpRequestData? = null
+        val r = repo(MockEngine { req -> seen = req; respond("""{"registration":{"mode":"closed"}}""", HttpStatusCode.OK, JSON_HEADERS) })
+        assertEquals(RegistrationMode.CLOSED, r.setRegistrationMode(RegistrationMode.CLOSED).registration.mode)
+        assertEquals("/api/v1/admin/settings", seen!!.url.encodedPath)
+        assertEquals("PATCH", seen.method.value)
+    }
+
+    @Test fun nonAdminGetsNotFoundNotACachedAnswer() = runTest {
+        val r = repo(MockEngine { respond("""{"error":"not_found"}""", HttpStatusCode.NotFound, JSON_HEADERS) })
+        assertEquals(404, assertFailsWith<ApiException> { r.adminSettings() }.status)
+    }
 }
+
+private const val ME = """{"user":{"id":"u1","name":"Liav","email":"a@example.test","role":"admin","createdAt":"2026-01-01T00:00:00Z","locale":null,"theme":"system","username":null,"timeFormat":"24h","dateFormat":"dmy","weekStart":"sunday"},"features":{"googleLogin":false}}"""
