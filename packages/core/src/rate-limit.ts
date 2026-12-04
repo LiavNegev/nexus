@@ -93,6 +93,8 @@ export function getLimiter(name: string, options: RateLimitOptions): RateLimiter
 export const LIMITS = {
   /** Every /api/v1 request, per client address. */
   api: { windowMs: 60_000, max: 600 },
+  /** /api/v1 requests with neither a bearer token nor a session cookie: only the public routes answer those (ADR-023). */
+  apiAnonymous: { windowMs: 60_000, max: 120 },
   /** Looking up and accepting invites (guessing invite tokens, creating accounts). */
   invite: { windowMs: 60_000, max: 10 },
   /** Exchanging a mobile sign-in code. */

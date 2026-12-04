@@ -46,6 +46,19 @@ describe("API route guard inventory", () => {
     expect(unguarded).toEqual([]);
   });
 
+  it("the public routes are exactly the documented ones (docs/deploy/cloudflare.md, ADR-023)", () => {
+    // /api/v1/* is reachable from the internet through the Cloudflare Access bypass: adding a public
+    // route is a security decision, so it must be added here AND to the docs deliberately.
+    expect([...PUBLIC_BY_CONTRACT].sort()).toEqual(
+      ["auth/mobile/token", "calendar/oauth/callback", "health", "invites/[token]", "invites/[token]/accept", "me/email/verify", "register", "registration"].sort(),
+    );
+  });
+
+  it("public routes that take a secret or create things are rate limited per client", () => {
+    const needsLimit = ["auth/mobile/token", "invites/[token]", "invites/[token]/accept", "me/email/verify", "register"];
+    for (const route of needsLimit) expect(readFileSync(path.join(API_ROOT, route, "route.ts"), "utf8")).toMatch(/rateLimited\(/);
+  });
+
   it("the allow-list only names routes that exist", () => {
     for (const route of PUBLIC_BY_CONTRACT) expect(routes).toContain(route);
   });

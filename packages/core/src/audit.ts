@@ -1,6 +1,7 @@
 import { desc, eq, lt } from "drizzle-orm";
 import type { Database } from "@panel/db";
 import { schema } from "@panel/db";
+import { resolveClientIp } from "./client-ip";
 
 /**
  * Append-only record of sensitive actions (ADR-014). `meta` must never hold secrets:
@@ -69,10 +70,9 @@ export async function recordAudit(db: Database, input: AuditInput): Promise<void
   });
 }
 
-/** First hop of x-forwarded-for (the client as the reverse proxy saw it), or null. */
+/** The real client address for the audit log (see client-ip.ts); null when unknown. */
 export function clientIp(headers: Pick<Headers, "get">): string | null {
-  const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return first ? first.slice(0, 64) : null;
+  return resolveClientIp(headers);
 }
 
 export interface AuditEntryView {

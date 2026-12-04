@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CLIENT_IP_HEADER, resolveClientIp } from "@panel/core/client-ip";
 import { getLimiter, LIMITS } from "@panel/core/rate-limit";
-import { arrivedOverHttps, clientKey, generateNonce, isCsrfSafe, parsePanelOrigins, securityHeaders } from "@panel/core/security";
+import { arrivedOverHttps, clientKey, generateNonce, hasSessionCookie, isCsrfSafe, parsePanelOrigins, securityHeaders } from "@panel/core/security";
 
 /**
  * Runs in front of every request (ADR-014; Next 16 calls "middleware" a "proxy"):
@@ -45,12 +46,23 @@ export function proxy(request: NextRequest) {
     if (pathname.startsWith("/api/v1/")) {
       const result = getLimiter("api", LIMITS.api).hit(clientKey(request.headers));
       if (!result.allowed) return jsonResponse({ error: "rate_limited" }, 429, headers, { "Retry-After": String(result.retryAfterSec) });
+
+      // The Cloudflare Access bypass for /api/v1 (ADR-023) exposes this path to the internet: callers with
+      // no credentials at all get a tighter budget. Only the few public routes answer them anyway.
+      if (!request.headers.get("authorization") && !hasSessionCookie(request.headers.get("cookie"))) {
+        const anon = getLimiter("api-anonymous", LIMITS.apiAnonymous).hit(clientKey(request.headers));
+        if (!anon.allowed) return jsonResponse({ error: "rate_limited" }, 429, headers, { "Retry-After": String(anon.retryAfterSec) });
+      }
     }
   }
 
   // Next reads the nonce from the request's CSP header and stamps it on its own scripts.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // One trusted client address for code that reads a single header (better-auth); a client-sent value is replaced.
+  const ip = resolveClientIp(request.headers);
+  if (ip) requestHeaders.set(CLIENT_IP_HEADER, ip);
+  else requestHeaders.delete(CLIENT_IP_HEADER);
   requestHeaders.set("Content-Security-Policy", headers["Content-Security-Policy"]!);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);

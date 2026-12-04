@@ -63,13 +63,30 @@ describe("helpers", () => {
   it("parses panel origins", () => {
     expect(parsePanelOrigins({ BETTER_AUTH_URL: "https://a.test/path", PANEL_TRUSTED_ORIGINS: "http://b.test:3080, junk ,https://a.test" })).toEqual(["https://a.test", "http://b.test:3080"]);
   });
-  it("keys rate limits by the first forwarded hop", () => {
-    expect(clientKey(new Headers({ "x-forwarded-for": "100.64.0.7, 10.0.0.1" }))).toBe("100.64.0.7");
-    expect(clientKey(new Headers({ "x-forwarded-for": "<script>" }))).toBe("unknown");
+  it("keys rate limits by the TCP peer, never by a forwarded header", () => {
+    expect(clientKey(new Headers({ "x-nexus-peer": "100.64.0.7", "x-forwarded-for": "10.0.0.1" }))).toBe("100.64.0.7");
+    expect(clientKey(new Headers({ "x-forwarded-for": "100.64.0.7, 10.0.0.1" }))).toBe("unknown");
     expect(clientKey(new Headers())).toBe("unknown");
   });
   it("only accepts same-origin relative paths as next", () => {
     expect(safeNextPath("/oauth/mobile/authorize?a=b")).toBe("/oauth/mobile/authorize?a=b");
     for (const bad of ["//evil.test", "https://evil.test", "/\\evil.test", "evil", "", null, undefined, "/a\nb"]) expect(safeNextPath(bad)).toBeNull();
+  });
+});
+
+describe("public https origin behind a tunnel (ADR-023)", () => {
+  const env = { PANEL_URL: "https://nexus.example.com", PANEL_TRUSTED_ORIGINS: "http://192.0.2.10:3080, https://nexus.tailnet.ts.net/" };
+  it("lists the public origin first and keeps LAN/Tailscale extras", () => {
+    expect(parsePanelOrigins(env)).toEqual(["https://nexus.example.com", "http://192.0.2.10:3080", "https://nexus.tailnet.ts.net"]);
+  });
+  it("accepts cookie-carrying writes from every listed origin, not from others", () => {
+    const allowed = parsePanelOrigins(env);
+    for (const origin of allowed) expect(isCsrfSafe({ ...base, allowedOrigins: allowed, origin })).toBe(true);
+    expect(isCsrfSafe({ ...base, allowedOrigins: allowed, origin: "http://nexus.example.com" })).toBe(false); // other scheme = other origin
+    expect(isCsrfSafe({ ...base, allowedOrigins: allowed, origin: "https://evil.test" })).toBe(false);
+  });
+  it("sees a request that came through the tunnel as https (HSTS) via X-Forwarded-Proto", () => {
+    expect(arrivedOverHttps(new Headers({ "x-forwarded-proto": "https" }))).toBe(true);
+    expect(arrivedOverHttps(new Headers())).toBe(false);
   });
 });

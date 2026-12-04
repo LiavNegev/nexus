@@ -74,6 +74,10 @@ export default async function setup() {
     PANEL_URL: BASE_URL,
     APP_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     NEXT_TELEMETRY_DISABLED: "1",
+    // Same as the Docker image: the preload records the TCP peer; the test client (127.0.0.1) plays the
+    // trusted proxy, so the tests can choose their "client address" with X-Forwarded-For or CF-Connecting-IP.
+    NODE_OPTIONS: `--require ${path.join(web, "peer-guard.cjs")}`,
+    TRUSTED_PROXY_IPS: "127.0.0.1",
     // Google, faked: never the real one. The https address is what the server-level OAuth client returns to.
     GOOGLE_API_BASE_URL: `http://127.0.0.1:${FAKE_GOOGLE_PORT}`,
     GOOGLE_OAUTH_TOKEN_URL: `http://127.0.0.1:${FAKE_GOOGLE_PORT}/token`,
