@@ -12,7 +12,6 @@
     "themeLight": "Light mode",
     "themeDark": "Dark mode",
     "admin": "Admin",
-    "spaces": "Spaces",
     "account": "Account",
     "groups": {
       "life": "Life",
@@ -20,7 +19,8 @@
       "system": "System"
     },
     "accountMenu": "Account menu",
-    "settings": "Settings"
+    "settings": "Settings",
+    "shared": "Shared"
   },
   "status": {
     "active": "Active",
@@ -981,7 +981,10 @@
     "sharedWithMe": "Shared with me",
     "permissionView": "View only",
     "permissionEdit": "Can edit",
-    "ownedBy": "Shared by {owner}"
+    "ownedBy": "Shared by {owner}",
+    "everything": "Everything",
+    "item": "What to share",
+    "itemGone": "(no longer available)"
   },
   "invite": {
     "title": "Join Nexus",
@@ -1220,200 +1223,6 @@
     "note": "The app will be able to do everything you can in Nexus until you sign it out.",
     "invalidTitle": "This sign-in link is not valid",
     "invalid": "Open the Nexus Android app and start the sign-in again."
-  },
-  "widgets": {
-    "types": {
-      "heading": "Heading",
-      "shoppingList": "Shopping list",
-      "calendarAgenda": "Agenda",
-      "tasksList": "Tasks",
-      "smartHomeRoom": "Room",
-      "smartHomeEntity": "Device",
-      "printerStatus": "3D printer",
-      "nutritionToday": "Nutrition today",
-      "financeSummary": "Finances",
-      "serverStats": "Server",
-      "brief": "Module brief"
-    },
-    "loading": "Loading…",
-    "open": "Open",
-    "noAccess": "No access",
-    "noAccessHint": "This was shared with you and is no longer available. Ask its owner to share it again.",
-    "unavailable": "Not available right now",
-    "unavailableHint": "The source did not answer. It will be retried automatically.",
-    "unsupported": "Unsupported widget",
-    "unsupportedHint": "This version of the app cannot show this block.",
-    "unnamed": "Untitled",
-    "viewOnly": "View only",
-    "failed": "The change did not go through.",
-    "shopping": {
-      "empty": "Nothing on the list",
-      "toBuy": "{count} to buy",
-      "inCart": "In the cart",
-      "check": "Mark {name}",
-      "more": "+{count} more"
-    },
-    "calendar": {
-      "empty": "Nothing scheduled",
-      "allDay": "All day",
-      "today": "Today",
-      "tomorrow": "Tomorrow"
-    },
-    "tasks": {
-      "open": "{count, plural, =0 {nothing open} one {# open} other {# open}}",
-      "empty": "No tasks in this list.",
-      "check": "Mark “{name}” done"
-    },
-    "smartHome": {
-      "roomMissing": "This room no longer exists",
-      "entityMissing": "This device no longer exists",
-      "noEntities": "No devices in this room"
-    },
-    "printer": {
-      "notConfigured": "The printer is not set up yet.",
-      "openCamera": "Camera"
-    },
-    "nutrition": {
-      "calories": "Calories",
-      "protein": "Protein",
-      "carbs": "Carbs",
-      "fat": "Fat",
-      "noGoal": "No goal set",
-      "ofGoal": "{value} of {goal}",
-      "grams": "{value} g"
-    },
-    "finance": {
-      "noAccounts": "No accounts connected yet",
-      "cardSpending": "Card spending this month",
-      "bankIncome": "Income this month",
-      "bankExpenses": "Bank expenses this month",
-      "accounts": "{count, plural, one {# account} other {# accounts}}",
-      "asOf": "Balances as of {time}"
-    },
-    "server": {
-      "cpu": "CPU",
-      "memory": "Memory",
-      "temperature": "Temperature",
-      "disk": "Disk",
-      "containers": "{running} of {total} running",
-      "problems": "{count, plural, one {# container with a problem} other {# containers with problems}}",
-      "dockerDown": "Docker is not reachable",
-      "noSample": "Waiting for the first sample"
-    }
-  },
-  "spaces": {
-    "title": "Spaces",
-    "intro": "Build your own dashboards from widgets: shopping, calendar, home, printer and more, including things other people shared with you.",
-    "empty": "You have no spaces yet. Create one to start.",
-    "create": {
-      "title": "New space",
-      "nameLabel": "Name",
-      "namePlaceholder": "e.g. Kitchen wall",
-      "submit": "Create",
-      "creating": "Creating…"
-    },
-    "open": "Open",
-    "edit": "Edit",
-    "rename": "Rename",
-    "renameSave": "Save name",
-    "cancel": "Cancel",
-    "delete": "Delete",
-    "deleteConfirm": "Delete the space “{name}”? Its layout and history are removed. This cannot be undone.",
-    "deleteYes": "Yes, delete",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "version": "Version {version}",
-    "updated": "Updated {time}",
-    "blocks": "{count, plural, one {# widget} other {# widgets}}",
-    "back": "All spaces",
-    "loading": "Loading…",
-    "failed": "Could not load. Try again.",
-    "retry": "Try again",
-    "notFound": "This space does not exist.",
-    "emptySpace": "This space is empty. Add widgets in the editor.",
-    "refreshed": "Refreshed {time}",
-    "myHome": "My spaces",
-    "gridLabel": "Space layout",
-    "editor": {
-      "title": "Edit: {name}",
-      "view": "Close editor",
-      "add": "Add widget",
-      "pickType": "What do you want to add?",
-      "pickSource": "Whose {module} should it show?",
-      "own": "Mine",
-      "sharedBy": "Shared by {owner}",
-      "noSource": "No {module} is available to you.",
-      "pickRoom": "Room",
-      "pickEntity": "Device",
-      "noRooms": "No rooms found. Is Home Assistant connected?",
-      "choose": "Choose…",
-      "adminOnly": "Admins only",
-      "addConfirm": "Add",
-      "full": "The layout is full (60 widgets).",
-      "noSpace": "No free spot was found. Make the grid bigger or remove a widget.",
-      "selected": "Selected widget",
-      "none": "Select a widget on the grid to change it.",
-      "titleLabel": "Title",
-      "titlePlaceholder": "Default title",
-      "columns": "Columns on wide screens",
-      "columnsHint": "Phones always show one column in reading order.",
-      "remove": "Remove widget",
-      "save": "Save",
-      "saving": "Saving…",
-      "saved": "Saved as version {version}",
-      "unsaved": "Unsaved changes",
-      "discard": "Discard changes",
-      "leave": "You have unsaved changes. Leave anyway?",
-      "moveStart": "Move toward the start",
-      "moveEnd": "Move toward the end",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
-      "wider": "Wider",
-      "narrower": "Narrower",
-      "taller": "Taller",
-      "shorter": "Shorter",
-      "resizeHandle": "Drag to resize",
-      "dragHandle": "Drag to move",
-      "position": "Column {x}, row {y}, {w} wide, {h} tall",
-      "select": "Select {name}",
-      "settings": "Settings",
-      "config": {
-        "text": "Text",
-        "showChecked": "Show items already in the cart",
-        "days": "Days ahead",
-        "showCamera": "Show the camera picture",
-        "taskListId": "Task list",
-        "showCompleted": "Show completed tasks"
-      },
-      "errors": {
-        "network": "No connection to the server. Try again.",
-        "failed": "Saving failed. Try again.",
-        "invalid_source": "One of the widgets uses something you can no longer access. Remove it and save again.",
-        "invalid_layout": "The layout is not valid. Check for overlapping widgets.",
-        "invalid_body": "The layout is not valid.",
-        "not_found": "This space no longer exists.",
-        "headingEmpty": "A heading needs some text."
-      },
-      "conflict": {
-        "title": "Someone saved a newer version",
-        "body": "This space was changed somewhere else (another browser or your phone) while you were editing. Reload to see the latest version. Your unsaved changes here will be lost.",
-        "reload": "Reload the latest"
-      },
-      "versions": {
-        "title": "Version history",
-        "current": "Current",
-        "restore": "Restore this version",
-        "restoring": "Restoring…",
-        "restoreHint": "Restoring saves that version's layout as a new version. Nothing is lost.",
-        "empty": "No versions."
-      },
-      "preview": "Preview",
-      "backToGrid": "Back to the grid",
-      "previewHint": "This is how the space looks on screen. Phones show the widgets in one column, top to bottom.",
-      "gridHint": "Drag a widget by its handle, or select it and use the buttons or arrow keys (Shift + arrows to resize).",
-      "overlap": "Widgets cannot overlap.",
-      "pickBriefModule": "Which module?"
-    }
   },
   "tasks": {
     "pageTitle": "Tasks",
@@ -1716,5 +1525,32 @@
       "saved": "Saved. This applies now.",
       "failed": "Could not save the change. Try again."
     }
+  },
+  "shared": {
+    "title": "Shared",
+    "intro": "What other people shared with you, and what you shared with them. Create a share with the Share button on the module's own page.",
+    "withMe": "Shared with me",
+    "withMeEmpty": "Nobody has shared anything with you yet.",
+    "byMe": "Shared by me",
+    "byMeEmpty": "You have not shared anything yet. Open a module and press Share.",
+    "groups": {
+      "shopping": "Shopping lists",
+      "calendar": "Calendars",
+      "tasks": "Task lists",
+      "smartHome": "Smart home"
+    },
+    "whole": {
+      "shopping": "Shopping list",
+      "calendar": "All calendars",
+      "tasks": "All task lists",
+      "smartHome": "Smart home"
+    },
+    "itemGone": "(no longer available)",
+    "sharedBy": "Shared by {owner}",
+    "for": "With",
+    "revoke": "Stop sharing",
+    "revokeConfirm": "Stop sharing \"{item}\" with {name}? They lose access immediately.",
+    "error": "That did not work. Try again.",
+    "permission": "Permission for {name}"
   }
 }

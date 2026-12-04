@@ -6,9 +6,9 @@ import { withModule } from "@/lib/session";
 
 const bodySchema = z.object({ selected: z.boolean() });
 
-/** Shows or hides one calendar in the panel. */
+/** Shows or hides one calendar in the panel: the owner's own setting, so owner only. */
 export function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return withModule(request, "calendar", "edit", async ({ access }) => {
+  return withModule(request, "calendar", "owner", async ({ access }) => {
     const id = z.uuid().safeParse((await params).id);
     const body = bodySchema.safeParse(await request.json().catch(() => undefined));
     if (!id.success || !body.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });

@@ -75,18 +75,11 @@ data. If you ask for something you have no access to, the answer is "not found",
 something that does not exist. System modules (server, app store) are for admins only; a member's
 page does not list them and the server brief answers "not found".
 
-## Adding a brief to a space
+## Shared by item
 
-In the space editor choose **Add widget**, then **Module brief**, pick the module, and (except for
-the server) pick whose instance to show: yours or one shared with you. It is the same card as on the
-home page. In the layout JSON it looks like this (`source` is left out for `server`):
-
-```json
-{ "id": "b1", "type": "brief", "grid": { "x": 0, "y": 0, "w": 4, "h": 3 },
-  "source": { "instanceId": "<uuid>" }, "config": { "module": "shopping" } }
-```
-
-Inside a space the cards refresh with the rest of the space (every 30 seconds).
+When someone shared only some items (one calendar, one task list), the brief shows only those
+items: the calendar brief lists events of the shared calendars, the tasks brief counts tasks of the
+shared lists.
 
 ## For developers
 
@@ -94,5 +87,5 @@ Inside a space the cards refresh with the rest of the space (every 30 seconds).
 - API routes: `apps/web/src/app/api/v1/briefs/`.
 - Card: `apps/web/src/components/briefs/` (`BriefView` draws; `BriefCard` fetches for the home page).
 - Adding a module's brief: write a builder returning a `Brief`, register it in `briefs/index.ts`,
-  add the module to `BRIEF_MODULES` (`spaces/grid.ts`), `briefs.<module>.figures.*` strings in both
+  add the module to `BRIEF_MODULES` (`briefs/types.ts`), `briefs.<module>.figures.*` strings in both
   language files, and propose the contract change to the architect.

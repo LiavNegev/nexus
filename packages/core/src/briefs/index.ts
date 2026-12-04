@@ -1,7 +1,6 @@
 import type { Database } from "@panel/db";
-import { listInstances, resolveAccess, type ShareableModule } from "../authz";
+import { listInstances, resolveAccess, visibleItems, type InstanceModule } from "../authz";
 import { getModule } from "../modules";
-import { BRIEF_MODULES, isBriefModule } from "../spaces/grid";
 import { calendarBrief } from "./calendar";
 import { financeBrief } from "./finance";
 import { nutritionBrief } from "./nutrition";
@@ -9,14 +8,13 @@ import { printerBrief } from "./printer";
 import { serverBrief } from "./server";
 import { shoppingBrief } from "./shopping";
 import { tasksBrief } from "./tasks";
-import { emptyBrief, type Brief, type BriefCaller, type BriefContext, type BriefModule, type BriefTile } from "./types";
+import { emptyBrief, isBriefModule, type Brief, type BriefCaller, type BriefContext, type BriefModule, type BriefTile } from "./types";
 
 export * from "./types";
-export { BRIEF_MODULES, isBriefModule };
 
 /**
- * Module briefs for the home page and for spaces (ADR-020). One builder per module on top of the
- * stores the pages already use, behind the same authorisation as widgets. A brief never throws
+ * Module briefs for the home page (ADR-020). One builder per module on top of the
+ * stores the pages already use, behind the central authorisation (authz.ts). A brief never throws
  * for an integration problem: that becomes status "error" with a reason, so one broken
  * integration cannot take down the page.
  */
@@ -54,11 +52,11 @@ export async function getBrief(db: Database, caller: BriefCaller, module: string
     return guarded("server", info.href, null, () => serverBrief(db));
   }
 
-  const access = await resolveAccess(db, caller.id, module as ShareableModule, instanceId, "view");
+  const access = await resolveAccess(db, caller.id, module as InstanceModule, instanceId, "view");
   if (!access) return null;
   // The caller's own instance is reported as null, like the tiles do.
   const shownId = access.ownerId === caller.id ? null : access.instanceId;
-  return guarded(module, withInstance(info.href, shownId), shownId, () => BUILDERS[module]!(db, { ownerId: access.ownerId, now }, withInstance(info.href, shownId)));
+  return guarded(module, withInstance(info.href, shownId), shownId, () => BUILDERS[module]!(db, { ownerId: access.ownerId, items: visibleItems(access), now }, withInstance(info.href, shownId)));
 }
 
 async function guarded(module: BriefModule, href: string, instanceId: string | null, build: () => Promise<Brief>): Promise<Brief> {

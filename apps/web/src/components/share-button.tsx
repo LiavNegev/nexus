@@ -13,9 +13,18 @@ interface UserRef {
 }
 interface Share {
   id: string;
+  itemKey: string | null;
+  itemName: string | null;
   grantee: UserRef;
   permission: "view" | "edit";
 }
+interface Item {
+  key: string;
+  name: string;
+}
+
+/** Modules whose parts (calendars, task lists) can be shared one by one; the others are shared whole. */
+const ITEM_MODULES = new Set(["calendar", "tasks"]);
 
 /**
  * "Share" button for a module page header (owner only: the caller decides to render it).
@@ -31,6 +40,8 @@ export function ShareButton({ module }: { module: ShareableModule }) {
   const [busy, setBusy] = useState(false);
   const [pickUser, setPickUser] = useState("");
   const [pickPermission, setPickPermission] = useState<"view" | "edit">("view");
+  const [items, setItems] = useState<Item[]>([]);
+  const [pickItem, setPickItem] = useState("");
 
   const load = useCallback(async () => {
     setError(false);
@@ -44,6 +55,11 @@ export function ShareButton({ module }: { module: ShareableModule }) {
         fetch("/api/v1/users/directory", { cache: "no-store" }),
       ]);
       if (!sharesResponse.ok || !directoryResponse.ok) throw new Error("load failed");
+      if (ITEM_MODULES.has(module)) {
+        const itemsResponse = await fetch(`/api/v1/instances/${own.id}/items`, { cache: "no-store" });
+        if (!itemsResponse.ok) throw new Error("load failed");
+        setItems(((await itemsResponse.json()) as { items: Item[] }).items);
+      }
       setShares(((await sharesResponse.json()) as { shares: Share[] }).shares);
       setDirectory(((await directoryResponse.json()) as { users: UserRef[] }).users);
     } catch {
@@ -75,8 +91,8 @@ export function ShareButton({ module }: { module: ShareableModule }) {
     }
   };
 
-  const sharedIds = new Set(shares.map((s) => s.grantee.id));
-  const candidates = directory.filter((u) => !sharedIds.has(u.id));
+  // One share per person and item, so the person list is not narrowed: the same person can get several items.
+  const candidates = directory;
 
   return (
     <>
@@ -108,6 +124,9 @@ export function ShareButton({ module }: { module: ShareableModule }) {
             <li key={share.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{share.grantee.name}</div>
+                {ITEM_MODULES.has(module) && (
+                  <div className="truncate text-xs text-muted">{share.itemKey === null ? t("everything") : (share.itemName ?? t("itemGone"))}</div>
+                )}
                 <div className="truncate text-xs text-muted" dir="ltr">
                   {share.grantee.email}
                 </div>
@@ -134,7 +153,7 @@ export function ShareButton({ module }: { module: ShareableModule }) {
           onSubmit={(event) => {
             event.preventDefault();
             if (!pickUser) return;
-            void call("", "POST", { granteeId: pickUser, permission: pickPermission }).then(() => setPickUser(""));
+            void call("", "POST", { granteeId: pickUser, permission: pickPermission, itemKey: pickItem || null }).then(() => setPickUser(""));
           }}
         >
           <select
@@ -150,6 +169,21 @@ export function ShareButton({ module }: { module: ShareableModule }) {
               </option>
             ))}
           </select>
+          {ITEM_MODULES.has(module) && (
+            <select
+              value={pickItem}
+              onChange={(event) => setPickItem(event.target.value)}
+              aria-label={t("item")}
+              className="h-10 min-w-40 flex-1 rounded-lg border border-border bg-surface px-2 text-sm"
+            >
+              <option value="">{t("everything")}</option>
+              {items.map((item) => (
+                <option key={item.key} value={item.key}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             value={pickPermission}
             onChange={(event) => setPickPermission(event.target.value as "view" | "edit")}

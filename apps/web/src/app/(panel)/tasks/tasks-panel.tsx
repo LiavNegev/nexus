@@ -8,7 +8,7 @@ import { Button, Card, Input } from "@/components/ui";
 import { useDisplayPrefs } from "@/components/display-prefs";
 import { cn } from "@/lib/cn";
 import { formatNumericDate } from "@/lib/format";
-import { canEdit, isOwner, type InstanceView } from "@/lib/instance";
+import { canEditAll, canEditItem, isOwner, type InstanceView } from "@/lib/instance";
 import { parseDateString } from "../calendar/date-utils";
 import { callTasks, useTasks, type TasksError } from "./use-tasks";
 
@@ -24,18 +24,19 @@ const iconButton = "px-2 h-8";
  * `connectHref`: where the owner goes to connect Google when Tasks is not enabled yet
  * (the consent flow when a Google client is available, else the calendar page).
  */
-export function TasksPanel({ instance, connectHref = START_PATH, className }: { instance: InstanceView; connectHref?: string; className?: string }) {
+export function TasksPanel({ instance, connectHref = START_PATH, initialListId, className }: { instance: InstanceView; connectHref?: string; initialListId?: string; className?: string }) {
   const t = useTranslations("tasks");
   const { dateFormat: dateOrder } = useDisplayPrefs();
   const [showCompleted, setShowCompleted] = useState(false);
-  const state = useTasks(instance.instanceId, showCompleted);
+  const state = useTasks(instance.instanceId, showCompleted, initialListId);
   const { lists, connected, listId, tasks, error, setError } = state;
   const [listForm, setListForm] = useState<"new" | "rename" | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const mayEdit = canEdit(instance);
   const owner = isOwner(instance);
   const current = lists?.find((list) => list.id === listId) ?? null;
+  // Per list: with item-level shares one list can be editable and the next one view-only.
+  const mayEdit = listId !== null && canEditItem(instance, listId);
   const base = (id: string) => `/lists/${encodeURIComponent(id)}`;
 
   /** Runs a change; on failure shows the error and reloads what is really in Google. */
@@ -160,12 +161,14 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
             </option>
           ))}
         </select>
-        {mayEdit && (
+        {(canEditAll(instance) || (mayEdit && current)) && (
           <>
-            <Button variant="outline" className={iconButton} onClick={() => setListForm("new")} title={t("newList")} aria-label={t("newList")}>
-              <Plus aria-hidden className="size-4" />
-            </Button>
-            {current && (
+            {canEditAll(instance) && (
+              <Button variant="outline" className={iconButton} onClick={() => setListForm("new")} title={t("newList")} aria-label={t("newList")}>
+                <Plus aria-hidden className="size-4" />
+              </Button>
+            )}
+            {current && mayEdit && (
               <>
                 <Button variant="outline" className={iconButton} onClick={() => setListForm("rename")} title={t("renameList")} aria-label={t("renameList")}>
                   <Pencil aria-hidden className="size-4" />
@@ -265,11 +268,11 @@ export function TasksPanel({ instance, connectHref = START_PATH, className }: { 
                             {t("due")}
                             <input type="date" name="due" defaultValue={task.due ?? ""} className={fieldClass} />
                           </label>
-                          {lists.length > 1 && !task.parentId && (
+                          {lists.filter((list) => canEditItem(instance, list.id)).length > 1 && !task.parentId && (
                             <label className="flex flex-1 flex-col gap-1 text-xs font-medium">
                               {t("moveToList")}
                               <select name="list" defaultValue={task.listId} className={fieldClass}>
-                                {lists.map((list) => (
+                                {lists.filter((list) => canEditItem(instance, list.id)).map((list) => (
                                   <option key={list.id} value={list.id}>
                                     {list.id === task.listId ? t("stay") : list.title}
                                   </option>

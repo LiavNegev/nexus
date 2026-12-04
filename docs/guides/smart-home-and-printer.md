@@ -50,7 +50,6 @@ the printer"* instead of a button that would fail. How to enable full control (a
 
 ## 3. Share and put them on a space
 
-- **Share** on the Smart home or 3D printer page lets a family member see (**View only**) or
-  use (**Can edit**) them. Locks stay owner-only. See [sharing.md](sharing.md).
-- Add **Room**, **Device** or **3D printer** widgets to a space:
-  [custom-spaces-tutorial.md](custom-spaces-tutorial.md).
+- **Share** on the Smart home page lets a family member see (**View only**) or use (**Can edit**)
+  it. Locks stay owner-only. The 3D printer is private to its owner and cannot be shared.
+  See [sharing.md](sharing.md).

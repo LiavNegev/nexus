@@ -332,7 +332,17 @@ export interface CalendarState {
   serverClient: ServerClientInfo;
 }
 
-export async function getCalendarState(db: Database, userId: string): Promise<CalendarState> {
+/**
+ * `items` = the calendar ids the caller may see (item-level shares, ADR-022); null/omitted = all.
+ * The owner's own connection details are still part of the answer, as before.
+ */
+export async function getCalendarState(
+  db: Database,
+  userId: string,
+  items: ReadonlySet<string> | null = null,
+  /** Per calendar: may the caller write there? A calendar they may not write to is shown as read-only. */
+  canWrite: CalendarGuard = () => true,
+): Promise<CalendarState> {
   const account = await getAccount(db, userId);
   const serverClient = serverClientInfo();
   if (!account) return { account: null, calendars: [], serverClient };
@@ -348,8 +358,9 @@ export async function getCalendarState(db: Database, userId: string): Promise<Ca
     serverClient,
     // The user's own calendar first.
     calendars: rows
+      .filter((row) => items === null || items.has(row.id))
       .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
-      .map(({ id, name, color, isPrimary, writable, selected }) => ({ id, name, color, isPrimary, writable, selected })),
+      .map(({ id, name, color, isPrimary, writable, selected }) => ({ id, name, color, isPrimary, writable: writable && canWrite(id), selected })),
   };
 }
 
@@ -389,13 +400,14 @@ function toView(row: typeof events.$inferSelect): EventView {
   };
 }
 
-/** Events of the user's selected calendars that overlap [from, to). */
-export async function listEventsInRange(db: Database, userId: string, from: Date, to: Date): Promise<EventView[]> {
+/** Events of the user's selected calendars that overlap [from, to). `items`: only these calendar ids (null = all). */
+export async function listEventsInRange(db: Database, userId: string, from: Date, to: Date, items: ReadonlySet<string> | null = null): Promise<EventView[]> {
+  if (items !== null && items.size === 0) return [];
   const rows = await db
     .select({ event: events })
     .from(events)
     .innerJoin(calendars, eq(events.calendarId, calendars.id))
-    .where(and(eq(calendars.userId, userId), eq(calendars.selected, true), lt(events.startAt, to), gt(events.endAt, from)))
+    .where(and(eq(calendars.userId, userId), eq(calendars.selected, true), lt(events.startAt, to), gt(events.endAt, from), ...(items === null ? [] : [inArray(calendars.id, [...items])])))
     .orderBy(asc(events.startAt));
   return rows.map((row) => toView(row.event));
 }
@@ -417,7 +429,14 @@ export class CalendarWriteError extends Error {
   }
 }
 
-async function writableContext(db: Database, userId: string, calendarId: string) {
+/**
+ * `allow` decides per calendar whether the caller may write there (item-level shares). A calendar
+ * the caller may not write to is reported as "not_found", like one that does not exist.
+ */
+export type CalendarGuard = (calendarId: string) => boolean;
+
+async function writableContext(db: Database, userId: string, calendarId: string, allow?: CalendarGuard) {
+  if (allow && !allow(calendarId)) throw new CalendarWriteError("not_found");
   const account = await getAccount(db, userId);
   // "error" is a failed sync that is being retried; writing still works and a good token
   // sets the account back to connected. Only an authorization Google refused stops writes.
@@ -428,8 +447,8 @@ async function writableContext(db: Database, userId: string, calendarId: string)
   return { account, calendar, token: await accessToken(db, account) };
 }
 
-export async function createCalendarEvent(db: Database, userId: string, calendarId: string, input: EventInput): Promise<void> {
-  const { calendar, token } = await writableContext(db, userId, calendarId);
+export async function createCalendarEvent(db: Database, userId: string, calendarId: string, input: EventInput, allow?: CalendarGuard): Promise<void> {
+  const { calendar, token } = await writableContext(db, userId, calendarId, allow);
   const created = await createEvent(token, calendar.googleId, toGoogleEvent(input, timeZone()));
   if (input.recurrence && input.recurrence !== "none") {
     // A new series: fetch its occurrences.
@@ -442,7 +461,7 @@ export async function createCalendarEvent(db: Database, userId: string, calendar
 /** "this" changes one occurrence; "all" changes the whole recurring series. */
 export type EditScope = "this" | "all";
 
-async function eventContext(db: Database, userId: string, eventId: string) {
+async function eventContext(db: Database, userId: string, eventId: string, allow?: CalendarGuard) {
   const [row] = await db
     .select({ event: events })
     .from(events)
@@ -450,11 +469,11 @@ async function eventContext(db: Database, userId: string, eventId: string) {
     .where(and(eq(events.id, eventId), eq(calendars.userId, userId)))
     .limit(1);
   if (!row) throw new CalendarWriteError("not_found");
-  return { event: row.event, ...(await writableContext(db, userId, row.event.calendarId)) };
+  return { event: row.event, ...(await writableContext(db, userId, row.event.calendarId, allow)) };
 }
 
-export async function updateCalendarEvent(db: Database, userId: string, eventId: string, input: EventInput, scope: EditScope): Promise<void> {
-  const { event, calendar, token } = await eventContext(db, userId, eventId);
+export async function updateCalendarEvent(db: Database, userId: string, eventId: string, input: EventInput, scope: EditScope, allow?: CalendarGuard): Promise<void> {
+  const { event, calendar, token } = await eventContext(db, userId, eventId, allow);
   if (scope === "all" && event.recurringEventId) {
     // For a whole series only the text changes: moving every occurrence to this
     // occurrence's date would be wrong.
@@ -472,8 +491,8 @@ export async function updateCalendarEvent(db: Database, userId: string, eventId:
   await applyEvents(db, calendar.id, [await patchEvent(token, calendar.googleId, event.googleId, body)]);
 }
 
-export async function deleteCalendarEvent(db: Database, userId: string, eventId: string, scope: EditScope): Promise<void> {
-  const { event, calendar, token } = await eventContext(db, userId, eventId);
+export async function deleteCalendarEvent(db: Database, userId: string, eventId: string, scope: EditScope, allow?: CalendarGuard): Promise<void> {
+  const { event, calendar, token } = await eventContext(db, userId, eventId, allow);
   if (scope === "all" && event.recurringEventId) {
     await deleteEvent(token, calendar.googleId, event.recurringEventId);
     await db.delete(events).where(and(eq(events.calendarId, calendar.id), eq(events.recurringEventId, event.recurringEventId)));

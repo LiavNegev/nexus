@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { schema } from "@panel/db";
 import { Client, connect, seedUser, signIn } from "./helpers";
 
 /**
@@ -36,15 +37,23 @@ beforeAll(async () => {
   const instances = (await owner.get("/api/v1/instances")).body.own as { id: string; module: string }[];
   for (const i of instances) instance[i.module] = i.id;
 
-  // Editor: edit on shopping and calendar; viewer: view on shopping, calendar, finance, nutrition.
+  // Editor: edit on shopping and calendar; viewer: view on shopping and calendar. Finance, nutrition
+  // and the printer cannot be shared (ADR-022); a share row that exists anyway (old data, a bug)
+  // must still grant nothing, so the viewer gets such rows inserted directly.
   for (const module of ["shopping", "calendar"]) {
     expect((await owner.post(`/api/v1/instances/${instance[module]}/shares`, { granteeId: ids.editor, permission: "edit" })).status).toBe(201);
   }
   shareOf = {};
-  for (const module of ["shopping", "calendar", "finance", "nutrition"]) {
+  for (const module of ["shopping", "calendar"]) {
     const reply = await owner.post(`/api/v1/instances/${instance[module]}/shares`, { granteeId: ids.viewer, permission: "view" });
     expect(reply.status).toBe(201);
     shareOf[module] = reply.body.id;
+  }
+  for (const module of ["finance", "nutrition", "printer"]) {
+    const refused = await owner.post(`/api/v1/instances/${instance[module]}/shares`, { granteeId: ids.viewer, permission: "view" });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toEqual({ error: "not_shareable" });
+    await db.db.insert(schema.shares).values({ instanceId: instance[module]!, granteeId: ids.viewer, permission: "edit" });
   }
   // The owner's own shopping item, to look for in other people's answers.
   expect((await owner.post("/api/v1/shopping/items", { name: "owner-secret-milk" })).status).toBe(200);
@@ -125,22 +134,23 @@ describe("calendar, finance, nutrition reads", () => {
     expect((await stranger.get(path(instance.calendar!))).status).toBe(404);
   });
 
-  it("finance: view grantee reads, stranger gets 404; transactions and net worth too", async () => {
+  it("finance is private: only the owner reads; a grantee row (even edit) and a stranger get 404", async () => {
     for (const sub of ["", "/transactions", "/net-worth"]) {
       const path = `/api/v1/finance${sub}?instance=${instance.finance}`;
       expect((await owner.get(path)).status, sub).toBe(200);
-      expect((await viewer.get(path)).status, sub).toBe(200);
+      expect((await viewer.get(path)).status, `${sub} viewer (stray share row)`).toBe(404);
       expect((await stranger.get(path)).status, sub).toBe(404);
-      expect((await editor.get(path)).status, `${sub} editor has no finance share`).toBe(404);
+      expect((await editor.get(path)).status, sub).toBe(404);
     }
   });
 
-  it("nutrition: view grantee reads, stranger gets 404; writes need edit", async () => {
+  it("nutrition and the printer are private too, for reads and writes", async () => {
     const path = `/api/v1/nutrition?instance=${instance.nutrition}`;
     expect((await owner.get(path)).status).toBe(200);
-    expect((await viewer.get(path)).status).toBe(200);
+    expect((await viewer.get(path)).status).toBe(404);
     expect((await stranger.get(path)).status).toBe(404);
     expect((await viewer.put(`/api/v1/nutrition/goals?instance=${instance.nutrition}`, { calories: 2000, protein: null, carbs: null, fat: null })).status).toBe(404);
+    expect((await viewer.get(`/api/v1/printer?instance=${instance.printer}`)).status).toBe(404);
   });
 
   it("an instance of another module is 404, even for its owner", async () => {
@@ -184,14 +194,14 @@ describe("owner-only actions ignore shares", () => {
   });
 
   it("share validation: not with yourself, grantee must exist", async () => {
-    const base = `/api/v1/instances/${instance.nutrition}/shares`;
+    const base = `/api/v1/instances/${instance.smartHome}/shares`;
     expect((await owner.post(base, { granteeId: ids.owner, permission: "view" })).status).toBe(400);
     expect((await owner.post(base, { granteeId: "no-such-user", permission: "view" })).status).toBe(400);
     expect((await owner.post(base, { granteeId: ids.stranger, permission: "owner" })).status).toBe(400);
   });
 
   it("sharing again replaces the permission (upsert) and the list shows grantees", async () => {
-    const base = `/api/v1/instances/${instance.nutrition}/shares`;
+    const base = `/api/v1/instances/${instance.smartHome}/shares`;
     expect((await owner.post(base, { granteeId: ids.stranger, permission: "view" })).status).toBe(201);
     expect((await owner.post(base, { granteeId: ids.stranger, permission: "edit" })).status).toBe(201);
     const list = (await owner.get(base)).body.shares as { grantee: { id: string }; permission: string }[];
@@ -207,7 +217,7 @@ describe("instances and directory", () => {
   it("lists own and shared instances with the caller's permission", async () => {
     const body = (await viewer.get("/api/v1/instances")).body as { own: { module: string }[]; shared: { module: string; permission: string; owner: { id: string } }[] };
     expect(body.own.length).toBeGreaterThanOrEqual(7);
-    expect(body.shared.map((s) => s.module).sort()).toEqual(["calendar", "finance", "nutrition", "shopping"]);
+    expect(body.shared.map((s) => s.module).sort()).toEqual(["calendar", "shopping"]);
     expect(body.shared.every((s) => s.permission === "view" && s.owner.id === ids.owner)).toBe(true);
     expect((await stranger.get("/api/v1/instances")).body.shared).toEqual([]);
   });
@@ -235,22 +245,23 @@ describe("leaving and revoking", () => {
   });
 
   it("a grantee can leave a share; then access is gone", async () => {
-    const path = `/api/v1/finance?instance=${instance.finance}`;
-    expect((await viewer.get(path)).status).toBe(200);
-    expect((await viewer.delete(`/api/v1/instances/${instance.finance}/shares/${shareOf.finance}`)).status).toBe(204);
-    expect((await viewer.get(path)).status).toBe(404);
-    expect((await viewer.delete(`/api/v1/instances/${instance.finance}/shares/${shareOf.finance}`)).status).toBe(404);
+    const path = `/api/v1/shopping?instance=${instance.shopping}`;
+    expect((await editor.get(path)).status).toBe(200);
+    const mine = (await editor.get("/api/v1/sharing")).body.sharedWithMe.find((s: { module: string }) => s.module === "shopping");
+    expect((await editor.delete(`/api/v1/instances/${instance.shopping}/shares/${mine.shareId}`)).status).toBe(204);
+    expect((await editor.get(path)).status).toBe(404);
+    expect((await editor.delete(`/api/v1/instances/${instance.shopping}/shares/${mine.shareId}`)).status).toBe(404);
   });
 });
 
 describe("pages", () => {
   it("every module page renders for the owner and for a grantee; a stranger gets the 404 page for it", async () => {
-    for (const page of ["/", "/shopping", "/calendar", "/finance", "/nutrition", "/notifications"]) {
+    for (const page of ["/", "/shopping", "/calendar", "/finance", "/nutrition", "/shared", "/notifications"]) {
       expect((await owner.get(page)).status, page).toBe(200);
     }
-    // viewer still has shopping + nutrition (calendar and finance shares were removed above)
+    // viewer still has shopping (the calendar share was removed above); nutrition was never shareable
     expect((await viewer.get(`/shopping?instance=${instance.shopping}`)).status).toBe(200);
-    expect((await viewer.get(`/nutrition?instance=${instance.nutrition}`)).status).toBe(200);
+    expect((await viewer.get(`/nutrition?instance=${instance.nutrition}`)).status).toBe(404);
     expect((await stranger.get(`/shopping?instance=${instance.shopping}`)).status).toBe(404);
     expect((await viewer.get(`/calendar?instance=${instance.calendar}`)).status).toBe(404);
   });

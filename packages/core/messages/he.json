@@ -12,7 +12,6 @@
     "themeLight": "מצב בהיר",
     "themeDark": "מצב כהה",
     "admin": "ניהול",
-    "spaces": "מרחבים",
     "account": "החשבון שלי",
     "groups": {
       "life": "חיים",
@@ -20,7 +19,8 @@
       "system": "מערכת"
     },
     "accountMenu": "תפריט חשבון",
-    "settings": "הגדרות"
+    "settings": "הגדרות",
+    "shared": "משותף"
   },
   "status": {
     "active": "פעיל",
@@ -981,7 +981,10 @@
     "sharedWithMe": "משותף איתי",
     "permissionView": "צפייה בלבד",
     "permissionEdit": "עריכה",
-    "ownedBy": "משותף על ידי {owner}"
+    "ownedBy": "משותף על ידי {owner}",
+    "everything": "הכול",
+    "item": "מה לשתף",
+    "itemGone": "(כבר לא קיים)"
   },
   "invite": {
     "title": "הצטרפות ל-Nexus",
@@ -1220,200 +1223,6 @@
     "note": "האפליקציה תוכל לעשות כל מה שאתם יכולים ב-Nexus עד שתנתקו אותה.",
     "invalidTitle": "קישור ההתחברות אינו תקין",
     "invalid": "פתחו את אפליקציית Nexus לאנדרואיד והתחילו את ההתחברות מחדש."
-  },
-  "widgets": {
-    "types": {
-      "heading": "כותרת",
-      "shoppingList": "רשימת קניות",
-      "calendarAgenda": "סדר יום",
-      "tasksList": "משימות",
-      "smartHomeRoom": "חדר",
-      "smartHomeEntity": "מכשיר",
-      "printerStatus": "מדפסת תלת־ממד",
-      "nutritionToday": "תזונה להיום",
-      "financeSummary": "כספים",
-      "serverStats": "שרת",
-      "brief": "תקציר מודול"
-    },
-    "loading": "טוען…",
-    "open": "פתיחה",
-    "noAccess": "אין גישה",
-    "noAccessHint": "זה שותף איתך ואינו זמין עוד. אפשר לבקש מהבעלים לשתף שוב.",
-    "unavailable": "לא זמין כרגע",
-    "unavailableHint": "המקור לא ענה. ננסה שוב אוטומטית.",
-    "unsupported": "וידג׳ט לא נתמך",
-    "unsupportedHint": "גרסה זו של האפליקציה לא יודעת להציג את הבלוק הזה.",
-    "unnamed": "ללא שם",
-    "viewOnly": "צפייה בלבד",
-    "failed": "השינוי לא התבצע.",
-    "shopping": {
-      "empty": "אין שום דבר ברשימה",
-      "toBuy": "{count} לקנייה",
-      "inCart": "בעגלה",
-      "check": "סימון {name}",
-      "more": "ועוד {count}"
-    },
-    "calendar": {
-      "empty": "אין אירועים",
-      "allDay": "כל היום",
-      "today": "היום",
-      "tomorrow": "מחר"
-    },
-    "tasks": {
-      "open": "{count, plural, =0 {אין משימות פתוחות} one {משימה פתוחה אחת} other {# פתוחות}}",
-      "empty": "אין משימות ברשימה הזו.",
-      "check": "סימון “{name}” כבוצעה"
-    },
-    "smartHome": {
-      "roomMissing": "החדר הזה כבר לא קיים",
-      "entityMissing": "המכשיר הזה כבר לא קיים",
-      "noEntities": "אין מכשירים בחדר"
-    },
-    "printer": {
-      "notConfigured": "המדפסת עדיין לא הוגדרה.",
-      "openCamera": "מצלמה"
-    },
-    "nutrition": {
-      "calories": "קלוריות",
-      "protein": "חלבון",
-      "carbs": "פחמימות",
-      "fat": "שומן",
-      "noGoal": "לא הוגדר יעד",
-      "ofGoal": "{value} מתוך {goal}",
-      "grams": "{value} גרם"
-    },
-    "finance": {
-      "noAccounts": "עדיין לא חוברו חשבונות",
-      "cardSpending": "הוצאות כרטיס החודש",
-      "bankIncome": "הכנסות החודש",
-      "bankExpenses": "הוצאות בנק החודש",
-      "accounts": "{count, plural, one {חשבון #} other {# חשבונות}}",
-      "asOf": "יתרות נכון ל־{time}"
-    },
-    "server": {
-      "cpu": "מעבד",
-      "memory": "זיכרון",
-      "temperature": "טמפרטורה",
-      "disk": "דיסק",
-      "containers": "{running} מתוך {total} פועלים",
-      "problems": "{count, plural, one {קונטיינר אחד עם בעיה} other {# קונטיינרים עם בעיות}}",
-      "dockerDown": "אין גישה ל־Docker",
-      "noSample": "ממתין לדגימה הראשונה"
-    }
-  },
-  "spaces": {
-    "title": "מרחבים",
-    "intro": "בנו לוחות בקרה משלכם מווידג׳טים: קניות, יומן, בית, מדפסת ועוד, כולל דברים ששיתפו איתכם.",
-    "empty": "עדיין אין לכם מרחבים. צרו אחד כדי להתחיל.",
-    "create": {
-      "title": "מרחב חדש",
-      "nameLabel": "שם",
-      "namePlaceholder": "למשל: קיר המטבח",
-      "submit": "יצירה",
-      "creating": "יוצר…"
-    },
-    "open": "פתיחה",
-    "edit": "עריכה",
-    "rename": "שינוי שם",
-    "renameSave": "שמירת השם",
-    "cancel": "ביטול",
-    "delete": "מחיקה",
-    "deleteConfirm": "למחוק את המרחב “{name}”? הפריסה וההיסטוריה שלו יימחקו. אי אפשר לבטל.",
-    "deleteYes": "כן, למחוק",
-    "moveUp": "הזזה למעלה",
-    "moveDown": "הזזה למטה",
-    "version": "גרסה {version}",
-    "updated": "עודכן {time}",
-    "blocks": "{count, plural, one {וידג׳ט #} other {# וידג׳טים}}",
-    "back": "כל המרחבים",
-    "loading": "טוען…",
-    "failed": "הטעינה נכשלה. נסו שוב.",
-    "retry": "ניסיון חוזר",
-    "notFound": "המרחב הזה לא קיים.",
-    "emptySpace": "המרחב ריק. הוסיפו וידג׳טים בעורך.",
-    "refreshed": "רוענן {time}",
-    "myHome": "המרחבים שלי",
-    "gridLabel": "פריסת המרחב",
-    "editor": {
-      "title": "עריכה: {name}",
-      "view": "סגירת העורך",
-      "add": "הוספת וידג׳ט",
-      "pickType": "מה להוסיף?",
-      "pickSource": "של מי {module} להציג?",
-      "own": "שלי",
-      "sharedBy": "שותף על ידי {owner}",
-      "noSource": "אין לכם {module} זמין.",
-      "pickRoom": "חדר",
-      "pickEntity": "מכשיר",
-      "noRooms": "לא נמצאו חדרים. האם Home Assistant מחובר?",
-      "choose": "בחירה…",
-      "adminOnly": "למנהלים בלבד",
-      "addConfirm": "הוספה",
-      "full": "הפריסה מלאה (60 וידג׳טים).",
-      "noSpace": "לא נמצא מקום פנוי. הגדילו את הרשת או הסירו וידג׳ט.",
-      "selected": "וידג׳ט נבחר",
-      "none": "בחרו וידג׳ט ברשת כדי לשנות אותו.",
-      "titleLabel": "כותרת",
-      "titlePlaceholder": "כותרת ברירת מחדל",
-      "columns": "עמודות במסכים רחבים",
-      "columnsHint": "בטלפון תמיד מוצגת עמודה אחת לפי סדר הקריאה.",
-      "remove": "הסרת הוידג׳ט",
-      "save": "שמירה",
-      "saving": "שומר…",
-      "saved": "נשמר כגרסה {version}",
-      "unsaved": "יש שינויים שלא נשמרו",
-      "discard": "ביטול השינויים",
-      "leave": "יש שינויים שלא נשמרו. לעזוב בכל זאת?",
-      "moveStart": "הזזה לכיוון ההתחלה",
-      "moveEnd": "הזזה לכיוון הסוף",
-      "moveUp": "הזזה למעלה",
-      "moveDown": "הזזה למטה",
-      "wider": "רחב יותר",
-      "narrower": "צר יותר",
-      "taller": "גבוה יותר",
-      "shorter": "נמוך יותר",
-      "resizeHandle": "גררו לשינוי גודל",
-      "dragHandle": "גררו להזזה",
-      "position": "עמודה {x}, שורה {y}, רוחב {w}, גובה {h}",
-      "select": "בחירת {name}",
-      "settings": "הגדרות",
-      "config": {
-        "text": "טקסט",
-        "showChecked": "הצגת פריטים שכבר בעגלה",
-        "days": "ימים קדימה",
-        "showCamera": "הצגת תמונת המצלמה",
-        "taskListId": "רשימת משימות",
-        "showCompleted": "הצגת משימות שהושלמו"
-      },
-      "errors": {
-        "network": "אין חיבור לשרת. נסו שוב.",
-        "failed": "השמירה נכשלה. נסו שוב.",
-        "invalid_source": "אחד הווידג׳טים משתמש במשהו שאין לכם עוד גישה אליו. הסירו אותו ושמרו שוב.",
-        "invalid_layout": "הפריסה לא תקינה. בדקו שאין וידג׳טים חופפים.",
-        "invalid_body": "הפריסה לא תקינה.",
-        "not_found": "המרחב הזה כבר לא קיים.",
-        "headingEmpty": "כותרת צריכה טקסט."
-      },
-      "conflict": {
-        "title": "מישהו שמר גרסה חדשה יותר",
-        "body": "המרחב שונה במקום אחר (דפדפן אחר או הטלפון) בזמן שערכתם. טענו מחדש כדי לראות את הגרסה העדכנית. שינויים שלא נשמרו כאן יאבדו.",
-        "reload": "טעינת הגרסה העדכנית"
-      },
-      "versions": {
-        "title": "היסטוריית גרסאות",
-        "current": "נוכחית",
-        "restore": "שחזור גרסה זו",
-        "restoring": "משחזר…",
-        "restoreHint": "שחזור שומר את הפריסה של אותה גרסה כגרסה חדשה. שום דבר לא אובד.",
-        "empty": "אין גרסאות."
-      },
-      "preview": "תצוגה מקדימה",
-      "backToGrid": "חזרה לרשת",
-      "previewHint": "כך המרחב נראה על המסך. בטלפון הווידג׳טים מוצגים בעמודה אחת, מלמעלה למטה.",
-      "gridHint": "גררו וידג׳ט באמצעות הידית, או בחרו בו והשתמשו בכפתורים או במקשי החצים (Shift + חצים לשינוי גודל).",
-      "overlap": "וידג׳טים לא יכולים לחפוף.",
-      "pickBriefModule": "איזה מודול?"
-    }
   },
   "tasks": {
     "pageTitle": "משימות",
@@ -1716,5 +1525,32 @@
       "saved": "נשמר. ההגדרה פועלת מעכשיו.",
       "failed": "שמירת השינוי נכשלה. נסו שוב."
     }
+  },
+  "shared": {
+    "title": "משותף",
+    "intro": "מה ששיתפו איתכם ומה ששיתפתם עם אחרים. יוצרים שיתוף בכפתור השיתוף בדף של כל מודול.",
+    "withMe": "משותף איתי",
+    "withMeEmpty": "עדיין אף אחד לא שיתף איתכם משהו.",
+    "byMe": "שיתפתי",
+    "byMeEmpty": "עדיין לא שיתפתם כלום. פתחו מודול ולחצו על שיתוף.",
+    "groups": {
+      "shopping": "רשימות קניות",
+      "calendar": "יומנים",
+      "tasks": "רשימות משימות",
+      "smartHome": "בית חכם"
+    },
+    "whole": {
+      "shopping": "רשימת קניות",
+      "calendar": "כל היומנים",
+      "tasks": "כל רשימות המשימות",
+      "smartHome": "בית חכם"
+    },
+    "itemGone": "(כבר לא קיים)",
+    "sharedBy": "משותף על ידי {owner}",
+    "for": "עם",
+    "revoke": "הפסקת שיתוף",
+    "revokeConfirm": "להפסיק לשתף את \"{item}\" עם {name}? הגישה תיפסק מיד.",
+    "error": "זה לא עבד. נסו שוב.",
+    "permission": "הרשאה עבור {name}"
   }
 }

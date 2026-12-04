@@ -1,7 +1,7 @@
 import { schema } from "@panel/db";
 import { createTestDatabase, testDatabaseUrl, type TestDatabase } from "@panel/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listInstances, ownInstance, readableInstanceIds, resolveAccess, resolveAnyAccess, satisfies } from "./authz";
+import { listInstances, ownInstance, resolveAccess, resolveAnyAccess, satisfies } from "./authz";
 
 // Needs a real Postgres (TEST_DATABASE_URL). Skipped otherwise; CI always sets it.
 const suite = testDatabaseUrl ? describe : describe.skip;
@@ -107,10 +107,5 @@ suite("authorization (real database)", () => {
     const { eq } = await import("drizzle-orm");
     await t.db.delete(schema.shares).where(eq(schema.shares.id, extra!.id));
     expect(await resolveAccess(t.db, mallory, "smartHome", smartHomeId, "view")).toBeNull();
-  });
-
-  it("filters a batch of ids to the readable ones", async () => {
-    const readable = await readableInstanceIds(t.db, bob, [shoppingId, smartHomeId, "garbage"]);
-    expect([...readable]).toEqual([smartHomeId]);
   });
 });

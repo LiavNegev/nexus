@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { cache } from "react";
 import { getDb } from "@panel/db";
-import { resolveAccess, type InstanceAccess, type Need, type ShareableModule } from "@panel/core/authz";
+import { resolveAccess, type InstanceAccess, type Need, type InstanceModule } from "@panel/core/authz";
 import { getAuth } from "./auth";
 
 export type UserRole = "admin" | "member";
@@ -93,7 +93,7 @@ export interface ModuleContext {
  */
 export async function withModule(
   request: Request,
-  module: ShareableModule,
+  module: InstanceModule,
   need: Need,
   handler: (ctx: ModuleContext) => Promise<Response>,
 ): Promise<Response> {

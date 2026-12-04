@@ -3,7 +3,6 @@
 import type { ProviderDefinition } from "@panel/core/finance";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { cn } from "@/lib/cn";
 import { isOwner, type InstanceView } from "@/lib/instance";
@@ -27,7 +26,6 @@ export function FinanceApp({ initial, providers, initialTab, instance }: { initi
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{tModule("name")}</h1>
-        {owner && <ShareButton module="finance" />}
       </div>
       <SharedBanner view={instance} />
       <div className="flex self-start rounded-full border border-border bg-surface p-0.5" role="tablist">

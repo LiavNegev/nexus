@@ -1,19 +1,23 @@
 # People and sharing
 
 **Goal:** let family members use Nexus with their own accounts, and share exactly the parts you
-choose (a shopping list, a calendar, the smart home) with view or edit rights.
+choose (a shopping list, one calendar, one task list, the smart home) with view or edit rights.
+For the full picture see [../sharing-model.md](../sharing-model.md).
 
 **You need:** an admin account (the first account, made on `/setup`, is an admin).
 
 ## How it works (read this first)
 
-- **Everyone has their own space.** Each person has their own shopping list, calendar
+- **Everyone has their own full Nexus.** Each person has their own shopping list, calendar
   connection, tasks, finances, nutrition log, smart home connection and printer. Nobody sees
   anyone else's by default, **not even an admin**.
-- **You share one module at a time** (for example "my shopping list") with one person, as
-  **View only** or **Can edit**. Sharing your shopping list does not share your calendar.
-- **Shared things show up** on the other person's home page under **Shared with me**, with a
-  banner such as *"Shared by Dana · can edit"* when they open it.
+- **You share one thing at a time** with one person, as **View only** or **Can edit**: your
+  shopping list, the smart home, **everything** in your calendar or tasks, or just **one
+  calendar** or **one task list**. Sharing your shopping list does not share your calendar.
+- **Finances, nutrition and the 3D printer are private.** They have no Share button and cannot
+  be shared.
+- **Shared things show up** in the **Shared** area of the menu (and as cards on the other
+  person's home page), with a banner such as *"Shared by Dana · can edit"* when they open one.
 - **Admin-only areas:** **Server**, **Apps** (the app store and containers) and **Admin**
   (users, invites, audit log). Members never see them.
 - If someone has no access to something, Nexus answers "not found". It never reveals that the
@@ -42,9 +46,10 @@ get an account. Each link works once and expires.
 
 ## 2. Share something
 
-1. Open the module you want to share, for example **Shopping**.
+1. Open the module you want to share, for example **Shopping** or **Calendar**.
 2. Press **Share** (top of the page; only the owner sees it).
-3. **Add a person…**, pick who, pick **View only** or **Can edit**, press **Add**.
+3. **Add a person…**, pick who, pick **View only** or **Can edit**. For a calendar or tasks, also
+   pick **What to share**: **Everything**, or one calendar / task list. Press **Add**.
 
 | Permission | They can |
 |---|---|
@@ -57,10 +62,10 @@ with, and locking or unlocking smart locks.
 
 ## 3. Change or stop sharing
 
-- **Change the permission:** open the module > **Share**, and change the permission next to
-  the person.
-- **Stop sharing:** open the module > **Share** > **Remove** next to the person. They lose
-  access at once. Widgets for it in their spaces show "no access".
+- **Change the permission:** open **Shared** in the menu, find the share under **Shared by me**,
+  and change the permission next to the person (or use the module's **Share** button).
+- **Stop sharing:** **Shared** > **Shared by me** > **Stop sharing** (you are asked to confirm), or
+  the module's **Share** > **Remove**. They lose access with their very next click.
 
 ## 4. Roles and accounts (admin)
 
@@ -77,7 +82,7 @@ with, and locking or unlocking smart locks.
 
 **Admin > Audit log** shows who did what and from which address:
 - sign-ins and failed sign-ins;
-- invites and shares;
+- invites and shares (created, changed, removed, or left by the person), with what was shared;
 - connecting accounts;
 - container and app actions.
 
@@ -89,5 +94,5 @@ Look at it after anything unusual.
 |---|---|
 | The invite link says it is invalid | It was already used, expired, or revoked. Create a new one. |
 | "This invite is for another email" | The invite was made for a specific address. Create one without an email, or with theirs. |
-| They don't see what you shared | They should open their **home page** (Shared with me). Check the share is still listed under **Share**. |
+| They don't see what you shared | They should open **Shared** in the menu (or their home page). Check the share is still listed under **Shared by me**. |
 | A shared calendar says "the owner has not connected this yet" | The owner has to connect Google first; guests use the owner's connection. |

@@ -375,3 +375,30 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
 - No new dependency. Not checked on a device or emulator (none on the server, and no KVM access
   for this user); covered by unit tests and a debug APK build.
 
+
+## Per-item sharing, Spaces removed (2026-12-04, ADR-022)
+- Removed Spaces end to end: pages, `/spaces*` and `/widgets/data` routes, widgets, grid/layout/store
+  code, `contracts/layout.schema.json` users, translation keys, docs and tests. Briefs stay on the
+  home page; `BRIEF_MODULES` moved into `briefs/types.ts`; `ProgressBar` moved to `components/briefs/`.
+- Sharing on the existing model (`module_instances` + `shares`). `authz.ts` now returns, for a
+  grantee, `base` (whole-instance permission) and `items` (per-item permissions); helpers `itemAccess`,
+  `canItem`, `canWholeInstance`, `visibleItems`. The stronger permission wins per item.
+- Decisions the spec left open:
+  - Writes without permission answer 404, like `withModule` always did (also for item-level denials).
+  - Private modules (finance, nutrition, printer) stay `withModule` routes but `resolveAccess` only
+    opens them for the owner, so a stray share row grants nothing.
+  - `GET /instances/{id}/shares` on a private module is 404, like `/items`.
+  - Creating a task list needs edit on the whole instance (a new list is in nobody's item share).
+  - Choosing which calendars show (`PATCH /calendar/calendars/{id}`) is now owner-only.
+  - Sync (`POST /calendar/sync`) stays edit and returns only the caller's visible calendars.
+  - `listInstances().shared` is one entry per instance (strongest permission) even with item shares.
+  - Calendar/task writes use a guard callback (`CalendarGuard`) so the check lives in the store;
+    the view marks non-editable calendars `writable: false`; task pages use `InstanceView.editableItems`.
+  - Task share href is `/tasks?instance=…&list=<id>` (the page opens that list); calendar share href
+    is `/calendar?instance=…` (the calendar page shows only shared calendars).
+  - Pages poll every 10 s while the tab is visible (shopping 30 s, calendar and tasks 60 s before).
+  - The Shared area has no "leave" button (the API supports it); not in the scope.
+- Dependencies: removed `ajv` and `ajv-formats` from `packages/core` (only the removed layout
+  validator used them); no new ones.
+- Not touched: `mobile/` (docs `android-app.md` and `building-the-apk.md` still describe spaces until
+  the Android builder updates them).

@@ -1,3 +1,4 @@
+import { canItem, visibleItems } from "@panel/core/authz";
 import { getCalendarState, syncUser } from "@panel/core/calendar-store";
 import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
@@ -12,6 +13,6 @@ export function POST(request: Request) {
     } catch (error) {
       return calendarErrorResponse(error);
     }
-    return NextResponse.json(await getCalendarState(getDb(), access.ownerId));
+    return NextResponse.json(await getCalendarState(getDb(), access.ownerId, visibleItems(access), (id) => canItem(access, id, "edit")));
   });
 }

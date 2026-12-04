@@ -53,7 +53,8 @@ function applyPending(data: ShoppingData, pending: PendingOp[]): ShoppingData {
 }
 
 const RETRY_MS = 5_000;
-const REFRESH_MS = 30_000;
+// Other people may be editing the same list; ask again every 10 s while the tab is visible (ADR-022).
+const REFRESH_MS = 10_000;
 
 export type MutationError = "network" | "name_taken" | "failed";
 

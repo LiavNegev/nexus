@@ -5,8 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ensureInstances, ownInstance } from "../authz";
 import { completeAuthorization, saveOAuthClient } from "../calendar-store";
 import { israelDay } from "../finance";
-import { validateLayout } from "../spaces/layout";
-import { loadWidgetData } from "../spaces/widgets";
 import { addToList } from "../shopping-store";
 import { createTask, createTaskList } from "../tasks-store";
 import { startFakeGoogle, type FakeGoogle } from "../testing/fake-google";
@@ -166,35 +164,6 @@ suite("briefs (real database)", () => {
       expect(brief!.items.map((i) => i.text)[0]).toBe("Late one");
       expect(brief!.items).toHaveLength(3);
       expect(brief!.items[0]!.tone).toBe("danger");
-    });
-  });
-
-  describe("brief widget blocks", () => {
-    const block = (module: string, source?: string) => ({ id: "w", type: "brief", grid: { x: 0, y: 0, w: 4, h: 3 }, config: { module }, ...(source ? { source: { instanceId: source } } : {}) });
-
-    it("loads the brief for own and shared sources and refuses everything else", async () => {
-      const own = await loadWidgetData(t.db, owner, block("shopping", ownerShopping));
-      expect(own).toMatchObject({ type: "brief", permission: "owner", data: { module: "shopping" } });
-      expect(await loadWidgetData(t.db, alice, block("shopping", ownerShopping))).toMatchObject({ permission: "view", data: { module: "shopping" } });
-      expect(await loadWidgetData(t.db, mallory, block("shopping", ownerShopping))).toEqual({ type: "brief", error: "not_found" });
-      // A source of another module than config.module reads as no access.
-      expect(await loadWidgetData(t.db, owner, block("calendar", ownerShopping))).toEqual({ type: "brief", error: "not_found" });
-      expect(await loadWidgetData(t.db, owner, block("shopping"))).toEqual({ type: "brief", error: "not_found" });
-      expect(await loadWidgetData(t.db, owner, block("smartHome", ownerShopping))).toEqual({ type: "brief", error: "not_found" });
-    });
-
-    it("the server brief needs no source and is admin only", async () => {
-      expect(await loadWidgetData(t.db, admin, block("server"))).toMatchObject({ type: "brief", data: { module: "server" } });
-      expect(await loadWidgetData(t.db, owner, block("server"))).toEqual({ type: "brief", error: "not_found" });
-    });
-
-    it("layout rules: source required except for server; server only for admins", () => {
-      const layout = (b: object) => ({ schemaVersion: 1, columns: 12, blocks: [b] });
-      expect(validateLayout(layout(block("shopping", ownerShopping)), "member").ok).toBe(true);
-      expect(validateLayout(layout(block("shopping")), "member").ok).toBe(false);
-      expect(validateLayout(layout(block("server")), "admin").ok).toBe(true);
-      expect(validateLayout(layout(block("server")), "member").ok).toBe(false);
-      expect(validateLayout(layout(block("smartHome", ownerShopping)), "member").ok).toBe(false);
     });
   });
 });

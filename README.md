@@ -15,8 +15,8 @@ Nexus is a self-hosted control panel for your homelab and your daily life. One w
 - **Smart home and 3D printer:** rooms and devices from Home Assistant; Bambu A1 status through Home Assistant.
 - **Sharing:** invite people, then share a module with *view* or *edit* permission. Admins get no automatic access to other people's data.
 - **Sign-in:** e-mail and password; optional [two-step sign-in](docs/guides/two-factor.md) with an authenticator app; optionally *Sign in with Google* for invited people (off by default, see [Google setup](docs/google-oauth.md)).
-- **Custom spaces:** build your own dashboards from widgets in a drag-and-drop editor, with version history.
-- **Android app:** same spaces and shared items, sign-in through the browser, offline cache.
+- **Sharing:** everyone has their own full Nexus; share a shopping list, one calendar, one task list or the smart home with a specific person (view or edit), and see it all in the **Shared** area.
+- **Android app:** your modules and shared items, sign-in through the browser, offline cache.
 - **Hebrew and English**, with right-to-left layout and light/dark themes, chosen per user.
 - **Open API:** a documented OpenAPI contract at `contracts/openapi.yaml`.
 
@@ -65,7 +65,7 @@ Everything is indexed in [docs/README.md](docs/README.md). The main pages:
 | Back up, restore, roll back | [Backup and restore](docs/guides/backup-restore.md) |
 | Invite people and share | [Sharing](docs/guides/sharing.md) |
 | Connect Home Assistant and the printer | [Smart home and printer](docs/guides/smart-home-and-printer.md), [Home Assistant](docs/integrations/home-assistant.md), [Bambu](docs/integrations/bambu.md) |
-| Build a dashboard | [Custom spaces tutorial](docs/guides/custom-spaces-tutorial.md), [Custom spaces reference](docs/custom-spaces.md) |
+| Share things with family | [Sharing model](docs/sharing-model.md), [Sharing guide](docs/guides/sharing.md) |
 | Use the Android app | [Android app guide](docs/guides/android-app.md), [Building the APK](docs/building-the-apk.md) |
 | Set up Google | [Google OAuth](docs/google-oauth.md) |
 | Understand how it works | [Architecture](docs/architecture.md), [Stack](docs/STACK.md), [Plan and ADRs](docs/PLAN.md) |

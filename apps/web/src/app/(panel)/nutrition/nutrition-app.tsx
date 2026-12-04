@@ -4,11 +4,10 @@ import type { NutritionDay } from "@panel/core/nutrition-store";
 import { Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { isOwner, type InstanceView } from "@/lib/instance";
+import { type InstanceView } from "@/lib/instance";
 import { DayView } from "./day-view";
 import { FoodsView } from "./foods-view";
 import { GoalsDialog } from "./goals-dialog";
@@ -30,7 +29,6 @@ export function NutritionApp({ initial, view }: { initial: NutritionDay; view: I
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{tModule("name")}</h1>
         <div className="flex flex-wrap gap-2">
-          {isOwner(view) && <ShareButton module="nutrition" />}
           {!nutrition.readOnly && (
             <Button variant="outline" onClick={() => setGoalsOpen(true)}>
               <Target aria-hidden className="size-4" />

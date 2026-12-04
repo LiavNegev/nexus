@@ -61,9 +61,11 @@ export interface TaskListsState {
   lists: TaskListView[];
 }
 
-export async function getTaskLists(db: Database, ownerId: string): Promise<TaskListsState> {
+/** `items` = the list ids the caller may see (item-level shares, ADR-022); null/omitted = all. */
+export async function getTaskLists(db: Database, ownerId: string, items: ReadonlySet<string> | null = null): Promise<TaskListsState> {
   try {
-    return { connected: true, lists: await run(db, ownerId, googleListLists) };
+    const lists = await run(db, ownerId, googleListLists);
+    return { connected: true, lists: items === null ? lists : lists.filter((l) => items.has(l.id)) };
   } catch (error) {
     if (error instanceof TasksError && (error.code === "not_connected" || error.code === "scope_missing")) return { connected: false, lists: [] };
     throw error;
