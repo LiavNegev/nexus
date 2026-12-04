@@ -40,9 +40,9 @@ import io.github.liavnegev.nexus.theme.nexusPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.number
-import kotlinx.datetime.toLocalDateTime
+import androidx.compose.runtime.staticCompositionLocalOf
+import io.github.liavnegev.nexus.data.DisplayFormat
+import io.github.liavnegev.nexus.data.DisplayPrefs
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
@@ -79,18 +79,19 @@ class RemoteState<T>(private val scope: CoroutineScope, private val loader: susp
     }
 }
 
+/** Display choices and UI language for everything below the app root (set in NexusApp). */
+val LocalDisplayPrefs = staticCompositionLocalOf { DisplayPrefs() }
+val LocalUiLanguage = staticCompositionLocalOf { "en" }
+
+@Composable
 fun formatTimestamp(epochMs: Long): String = formatInstant(Instant.fromEpochMilliseconds(epochMs))
 
-fun formatInstant(i: Instant): String {
-    val t = i.toLocalDateTime(TimeZone.currentSystemDefault())
-    fun p(n: Int) = n.toString().padStart(2, '0')
-    return "${p(t.day)}.${p(t.month.number)} ${p(t.hour)}:${p(t.minute)}"
-}
+/** Date and time in the person's chosen formats (Settings > Display). */
+@Composable
+fun formatInstant(i: Instant): String = DisplayFormat.dateTime(i, LocalDisplayPrefs.current)
 
-fun formatTimeOnly(i: Instant): String {
-    val t = i.toLocalDateTime(TimeZone.currentSystemDefault())
-    return t.hour.toString().padStart(2, '0') + ":" + t.minute.toString().padStart(2, '0')
-}
+@Composable
+fun formatTimeOnly(i: Instant): String = DisplayFormat.clock(i, LocalDisplayPrefs.current)
 
 fun parseInstantOrNull(s: String?): Instant? = try { s?.let { Instant.parse(it) } } catch (_: Exception) { null }
 

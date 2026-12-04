@@ -70,12 +70,14 @@ val prepareOpenApiSpec = tasks.register("prepareOpenApiSpec") {
         @Suppress("UNCHECKED_CAST")
         val root = out as MutableMap<String, Any?>
         // Keep only what the app uses: operations marked `x-contract: strict`, minus admin/invite/user
-        // directory endpoints; then drop schemas nothing references any more.
+        // directory endpoints; then drop schemas nothing references any more. The one admin path
+        // kept is /admin/settings: the app's Settings screen shows the registration mode to admins.
         @Suppress("UNCHECKED_CAST")
         val paths = root["paths"] as MutableMap<String, MutableMap<String, Any?>>
         val skipPrefixes = listOf("/admin", "/invites", "/users", "/instances/{instanceId}/shares")
+        val keepPaths = setOf("/admin/settings")
         paths.entries.removeIf { (path, ops) ->
-            if (skipPrefixes.any { path.startsWith(it) }) return@removeIf true
+            if (path !in keepPaths && skipPrefixes.any { path.startsWith(it) }) return@removeIf true
             ops.entries.removeIf { (k, v) -> k in setOf("get", "put", "post", "patch", "delete") && (v as Map<*, *>)["x-contract"] != "strict" }
             ops.keys.none { it in setOf("get", "put", "post", "patch", "delete") }
         }

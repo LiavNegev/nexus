@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.layout
 
+import io.github.liavnegev.nexus.api.models.Brief
 import io.github.liavnegev.nexus.api.models.CalendarEvent
 import io.github.liavnegev.nexus.api.models.Entity
 import io.github.liavnegev.nexus.api.models.LayoutBlock
@@ -31,6 +32,7 @@ enum class BlockKind(val wire: String) {
     NutritionToday("nutrition.today"),
     FinanceSummary("finance.summary"),
     ServerStats("server.stats"),
+    Brief("brief"),
     Unknown("");
 
     companion object {
@@ -57,6 +59,8 @@ sealed interface WidgetContent {
     data class RoomW(val room: Room, val canEdit: Boolean) : WidgetContent
     data class EntityW(val entity: Entity, val canEdit: Boolean) : WidgetContent
     data class Printer(val status: PrinterStatus) : WidgetContent
+    /** A module brief (ADR-020) placed in a space; same card body as the home screen. */
+    data class BriefW(val brief: Brief) : WidgetContent
 
     /** nutrition.today / finance.summary / server.stats: shape not fixed by the contract yet. */
     data class Generic(val kind: BlockKind, val data: JsonObject) : WidgetContent
@@ -113,6 +117,7 @@ object Widgets {
                 BlockKind.SmartHomeRoom -> WidgetContent.RoomW(NexusJson.decodeFromJsonElement(Room.serializer(), payload), canEdit)
                 BlockKind.SmartHomeEntity -> WidgetContent.EntityW(NexusJson.decodeFromJsonElement(Entity.serializer(), payload), canEdit)
                 BlockKind.PrinterStatus -> WidgetContent.Printer(NexusJson.decodeFromJsonElement(PrinterStatus.serializer(), payload))
+                BlockKind.Brief -> WidgetContent.BriefW(NexusJson.decodeFromJsonElement(Brief.serializer(), payload))
                 BlockKind.NutritionToday, BlockKind.FinanceSummary, BlockKind.ServerStats -> WidgetContent.Generic(kind, payload.jsonObject)
                 else -> WidgetContent.Unsupported
             }

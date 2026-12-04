@@ -354,3 +354,24 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
     `useDisplayPrefs()` / `useTimeFormat()` later.
 - New dependency: `nodemailer` (+ `@types/nodemailer`) in `packages/core`: the standard, actively
   maintained Node mailer, needed to send the optional e-mail-change confirmation over SMTP.
+
+## Android: briefs and settings (2026-12-04)
+- Home shows the module briefs (`ui/Briefs.kt`) above the spaces, replacing the "Shared with me"
+  and module lists, as on the web home page. Each card has its own refresh timer
+  (`refreshSeconds`), loading / error-with-retry / "Not connected yet" states, the "Shared by X"
+  label, and finances hidden until tapped. `brief` is also a space widget type.
+- Settings (`ui/Settings.kt`): Account (name and username, e-mail, password), Display (language
+  and theme stay per phone; time format, numeric dates and week start are saved on the server via
+  `PATCH /me`) and, for admins, the registration mode. Times and dates in the app follow the
+  display choices (`data/DisplayFormat.kt`).
+- Decisions:
+  - The generated client now keeps `/admin/settings` (the only admin path the app uses).
+  - After a password change the app stores the new token from `set-auth-token`; otherwise the
+    server's "sign out everywhere" would sign the app out too. Checked against a real server:
+    old token 401, new token 200.
+  - Name/username is sent as raw JSON, because removing a username needs an explicit `null` and the
+    generated model leaves nulls out.
+  - Invite links, two-step sign-in and Google linking stay web-only.
+- No new dependency. Not checked on a device or emulator (none on the server, and no KVM access
+  for this user); covered by unit tests and a debug APK build.
+
