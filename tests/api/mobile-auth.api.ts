@@ -56,15 +56,14 @@ describe("consent page", () => {
     expect(decodeURIComponent(location.slice("/login?next=".length))).toContain("/oauth/mobile/authorize?");
   });
 
-  it("shows the signed-in user and the consent form, and lets the form redirect to nexus://", async () => {
+  it("shows the signed-in user and the consent form, which posts only to Nexus itself", async () => {
     const response = await send(`/oauth/mobile/authorize?${authorizeQuery(pkce().challenge, "s2")}`, { headers: { Cookie: browser.cookie } });
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain(user.email);
     expect(html).toContain('action="/oauth/mobile/decision"');
-    expect(response.headers.get("content-security-policy")).toContain("form-action 'self' nexus:");
-    // Other pages keep the strict form-action.
-    expect((await send("/login")).headers.get("content-security-policy")).toContain("form-action 'self';");
+    // The decision now lands on /oauth/mobile/return (same origin), so no nexus: exception is needed.
+    expect(response.headers.get("content-security-policy")).toContain("form-action 'self';");
   });
 
   it.each([

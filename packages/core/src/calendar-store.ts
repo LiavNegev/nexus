@@ -334,7 +334,8 @@ export interface CalendarState {
 
 /**
  * `items` = the calendar ids the caller may see (item-level shares, ADR-022); null/omitted = all.
- * The owner's own connection details are still part of the answer, as before.
+ * `isOwner` false (a grantee): the owner's connection status is kept, but its last error and
+ * redirect address are not shown, since they are about the owner's Google setup, not the calendars.
  */
 export async function getCalendarState(
   db: Database,
@@ -342,6 +343,7 @@ export async function getCalendarState(
   items: ReadonlySet<string> | null = null,
   /** Per calendar: may the caller write there? A calendar they may not write to is shown as read-only. */
   canWrite: CalendarGuard = () => true,
+  isOwner = true,
 ): Promise<CalendarState> {
   const account = await getAccount(db, userId);
   const serverClient = serverClientInfo();
@@ -350,9 +352,9 @@ export async function getCalendarState(
   return {
     account: {
       status: account.status,
-      lastError: account.lastError,
+      lastError: isOwner ? account.lastError : null,
       lastSyncAt: account.lastSyncAt?.toISOString() ?? null,
-      redirectUri: account.redirectUri,
+      redirectUri: isOwner ? account.redirectUri : "",
       serverClient: usesServerClient(account),
     },
     serverClient,

@@ -13,6 +13,6 @@ export function POST(request: Request) {
     } catch (error) {
       return calendarErrorResponse(error);
     }
-    return NextResponse.json(await getCalendarState(getDb(), access.ownerId, visibleItems(access), (id) => canItem(access, id, "edit")));
+    return NextResponse.json(await getCalendarState(getDb(), access.ownerId, visibleItems(access), (id) => canItem(access, id, "edit"), access.access === "owner"));
   });
 }
