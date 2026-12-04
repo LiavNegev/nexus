@@ -32,7 +32,6 @@ sealed interface Screen {
     data object Setup : Screen
     data object SignIn : Screen
     data object Home : Screen
-    data class SpaceDetail(val id: String, val name: String) : Screen
     data object Settings : Screen
 }
 

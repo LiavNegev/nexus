@@ -170,7 +170,7 @@ private fun reasonText(reason: String): String? = when (reason) {
     else -> null
 }?.let { stringResource(it) }
 
-/** The module-specific part of a card. Also used by the `brief` widget in spaces. */
+/** The module-specific part of a card. */
 @Composable
 fun BriefBody(brief: Brief) {
     when (brief.module) {
@@ -435,3 +435,13 @@ private fun moduleDescription(id: String): StringResource? = when (id) {
 
 @Composable
 private fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+fun humanize(key: String): String {
+    val sb = StringBuilder()
+    key.forEachIndexed { i, c ->
+        if (c == '_' || c == '-') sb.append(' ')
+        else if (c.isUpperCase() && i > 0) sb.append(' ').append(c.lowercaseChar())
+        else sb.append(if (i == 0) c.uppercaseChar() else c)
+    }
+    return sb.toString()
+}

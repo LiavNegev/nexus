@@ -1219,7 +1219,14 @@
     "deny": "Deny",
     "note": "The app will be able to do everything you can in Nexus until you sign it out.",
     "invalidTitle": "This sign-in link is not valid",
-    "invalid": "Open the Nexus Android app and start the sign-in again."
+    "invalid": "Open the Nexus Android app and start the sign-in again.",
+    "returnTitle": "Signed in",
+    "returnBody": "Press the button to go back to the Nexus app and finish signing in.",
+    "returnButton": "Return to the Nexus app",
+    "returnDeniedTitle": "Sign-in cancelled",
+    "returnDeniedBody": "You did not allow the app. Go back to it to continue.",
+    "returnFallback": "Button does not work? Try this link",
+    "returnInvalid": "This link is not valid. Open the Nexus app and start the sign-in again."
   },
   "widgets": {
     "types": {

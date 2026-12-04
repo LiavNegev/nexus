@@ -45,14 +45,8 @@ import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.Screen
 import io.github.liavnegev.nexus.SetupError
 import io.github.liavnegev.nexus.SignInError
-import io.github.liavnegev.nexus.api.models.LayoutBlock
 import io.github.liavnegev.nexus.api.models.BriefTile
-import io.github.liavnegev.nexus.api.models.SpaceSummary
 import io.github.liavnegev.nexus.data.Loaded
-import io.github.liavnegev.nexus.layout.BlockKind
-import io.github.liavnegev.nexus.layout.Layouts
-import io.github.liavnegev.nexus.layout.WidgetContent
-import io.github.liavnegev.nexus.layout.Widgets
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import kotlinx.coroutines.CancellationException
@@ -151,9 +145,8 @@ fun HomeScreen(app: AppController) {
     val repo = app.repository ?: return
     val scope = rememberCoroutineScope()
     val me = remember(repo) { RemoteState(scope) { repo.me() } }
-    val spaces = remember(repo) { RemoteState(scope) { repo.spaces() } }
     val tiles = remember(repo) { RemoteState(scope) { repo.briefTiles() } }
-    val all = listOf<RemoteState<*>>(me, spaces, tiles)
+    val all = listOf<RemoteState<*>>(me, tiles)
     // Pull-to-refresh also restarts every card's own timer, so each one asks again at once.
     var refreshTick by remember { mutableStateOf(0) }
     fun refreshAll() { all.forEach { it.refresh() }; refreshTick++ }
@@ -183,19 +176,11 @@ fun HomeScreen(app: AppController) {
                         verticalArrangement = Arrangement.spacedBy(NexusSpace.sm),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        // The module briefs first (ADR-020), as on the web home page; then the person's spaces.
+                        // The module briefs first (ADR-020), as on the web home page.
                         item { SectionTitle(stringResource(Res.string.home_at_a_glance)) }
                         val tileList: List<BriefTile> = tiles.data?.briefs.orEmpty()
                         if (tiles.data == null && tiles.failed) item { Muted(stringResource(Res.string.brief_load_failed)) }
                         items(tileList, key = { "${it.module}.${it.instanceId ?: "own"}" }) { t -> BriefTileCard(app, repo, t, refreshTick) }
-                        item { SectionTitle(stringResource(Res.string.home_my_spaces)) }
-                        val spaceList: List<SpaceSummary> = spaces.data?.spaces.orEmpty().sortedBy { it.sortOrder }
-                        if (spaceList.isEmpty() && spaces.data != null) item { Muted(stringResource(Res.string.home_no_spaces)) }
-                        items(spaceList, key = { it.id }) { s ->
-                            NexusCard(Modifier.clickable { app.navigate(Screen.SpaceDetail(s.id, s.name)) }) {
-                                Text(listOfNotNull(s.icon, s.name).joinToString(" "), style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
                     }
                 }
             }
@@ -216,82 +201,5 @@ private fun ErrorState(onRetry: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(NexusSpace.xl), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(Res.string.offline_no_cache), textAlign = TextAlign.Center)
         Button(onClick = onRetry, modifier = Modifier.padding(top = NexusSpace.lg)) { Text(stringResource(Res.string.retry)) }
-    }
-}
-
-// ------------------------------------------------------------------ space
-
-@Composable
-fun SpaceScreen(app: AppController, spaceId: String, name: String) {
-    val repo = app.repository ?: return
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-    val actionFailed = stringResource(Res.string.action_failed)
-
-    val space = remember(repo, spaceId) { RemoteState(scope) { repo.space(spaceId) } }
-    val blocks: List<LayoutBlock> = remember(space.data) { space.data?.layout?.blocks?.let { Layouts.phoneOrder(it) }.orEmpty() }
-    val widgets = remember(repo, spaceId) {
-        RemoteState(scope) {
-            val toFetch = space.data?.layout?.blocks.orEmpty().filter { BlockKind.of(it.type).let { k -> k != BlockKind.Heading && k != BlockKind.Unknown } }
-            if (toFetch.isEmpty()) Loaded(emptyMap()) else repo.widgetData(spaceId, toFetch)
-        }
-    }
-    fun refreshAll() {
-        scope.launch {
-            // Layout first (blocks decide which widget data to request), then all widget data in one call.
-            space.refresh()
-            while (space.loading) kotlinx.coroutines.delay(30)
-            widgets.refresh()
-        }
-    }
-    LaunchedEffect(repo, spaceId) { refreshAll() }
-
-    fun act(block: suspend () -> Unit) {
-        scope.launch {
-            try { block(); widgets.refresh() }
-            catch (e: CancellationException) { throw e }
-            catch (e: io.github.liavnegev.nexus.data.UnauthorizedException) { }
-            catch (e: Exception) { snackbar.showSnackbar(actionFailed) }
-        }
-    }
-
-    val offline = listOfNotNull(space.offlineSinceMs, widgets.offlineSinceMs).minOrNull()
-    val loading = space.loading || widgets.loading
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(space.data?.name ?: name) },
-                navigationIcon = { TextButton(onClick = { app.back() }) { Text(stringResource(Res.string.back)) } },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { pad ->
-        Column(Modifier.padding(pad)) {
-            OfflineBanner(offline)
-            PullToRefreshBox(isRefreshing = loading, onRefresh = ::refreshAll, modifier = Modifier.fillMaxSize()) {
-                if (space.data == null) {
-                    if (space.failed && !space.loading) ErrorState(onRetry = ::refreshAll) else Box(Modifier.fillMaxSize())
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(NexusSpace.lg),
-                        verticalArrangement = Arrangement.spacedBy(NexusSpace.md),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        if (blocks.isEmpty()) item { Muted(stringResource(Res.string.space_empty)) }
-                        items(blocks, key = { it.id }) { block ->
-                            val kind = BlockKind.of(block.type)
-                            val content = Widgets.resolve(block, widgets.data?.get(block.id))
-                            val instanceId = block.source?.instanceId
-                            val actions = WidgetActions(
-                                setShoppingState = { id, st -> act { repo.setShoppingState(instanceId, id, st) } },
-                                setTaskCompleted = { t, done -> act { repo.setTaskCompleted(instanceId, t, done) } },
-                                runEntityAction = { id, a -> act { repo.runEntityAction(instanceId, id, a) } },
-                            )
-                            WidgetView(kind, block.title, content, actions)
-                        }
-                    }
-                }
-            }
-        }
     }
 }

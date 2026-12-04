@@ -26,7 +26,6 @@ import kotlin.test.assertTrue
 
 private val JSON_HEADERS = headersOf(HttpHeaders.ContentType, "application/json")
 
-private const val SPACES = """{"spaces":[{"id":"s1","name":"Home","icon":null,"sortOrder":0,"currentVersion":2,"updatedAt":"2026-12-01T10:00:00Z"}]}"""
 
 class RepositoryTest {
     private fun repo(engine: MockEngine, token: String? = "tok", onUnauthorized: () -> Unit = {}, store: FakeStore = FakeStore(), now: () -> Long = { 42L }) =
@@ -35,49 +34,49 @@ class RepositoryTest {
     @Test fun sendsBearerAndCachesSuccess() = runTest {
         var seen: HttpRequestData? = null
         val store = FakeStore()
-        val r = repo(MockEngine { req -> seen = req; respond(SPACES, HttpStatusCode.OK, JSON_HEADERS) }, store = store)
-        val loaded = r.spaces()
+        val r = repo(MockEngine { req -> seen = req; respond(ME, HttpStatusCode.OK, JSON_HEADERS) }, store = store)
+        val loaded = r.me()
         assertEquals("Bearer tok", seen!!.headers[HttpHeaders.Authorization])
-        assertEquals("/api/v1/spaces", seen.url.encodedPath)
+        assertEquals("/api/v1/me", seen.url.encodedPath)
         assertNull(loaded.offlineSinceMs)
-        assertEquals("Home", loaded.value.spaces.single().name)
-        assertNotNull(ResponseCache(store, "s") { 0 }.get("spaces"))
+        assertEquals("Liav", loaded.value.user.name)
+        assertNotNull(ResponseCache(store, "s") { 0 }.get("me"))
     }
 
     @Test fun fallsBackToCacheWhenNetworkFails() = runTest {
         val store = FakeStore()
         var online = true
         var now = 100L
-        val r = repo(MockEngine { if (online) respond(SPACES, HttpStatusCode.OK, JSON_HEADERS) else throw IOException("no route") }, store = store, now = { now })
-        r.spaces()
+        val r = repo(MockEngine { if (online) respond(ME, HttpStatusCode.OK, JSON_HEADERS) else throw IOException("no route") }, store = store, now = { now })
+        r.me()
         online = false; now = 999L
-        val offline = r.spaces()
+        val offline = r.me()
         assertEquals(100L, offline.offlineSinceMs) // "last updated" = when the data was fetched, not now
-        assertEquals("Home", offline.value.spaces.single().name)
+        assertEquals("Liav", offline.value.user.name)
     }
 
     @Test fun serverErrorFallsBackButNotFoundDoesNot() = runTest {
         var status = HttpStatusCode.OK
-        val r = repo(MockEngine { if (status == HttpStatusCode.OK) respond(SPACES, status, JSON_HEADERS) else respondError(status) })
-        r.spaces()
+        val r = repo(MockEngine { if (status == HttpStatusCode.OK) respond(ME, status, JSON_HEADERS) else respondError(status) })
+        r.me()
         status = HttpStatusCode.BadGateway
-        assertNotNull(r.spaces().offlineSinceMs)
+        assertNotNull(r.me().offlineSinceMs)
         status = HttpStatusCode.NotFound
-        assertEquals(404, assertFailsWith<ApiException> { r.spaces() }.status)
+        assertEquals(404, assertFailsWith<ApiException> { r.me() }.status)
     }
 
     @Test fun noCacheAndNoNetworkThrows() = runTest {
         val r = repo(MockEngine { throw IOException("down") })
-        assertFailsWith<Exception> { r.spaces() }
+        assertFailsWith<Exception> { r.me() }
     }
 
     @Test fun unauthorizedClearsViaCallbackAndDoesNotServeCache() = runTest {
         var cleared = 0
         var status = HttpStatusCode.OK
-        val r = repo(MockEngine { if (status == HttpStatusCode.OK) respond(SPACES, status, JSON_HEADERS) else respond("""{"error":"unauthorized"}""", status, JSON_HEADERS) }, onUnauthorized = { cleared++ })
-        r.spaces()
+        val r = repo(MockEngine { if (status == HttpStatusCode.OK) respond(ME, status, JSON_HEADERS) else respond("""{"error":"unauthorized"}""", status, JSON_HEADERS) }, onUnauthorized = { cleared++ })
+        r.me()
         status = HttpStatusCode.Unauthorized
-        assertFailsWith<UnauthorizedException> { r.spaces() }
+        assertFailsWith<UnauthorizedException> { r.me() }
         assertEquals(1, cleared)
     }
 
@@ -98,14 +97,6 @@ class RepositoryTest {
         for (needle in listOf("\"grant_type\":\"authorization_code\"", "\"client_id\":\"nexus-android\"", "\"redirect_uri\":\"nexus://auth\"", "\"code_verifier\":\"" + "v".repeat(43) + "\"")) {
             assertTrue(body.replace(" ", "").replace("\n", "").contains(needle), "body should contain $needle but was $body")
         }
-    }
-
-    @Test fun shoppingPatchUsesInstanceQuery() = runTest {
-        var url = ""; var method = ""
-        val r = repo(MockEngine { req -> url = req.url.toString(); method = req.method.value; respond("""{"items":[],"categories":[]}""", HttpStatusCode.OK, JSON_HEADERS) })
-        r.setShoppingState("22222222-2222-4222-8222-222222222222", "item-1", "in_cart")
-        assertEquals("PATCH", method)
-        assertEquals("http://192.0.2.10:3180/api/v1/shopping/items/item-1?instance=22222222-2222-4222-8222-222222222222", url)
     }
 
     @Test fun healthCheck() = runTest {

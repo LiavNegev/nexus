@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mobileRedirect, parseAuthorizeParams, pkceChallenge, verifyPkce } from "./mobile-auth";
+import { mobileIntentUrl, mobileRedirect, mobileReturnPath, parseAuthorizeParams, parseReturnParams, pkceChallenge, verifyPkce } from "./mobile-auth";
 
 const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 const valid = { response_type: "code", client_id: "nexus-android", redirect_uri: "nexus://auth", code_challenge_method: "S256", code_challenge: challenge, state: "abc" };
@@ -38,5 +38,18 @@ describe("authorize parameters", () => {
   it("builds the app link", () => {
     expect(mobileRedirect({ code: "c", state: "s t" })).toBe("nexus://auth?code=c&state=s+t");
     expect(mobileRedirect({ error: "access_denied", state: "s" })).toBe("nexus://auth?error=access_denied&state=s");
+  });
+});
+
+describe("return page helpers", () => {
+  const code = "a".repeat(43);
+  it("builds the return path, the intent URL and validates the query", () => {
+    expect(mobileReturnPath({ code, state: "s" })).toBe(`/oauth/mobile/return?code=${code}&state=s`);
+    expect(mobileIntentUrl({ code, state: "s" })).toBe(`intent://auth?code=${code}&state=s#Intent;scheme=nexus;package=io.github.liavnegev.nexus;end`);
+    expect(parseReturnParams({ code, state: "s" })).toEqual({ code, state: "s" });
+    expect(parseReturnParams({ error: "access_denied", state: "s" })).toEqual({ error: "access_denied", state: "s" });
+    for (const bad of [{ state: "s" }, { code: "x", state: "s" }, { code: `${code}"`, state: "s" }, { error: "boom", state: "s" }, { code, error: "access_denied", state: "s" }, { code }]) {
+      expect(parseReturnParams(bad)).toBeNull();
+    }
   });
 });
