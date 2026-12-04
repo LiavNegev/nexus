@@ -83,7 +83,7 @@ volume and port 3180. Prevents any accidental live rebuild.
 **ADR-002 Evolve, don't rewrite.** Keep Next.js / better-auth / Drizzle / pg-boss. The v1
 code is tested and well-structured; a rewrite would break "existing pages keep working".
 
-**ADR-003 Sharing model = instance + share rows, checked centrally.**
+**ADR-003 Sharing model = instance + share rows, checked centrally** (refined by ADR-022: shares are per item).
 `authorize(user, instanceId, "view"|"edit")` returns the instance or throws 404 (not 403,
 so ids don't leak). Owner always has edit; admins get no implicit access to other users'
 data. Every route takes the instance id from the URL; list endpoints return own +
@@ -134,7 +134,7 @@ temperatures, AMS and camera as entities. We read those. Pause/resume/stop are s
 if the matching HA entities exist and are available (capability check). We never change
 printer or HA settings; the integration's installation is the owner's action.
 
-**ADR-011 Custom spaces = versioned JSON layout** (`contracts/layout.schema.json`,
+**ADR-011 (superseded by ADR-022: spaces removed) Custom spaces = versioned JSON layout** (`contracts/layout.schema.json`,
 `schemaVersion: 1`): blocks `{id, type, source:{instanceId, …}, config, grid:{x,y,w,h}}`.
 Every save creates a new `space_version`. Server validates the layout and that each
 block's source instance is readable by the user. Web and Android render the same schema.
@@ -249,6 +249,90 @@ only) Registration; `/account` redirects there and keeps two-step sign-in and Go
    limited, same strength check); `closed` also refuses accepting invites. First-admin setup is
    not affected. Changes are audited and take effect at once. Admin endpoints check the role on
    the server (404 for members), as everywhere else.
+
+**ADR-022 Sharing replaces Spaces (2026-12-04).** Owner's correction: user-designed spaces
+(layouts, widget blocks, editor) were a misunderstanding and are removed. What the owner wants
+is that every user has a full, independent Nexus and shares specific items with specific people.
+1. **One model, the existing one, refined.** Sharing stays `module_instances` + `shares`
+   (ADR-003/003a, central authz). A share now names an **item**: `shares.item_key` is null for
+   the whole instance (shopping list, smart home, or every calendar / task list including later
+   ones) or one calendar (`calendars.id`) / one Google task list (its id). One row per item and
+   grantee (`UNIQUE NULLS NOT DISTINCT (instance_id, item_key, grantee_id)`), permission view or
+   edit. A grantee with item shares sees and changes only those items; a whole-instance share
+   sees everything in it. No second system.
+2. **Shareable now:** shopping, calendar, tasks, smart home (`SHAREABLE_MODULES`). Finances,
+   nutrition and the printer still have one instance per user (`INSTANCE_MODULES`: their
+   settings and secrets hang off it) but are private. Migration 0014 records any existing share
+   of those modules in the audit log (`share.delete`, reason `module_not_shareable`) and removes
+   it.
+3. **Shared area** in the navigation: "Shared with me" (grouped by module, each with its owner)
+   and "Shared by me" (grantee, permission, change or revoke), from `GET /sharing`. Items are
+   picked from `GET /instances/{id}/items`. Shares only with existing users (registration
+   policy unchanged). Create, permission change and revoke are audited.
+4. **Live:** authorisation is checked on every request, so a revoke or downgrade applies to the
+   very next one. Shared lists refresh while open (polling, as the pages already do; the smart
+   home keeps its SSE stream); no new realtime infrastructure.
+5. **Briefs** stay on the home page only (no longer a widget). Shared items appear there as
+   briefs labelled "shared by X".
+6. **Spaces removed end to end:** pages, API (`/spaces*`, `/widgets/data`), the layout contract
+   (`contracts/layout.schema.json`), the Android space screens. Migration 0014 copies every saved
+   space with its current layout into `retired_spaces` (kept, unread) before 0015 drops the
+   tables, so no data is silently lost.
+
+**ADR-023 Public URL through Cloudflare Tunnel + Access (2026-12-04).** Owner's decision: Nexus
+gets `https://nexus.<domain>` with no router ports opened. This changes rule 1 of CLAUDE.md
+(the panel used to be LAN/VPN-only). Facts from Cloudflare's official documentation
+(developers.cloudflare.com, read 2026-12-04):
+1. **Tunnel:** add a published-application route `nexus.<domain> → http://localhost:3080` to the
+   server's existing remotely managed tunnel (Networking > Tunnels > Routes). Its DNS record
+   (proxied CNAME) is created automatically. Existing routes are not touched. Cloudflare
+   recommends creating the Access application first, "If you do not have an Access application
+   in place, the published application will be available to anyone on the Internet."
+2. **Access:** a self-hosted application for `nexus.<domain>` with an Allow policy for the
+   owner's chosen e-mail addresses ("All Access applications are deny by default"). Login
+   method: Cloudflare's one-time PIN or Google, the owner's choice. Nexus keeps its own sign-in
+   and authorisation behind it.
+3. **Mobile app vs Access.** Options:
+   - (a) A second Access application on the path `nexus.<domain>/api/v1/*` with a Bypass policy;
+     the app uses its Nexus bearer token there. Cloudflare: "Bypass does not enforce any Access
+     security controls and requests are not logged", and recommends testing first.
+   - (b) The app logs in to Access in the browser and sends the Access token: no official
+     documentation for passing the Access JWT from a native client (only service credentials and
+     Managed OAuth are documented for non-browser clients). Rejected.
+   - (c) Documented alternatives: *service tokens* (machine identity, a shared secret in every
+     phone; intended "when no human is involved"); *Managed OAuth* (Access becomes an OAuth
+     server, opaque 15-minute tokens + refresh, RFC 8707 client required, collides with Nexus's
+     own `Authorization: Bearer`, plan availability not stated); *Cloudflare One Client (WARP)
+     identity* (an extra agent on each phone, the owner already uses Tailscale); *mTLS* ("not
+     included in the Free plan"). Rejected for now.
+   - **Decision: (a), narrowed to `/api/v1/*`.** Everything else, including the password sign-in
+     (`/api/auth/*`), the web pages and the app's browser sign-in page (`/oauth/mobile/*`),
+     stays behind Access, so password guessing from the internet must pass Access first. On the
+     bypassed path Nexus is the gate: every `/api/v1` route already requires a session or bearer
+     token except health, registration status/sign-up (invite-only by default), the e-mail
+     verification link (single-use token) and the mobile token exchange (single-use PKCE code
+     that can only be obtained after passing Access in the browser). Rate limits use the real
+     client IP.
+4. **Single sign-on via Access (evaluated, not built).** Nexus could trust
+   `Cf-Access-Jwt-Assertion` (RS256, keys from `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs`
+   matched by `kid`, check `iss`, `aud` = the application's AUD tag, `exp`, `nbf`; "Checking that
+   the header exists is not sufficient"; keys rotate every 6 weeks) and sign the matching user in
+   by e-mail. Not now: the bypassed API receives no assertion (Nexus auth stays anyway), LAN and
+   Tailscale requests have none (password sign-in stays), and an e-mail mismatch between Access and
+   Nexus would sign in the wrong person or nobody. Can be added later as an opt-in
+   (`CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`).
+5. **App config:** `PANEL_URL=https://nexus.<domain>` (secure cookies follow from the https base
+   URL); the LAN/Tailscale addresses stay in `PANEL_TRUSTED_ORIGINS` until cutover. After
+   cutover the browser signs in on the https name only (secure cookies are not kept on plain
+   http). Real client IP: Cloudflare sends `CF-Connecting-IP` and recommends it over
+   `X-Forwarded-For`; Nexus trusts it only for requests that arrive from the tunnel's own address,
+   never from other clients.
+6. **HTTP to HTTPS:** a redirect rule scoped to `nexus.<domain>` only. The zone-wide "Always Use
+   HTTPS" is off today and turning it on would change the other hostnames of the zone.
+7. **Google OAuth:** add `https://nexus.<domain>/api/auth/callback/google` and
+   `https://nexus.<domain>/api/v1/calendar/oauth/callback` as redirect URIs and
+   `https://nexus.<domain>` as a JavaScript origin; keep the LAN ones until cutover.
+8. Applying anything to Cloudflare or the live server waits for the owner's approval.
 
 ## 4. Work packages
 
