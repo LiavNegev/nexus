@@ -112,7 +112,7 @@ export function EventDialog({
       className="m-auto max-h-[92dvh] w-[min(94vw,30rem)] overflow-y-auto card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-4 text-lg font-semibold">{t(editing ? (readOnly ? "eventDetails" : "editEvent") : "newEvent")}</h2>
-      <form onSubmit={save} className="flex flex-col gap-4">
+      <form method="post" onSubmit={save} className="flex flex-col gap-4">
         <Field label={t("title")}>
           <Input name="title" defaultValue={editing?.title ?? ""} required maxLength={300} disabled={readOnly} autoFocus={!editing} />
         </Field>

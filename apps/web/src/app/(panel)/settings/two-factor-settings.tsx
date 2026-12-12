@@ -126,7 +126,7 @@ export function TwoFactorSettings({ enabled, hasPassword }: { enabled: boolean; 
   if (step.kind === "setup") {
     const secret = new URL(step.totpURI).searchParams.get("secret") ?? "";
     return (
-      <form onSubmit={(event) => void onConfirm(event, step)} className="flex flex-col gap-4">
+      <form method="post" onSubmit={(event) => void onConfirm(event, step)} className="flex flex-col gap-4">
         <p className="font-medium">{t("setupTitle")}</p>
         <ol className="list-decimal space-y-1 ps-5 text-sm">
           <li>{t("setupStep1")}</li>
@@ -158,7 +158,7 @@ export function TwoFactorSettings({ enabled, hasPassword }: { enabled: boolean; 
   if (step.kind === "password") {
     const action = step.action;
     return (
-      <form onSubmit={(event) => void onPassword(event, action)} className="flex flex-col gap-4">
+      <form method="post" onSubmit={(event) => void onPassword(event, action)} className="flex flex-col gap-4">
         <p className="text-sm">{t(`confirm_${action}`)}</p>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("password")}

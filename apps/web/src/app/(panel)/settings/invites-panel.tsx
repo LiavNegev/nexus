@@ -85,7 +85,7 @@ export function InvitesPanel() {
     <div className="flex flex-col gap-4">
       <Card>
         <h2 className="mb-3 font-semibold">{t("createTitle")}</h2>
-        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+        <form method="post" onSubmit={create} className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-medium">
             {t("email")}
             <Input name="email" type="email" dir="ltr" maxLength={200} placeholder={t("emailPlaceholder")} />

@@ -27,7 +27,7 @@ export function ConnectForm({ onConnect }: { onConnect: (url: string, token: str
     <Card className="max-w-xl">
       <h2 className="text-lg font-semibold">{t("title")}</h2>
       <p className="mt-1 text-sm text-muted">{t("intro")}</p>
-      <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
+      <form method="post" onSubmit={submit} className="mt-4 flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm font-medium">
           {t("urlLabel")}
           <Input name="url" type="url" dir="ltr" required maxLength={300} placeholder="http://192.168.1.10:8123" autoComplete="off" />

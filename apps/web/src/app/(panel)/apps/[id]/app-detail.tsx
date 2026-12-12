@@ -127,7 +127,7 @@ function Install({ app, busy, send }: { app: StoreApp; busy: boolean; send: Send
   return (
     <Card>
       <h2 className="mb-4 text-lg font-semibold">{app.install?.status === "failed" ? t("retryInstall") : t("install")}</h2>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         {app.fields.map((field) => (
           <FieldInput key={field.key} field={field} locale={locale} value={values[field.key]!} onChange={(value) => setValues({ ...values, [field.key]: value })} />
         ))}
@@ -260,7 +260,7 @@ function Uninstall({ app, busy, send }: { app: StoreApp; busy: boolean; send: Se
     <Card>
       <h2 className="mb-1 text-lg font-semibold">{t("uninstall")}</h2>
       <p className="mb-4 text-sm text-muted">{t("uninstallHint")}</p>
-      <form onSubmit={submit} className="flex flex-col gap-3">
+      <form method="post" onSubmit={submit} className="flex flex-col gap-3">
         <label className="flex items-center gap-2 text-sm font-medium">
           <input type="checkbox" checked={deleteData} onChange={(event) => setDeleteData(event.target.checked)} className="size-4 accent-[var(--danger)]" />
           {t("deleteData")}

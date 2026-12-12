@@ -50,7 +50,7 @@ export function TwoFactorForm({ next }: { next: string }) {
     <Card>
       <h1 className="mb-2 text-lg font-semibold">{t("title")}</h1>
       <p className="mb-4 text-sm text-muted">{backup ? t("backupIntro") : t("intro")}</p>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {backup ? t("backupLabel") : t("codeLabel")}
           {backup ? (

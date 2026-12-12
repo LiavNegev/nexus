@@ -124,7 +124,7 @@ function FoodDialog({ nutrition, food, onClose }: { nutrition: Nutrition; food: 
       className="m-auto max-h-[90vh] w-[min(94vw,26rem)] overflow-y-auto card p-5 text-text backdrop:bg-black/50"
     >
       <h2 className="mb-4 text-lg font-semibold">{food ? t("foods.edit") : t("foods.new")}</h2>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex items-end gap-2">
           <div className="flex flex-col gap-1.5 text-sm font-medium">
             <span aria-hidden>{t("foods.emoji")}</span>

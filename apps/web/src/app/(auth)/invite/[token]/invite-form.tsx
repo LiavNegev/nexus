@@ -57,7 +57,7 @@ export function InviteForm({ token, email, google }: { token: string; email: str
     <Card>
       <h1 className="text-lg font-semibold">{t("title")}</h1>
       <p className="mt-1 mb-4 text-sm text-muted">{t("intro")}</p>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("name")}
           <Input name="name" autoComplete="name" required maxLength={80} />

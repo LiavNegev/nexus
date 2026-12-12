@@ -148,7 +148,7 @@ export function ShareButton({ module }: { module: ShareableModule }) {
           ))}
         </ul>
 
-        <form
+        <form method="post"
           className="flex flex-wrap gap-2"
           onSubmit={(event) => {
             event.preventDefault();

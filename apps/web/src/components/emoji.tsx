@@ -101,7 +101,7 @@ export function EmojiPicker({
               </button>
             ))}
           </div>
-          {/* Not a <form>: the picker may sit inside another form (the item editor). */}
+          {/* Not a <form method="post">: the picker may sit inside another form (the item editor). */}
           <div className="mt-3 flex gap-2">
             <Input
               value={pasted}
