@@ -54,7 +54,7 @@ export function GoalsDialog({ nutrition, onClose }: { nutrition: Nutrition; onCl
     >
       <h2 className="mb-1 text-lg font-semibold">{t("goals.title")}</h2>
       <p className="mb-4 text-sm text-muted">{t("goals.hint")}</p>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
           {KEYS.map((key) => (
             <label key={key} className="flex flex-col gap-1.5 text-sm font-medium">

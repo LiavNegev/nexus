@@ -49,7 +49,7 @@ export function LoginForm({ next, google, googleError, canRegister }: { next: st
   return (
     <Card>
       <h1 className="mb-4 text-lg font-semibold">{t("signInTitle")}</h1>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("email")}
           <Input name="email" type="email" autoComplete="username" dir="ltr" required />

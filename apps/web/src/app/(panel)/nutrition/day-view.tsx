@@ -213,7 +213,7 @@ function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entr
         </span>
         {entry.name}
       </h2>
-      <form onSubmit={save} className="flex flex-col gap-4">
+      <form method="post" onSubmit={save} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("amountIn", { unit: unitName(t, entry.unit, entry.unitLabel) })}
           <Input type="number" inputMode="decimal" min="0" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} dir="ltr" />

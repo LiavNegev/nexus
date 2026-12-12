@@ -167,7 +167,7 @@ function PasswordDialog({ pending: { user, mode }, onClose, onDone }: { pending:
     >
       <h2 className="mb-2 text-lg font-semibold">{t(mode === "delete" ? "deleteTitle" : "resetTitle", { name: user.name })}</h2>
       <p className="mb-4 text-sm text-muted">{t(mode === "delete" ? "deleteIntro" : "resetIntro")}</p>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("password")}
           <Input name="password" type="password" autoComplete="current-password" dir="ltr" required maxLength={256} />

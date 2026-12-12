@@ -47,7 +47,7 @@ export function ProfileForm({ name, username }: { name: string; username: string
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       <h3 className="font-semibold">{t("title")}</h3>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("name")}
@@ -96,7 +96,7 @@ export function EmailForm({ email }: { email: string }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       <h3 className="font-semibold">{t("title")}</h3>
       <p className="text-sm text-muted">
         {t("current")} <bdi dir="ltr" className="font-mono">{email}</bdi>
@@ -155,7 +155,7 @@ export function PasswordForm() {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       <h3 className="font-semibold">{t("title")}</h3>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("current")}

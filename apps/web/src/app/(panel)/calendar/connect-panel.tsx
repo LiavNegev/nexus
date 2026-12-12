@@ -196,7 +196,7 @@ export function ConnectPanel({
             <li>{t("step5")}</li>
           </ol>
 
-          <form onSubmit={save} className="flex flex-col gap-3">
+          <form method="post" onSubmit={save} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5 text-sm font-medium">
               {t("clientId")}
               <Input name="clientId" required minLength={10} maxLength={300} dir="ltr" autoComplete="off" />

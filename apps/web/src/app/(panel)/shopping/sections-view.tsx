@@ -97,7 +97,7 @@ export function SectionsView({ shopping }: { shopping: Shopping }) {
           </div>
         ))}
       </Card>
-      <form onSubmit={add} className="flex gap-2">
+      <form method="post" onSubmit={add} className="flex gap-2">
         <Input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder={t("newSection")} aria-label={t("newSection")} maxLength={40} className="flex-1" />
         <Button type="submit" disabled={busy || !newName.trim()}>
           <Plus aria-hidden className="size-4" />

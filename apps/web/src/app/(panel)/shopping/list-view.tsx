@@ -182,7 +182,7 @@ function AddForm({ shopping, onError }: { shopping: Shopping; onError: (error: M
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap gap-2">
+    <form method="post" onSubmit={submit} className="flex flex-wrap gap-2">
       <Input
         value={name}
         onChange={(event) => setName(event.target.value)}

@@ -183,7 +183,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
       </div>
 
       {listForm && (
-        <form onSubmit={submitList} className="flex gap-2">
+        <form method="post" onSubmit={submitList} className="flex gap-2">
           <Input
             name="title"
             required
@@ -228,7 +228,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
       ) : (
         <>
           {mayEdit && listId && (
-            <form onSubmit={addTask} className="flex gap-2">
+            <form method="post" onSubmit={addTask} className="flex gap-2">
               <Input name="title" required maxLength={1024} placeholder={t("addPlaceholder")} aria-label={t("addPlaceholder")} />
               <Button type="submit" disabled={busy} className="shrink-0">
                 {t("add")}
@@ -248,7 +248,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
                 if (editing === task.id) {
                   return (
                     <li key={task.id} className="py-2">
-                      <form
+                      <form method="post"
                         onSubmit={(event) => {
                           event.preventDefault();
                           void saveTask(task, new FormData(event.currentTarget));

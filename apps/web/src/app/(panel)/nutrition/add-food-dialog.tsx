@@ -218,7 +218,7 @@ function AmountStep({ nutrition, candidate, meal: initialMeal, onBack, onDone }:
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto p-5">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto p-5">
       <button type="button" onClick={onBack} className="inline-flex cursor-pointer items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-text">
         <ArrowRight aria-hidden className="size-4 ltr:-scale-x-100" />
         {t("backToSearch")}
@@ -322,7 +322,7 @@ function ManualStep({ nutrition, meal: initialMeal, initialName, onBack, onDone 
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto p-5">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto p-5">
       <button type="button" onClick={onBack} className="inline-flex cursor-pointer items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-text">
         <ArrowRight aria-hidden className="size-4 ltr:-scale-x-100" />
         {t("backToSearch")}

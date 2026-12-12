@@ -181,7 +181,7 @@ function CredentialFields({
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3" autoComplete="off">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-3" autoComplete="off">
       {before}
       {provider.fields.map((field) => (
         <label key={field.name} className="flex flex-col gap-1.5 text-sm font-medium">
