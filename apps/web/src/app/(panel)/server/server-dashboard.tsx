@@ -269,35 +269,46 @@ function StackIcon({ project, containers }: { project: string | null; containers
 
 function ContainerRow({ container: c, onChanged }: { container: ContainerView; onChanged: () => Promise<void> }) {
   const t = useTranslations("server");
+  // Phones: name and image beside the buttons, then the status line and the stats row each on
+  // their own full-width line, so nothing has to share a narrow column. From md up: one row.
   return (
-    <li className="flex items-center gap-3 px-4 py-2.5">
-      <AppIconView icon={c.icon} className="text-xl" />
-      <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-x-4 gap-y-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_5rem_6rem]">
-        <div className="min-w-0" dir="ltr">
-          <Link href={`/server/${encodeURIComponent(c.name)}`} className="block truncate text-start font-medium underline-offset-4 hover:underline">
-            {c.name}
-          </Link>
-          <div className="truncate text-start text-xs text-muted">{c.image}</div>
-          {c.updateAvailable && (
-            <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-accent" dir="auto">
-              <ArrowUpCircle aria-hidden className="size-3.5" />
-              {t("updateAvailable")}
-            </div>
-          )}
-        </div>
-        <ContainerStatus container={c} className="justify-self-end md:justify-self-start" />
-        <Metric label={t("cpu")} value={formatPercent(c.cpuPct, 1)} />
-        <Metric label={t("memory")} value={formatBytes(c.memUsed)} className="justify-self-end md:justify-self-auto" />
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 px-4 py-3 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center">
+      <div className="col-start-1 row-start-1 pt-0.5 md:pt-0">
+        <AppIconView icon={c.icon} className="text-xl" />
       </div>
-      <ContainerActions container={c} onDone={onChanged} />
+      <div className="col-start-2 row-start-1 min-w-0" dir="ltr">
+        <Link href={`/server/${encodeURIComponent(c.name)}`} className="block text-start font-medium wrap-anywhere underline-offset-4 hover:underline">
+          {c.name}
+        </Link>
+        <div className="truncate text-start text-xs text-muted" title={c.image}>
+          {c.image}
+        </div>
+      </div>
+      <div className="col-start-3 row-start-1 md:col-start-5">
+        <ContainerActions container={c} onDone={onChanged} />
+      </div>
+      <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:col-span-1 md:col-start-3 md:row-start-1">
+        <ContainerStatus container={c} />
+        {c.updateAvailable && (
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
+            <ArrowUpCircle aria-hidden className="size-3.5 shrink-0" />
+            {t("updateAvailable")}
+          </span>
+        )}
+      </div>
+      <div className="col-span-2 col-start-2 row-start-3 flex flex-wrap gap-x-5 gap-y-0.5 md:col-span-1 md:col-start-4 md:row-start-1 md:justify-end">
+        <Metric label={t("cpu")} value={formatPercent(c.cpuPct, 1)} />
+        <Metric label={t("memory")} value={formatBytes(c.memUsed)} />
+      </div>
     </li>
   );
 }
 
-function Metric({ label, value, className }: { label: string; value: string; className?: string }) {
+function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <span className={cn("text-sm whitespace-nowrap font-mono tabular-nums", className)}>
-      <span className="text-muted">{label}</span> <span className="font-mono">{value}</span>
+    <span className="inline-flex items-baseline gap-1.5 text-sm whitespace-nowrap">
+      <span className="text-muted">{label}</span>
+      <span className="font-mono tabular-nums">{value}</span>
     </span>
   );
 }

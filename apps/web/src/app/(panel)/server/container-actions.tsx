@@ -21,7 +21,7 @@ export function ContainerActions({ container, onDone }: { container: Target; onD
 
   if (container.protected) {
     return (
-      <span className="inline-flex size-9 items-center justify-center text-muted" title={t("protected")}>
+      <span className="inline-flex size-11 items-center justify-center text-muted" title={t("protected")}>
         <Lock aria-hidden className="size-4" />
         <span className="sr-only">{t("protected")}</span>
       </span>
@@ -50,7 +50,8 @@ export function ContainerActions({ container, onDone }: { container: Target; onD
   };
 
   const isUp = container.state === "running" || container.state === "restarting" || container.state === "paused";
-  const iconButton = "size-9 px-0";
+  // 44 px: the smallest comfortable touch target on a phone.
+  const iconButton = "size-11 px-0";
 
   return (
     <div className="flex items-center gap-1">

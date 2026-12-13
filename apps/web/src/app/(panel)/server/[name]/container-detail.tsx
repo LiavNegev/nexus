@@ -55,7 +55,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
           <div className="flex min-w-0 items-center gap-3">
             <AppIconView icon={container.icon} size={44} className="text-3xl" />
             <div className="min-w-0">
-              <h1 className="truncate text-start text-2xl font-bold" dir="ltr">
+              <h1 className="text-start text-2xl font-bold wrap-anywhere" dir="ltr">
                 {container.name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">

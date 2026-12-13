@@ -38,7 +38,7 @@ export function ContainerStatus({ container, className }: { container: StatusInp
   if (tone === "bad" && container.state === "exited") label = `${label} · ${t("exitCode", { code: container.exitCode })}`;
 
   return (
-    <span className={cn("inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap", labelStyles[tone], className)}>
+    <span className={cn("inline-flex min-w-0 items-center gap-2 text-start text-sm font-medium", labelStyles[tone], className)}>
       {tone === "bad" ? (
         <CircleAlert aria-hidden className="size-4 shrink-0" />
       ) : (
