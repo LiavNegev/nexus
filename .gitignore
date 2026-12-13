@@ -48,6 +48,8 @@ pgdata/
 # ---- logs ----
 *.log
 logs/
+# ...but not the container-logs API route, which was silently left out of every build by the line above.
+!apps/web/src/app/**/logs/
 
 # ---- Android / Gradle / Kotlin ----
 .gradle/

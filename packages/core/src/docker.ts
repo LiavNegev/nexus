@@ -226,15 +226,16 @@ export function demuxDockerStream(): TransformStream<Uint8Array, Uint8Array> {
 /** Log output as a byte stream of plain text. With `follow`, stays open until aborted. */
 export async function streamContainerLogs(
   container: Pick<ContainerInfo, "id" | "tty">,
-  options: { tail: number; follow: boolean; signal?: AbortSignal },
+  options: { tail: number; follow: boolean; since?: string; signal?: AbortSignal },
 ): Promise<ReadableStream<Uint8Array>> {
   const query = new URLSearchParams({
     stdout: "true",
     stderr: "true",
     timestamps: "true",
-    tail: String(options.tail),
+    tail: options.since ? "all" : String(options.tail),
     follow: String(options.follow),
   });
+  if (options.since) query.set("since", options.since);
   const response = await request(`/containers/${encodeURIComponent(container.id)}/logs?${query}`, {
     signal: options.signal,
   });

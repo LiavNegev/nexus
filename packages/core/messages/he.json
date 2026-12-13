@@ -341,7 +341,7 @@
     "logsFollow": "מעקב חי",
     "logsEmpty": "אין שורות להצגה.",
     "logsCount": "{shown} מתוך {total} שורות",
-    "logsError": "טעינת הלוגים נכשלה.",
+    "logsError": "טעינת הלוגים נכשלה. הסיבה:",
     "updateAvailable": "עדכון זמין",
     "updateAvailableTitle": "יש גרסה חדשה לאימג' של הקונטיינר",
     "updateInStore": "הקונטיינר הותקן מהחנות, אז מעדכנים אותו משם בלחיצה.",

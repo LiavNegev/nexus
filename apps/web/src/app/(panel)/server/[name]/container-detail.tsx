@@ -121,7 +121,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
 
       <HistoryCharts container={container.name} />
 
-      <LogViewer name={container.name} />
+      <LogViewer name={container.name} running={container.state === "running"} />
     </div>
   );
 }
