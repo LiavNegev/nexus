@@ -1,4 +1,5 @@
-import { bigint, index, integer, pgTable, real, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, index, integer, pgTable, primaryKey, real, text, timestamp } from "drizzle-orm/pg-core";
+import { user } from "./auth";
 
 // Time series written by the worker. Rows start at 30-second resolution and are
 // later rolled up to 5-minute averages (`intervalS` says which one a row is).
@@ -50,3 +51,25 @@ export const imageUpdateChecks = pgTable("image_update_checks", {
   error: text("error"),
   checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Server issues a user has acknowledged. An acknowledgement holds for one state of the issue
+ * (its signature: exit code and run, image digest, ...) up to the severity it had: when the
+ * issue changes or gets worse it no longer matches and shows as active again. Time alone never
+ * brings it back. Rows of issues that are gone are pruned when the user next loads the page.
+ */
+export const serverIssueAcks = pgTable(
+  "server_issue_acks",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Which issue: "<kind>:<container or disk>", e.g. "crashed:mc-fans-backup". */
+    issueKey: text("issue_key").notNull(),
+    signature: text("signature").notNull(),
+    /** "critical" | "warning" | "info" at the time of the acknowledgement. */
+    severity: text("severity").notNull(),
+    ackedAt: timestamp("acked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.issueKey] })],
+);

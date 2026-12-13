@@ -29,22 +29,27 @@ const labelStyles: Record<StatusTone, string> = {
  * a yellow one (pulsing while it is busy restarting or starting) for warnings, an alert icon for
  * failures, and a hollow ring for stopped.
  */
-export function ContainerStatus({ container, className }: { container: StatusInput; className?: string }) {
+export function ContainerStatus({ container, muted = false, className }: { container: StatusInput; muted?: boolean; className?: string }) {
   const t = useTranslations("server");
   const tone = statusTone(container);
+  // Acknowledged problems stay visible, in neutral colours: seen, not alarming.
+  const quiet = muted && (tone === "bad" || tone === "warning");
 
   let label = t(`state.${container.state}`);
   if (container.state === "running" && container.health) label = `${label} · ${t(`health.${container.health}`)}`;
   if (tone === "bad" && container.state === "exited") label = `${label} · ${t("exitCode", { code: container.exitCode })}`;
 
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-2 text-start text-sm font-medium", labelStyles[tone], className)}>
+    <span className={cn("inline-flex min-w-0 items-center gap-2 text-start text-sm font-medium", quiet ? "text-muted" : labelStyles[tone], className)}>
       {tone === "bad" ? (
         <CircleAlert aria-hidden className="size-4 shrink-0" />
       ) : (
-        <Led tone={tone === "good" ? "ok" : tone === "warning" ? "warning" : "off"} working={tone === "warning"} />
+        <Led tone={tone === "good" ? "ok" : tone === "warning" && !quiet ? "warning" : "off"} working={tone === "warning" && !quiet} />
       )}
-      {label}
+      <span className="min-w-0">
+        {label}
+        {quiet && <span className="font-normal"> · {t("issues.acknowledged")}</span>}
+      </span>
     </span>
   );
 }

@@ -11,6 +11,7 @@ import type { ServerOverview } from "@/lib/server-data";
 import { ContainerActions } from "../container-actions";
 import { ContainerStatus } from "../container-status";
 import { HistoryCharts } from "../history-charts";
+import { containerIssueState } from "../issues-section";
 import { useServerOverview } from "../use-server-data";
 import { LogViewer } from "./log-viewer";
 
@@ -20,6 +21,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
   const now = useNow({ updateInterval: 10_000 });
   const { overview, refresh } = useServerOverview(initial);
   const container = overview.containers.find((c) => c.name === name);
+  const { muted } = containerIssueState(overview.issues, name);
 
   const back = (
     <Link href="/server" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
@@ -59,7 +61,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
                 {container.name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <ContainerStatus container={container} />
+                <ContainerStatus container={container} muted={muted} />
                 {since && (
                   <span className="text-sm text-muted" suppressHydrationWarning>
                     {since}

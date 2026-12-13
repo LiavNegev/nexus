@@ -9,6 +9,8 @@
     "./notifications": "./src/notifications.ts",
     "./smart-home": "./src/smart-home.ts",
     "./docker": "./src/docker.ts",
+    "./server-issues": "./src/server-issues.ts",
+    "./server-issues-store": "./src/server-issues-store.ts",
     "./docker-allowlist": "./src/docker-allowlist.ts",
     "./image-updates": "./src/image-updates.ts",
     "./image-updates-store": "./src/image-updates-store.ts",

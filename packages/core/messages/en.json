@@ -346,7 +346,40 @@
     "updateInStore": "The store installed it, so update it there with one click.",
     "updateByHand": "It was installed by hand, so update it on the server: <code>docker compose pull</code>, then <code>docker compose up -d</code> in its folder.",
     "openInStore": "Update in the store",
-    "logsError": "Could not load logs. Reason:"
+    "logsError": "Could not load logs. Reason:",
+    "issues": {
+      "title": "Issues",
+      "activeCount": "{count, plural, one {1 active} other {# active}}",
+      "allGood": "All good",
+      "acknowledgedCount": "{count} acknowledged",
+      "acknowledgedGroup": "Acknowledged ({count})",
+      "acknowledge": "Acknowledge",
+      "acknowledged": "acknowledged",
+      "undo": "Undo",
+      "failed": "Could not save that. Try again.",
+      "changed": "This issue changed since you looked. Check it again.",
+      "host": "Server",
+      "severity": {
+        "critical": "Critical",
+        "warning": "Warning",
+        "info": "Info"
+      },
+      "reason": {
+        "crashed": "Stopped with exit code {code}",
+        "oomKilled": "Killed: ran out of memory",
+        "dead": "Docker marked it dead",
+        "restartLoop": "Restarting in a loop ({count} restarts)",
+        "unhealthy": "Its health check is failing",
+        "stoppedExpected": "Stopped, but set to keep running (exit code {code})",
+        "cpuHigh": "CPU at {value}% of a core for {minutes} minutes",
+        "memHigh": "Memory at {value}% of its limit for {minutes} minutes",
+        "hostCpuHigh": "CPU at {value}% for {minutes} minutes",
+        "hostMemHigh": "Memory at {value}% for {minutes} minutes",
+        "diskCritical": "Disk is {value}% full",
+        "diskWarning": "Disk is {value}% full",
+        "updateAvailable": "A newer image is available"
+      }
+    }
   },
   "shopping": {
     "tabs": {

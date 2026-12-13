@@ -1,6 +1,8 @@
 import "server-only";
 import { listContainers, type ContainerInfo } from "@panel/core/docker";
-import { containersWithUpdates } from "@panel/core/image-updates-store";
+import { availableUpdates } from "@panel/core/image-updates-store";
+import { findIssues, ISSUE_THRESHOLDS, staleAcks, type ContainerLoad, type ServerIssue } from "@panel/core/server-issues";
+import { listIssueAcks, removeIssueAcks } from "@panel/core/server-issues-store";
 import { HOST_STATE_KEY, type HostState } from "@panel/core/server-metrics";
 import { getDb, schema } from "@panel/db";
 import { eq, sql } from "drizzle-orm";
@@ -21,6 +23,8 @@ export interface ServerOverview {
   containers: ContainerView[];
   /** False when the Docker API could not be reached. */
   dockerOk: boolean;
+  /** Current problems, most severe first, with this user's acknowledgements applied. */
+  issues: ServerIssue[];
   generatedAt: string;
 }
 
@@ -35,9 +39,33 @@ type LatestSample = {
 
 const toNumber = (value: string | number | null | undefined) => (value === null || value === undefined ? null : Number(value));
 
-export async function getServerOverview(): Promise<ServerOverview> {
+type LoadRow = { name: string; cpu: number | null; mem: number | null };
+
+/** Averages over the "sustained" window, only where there are enough samples to judge. */
+async function sustainedLoad(): Promise<{ containers: Map<string, ContainerLoad>; host: ContainerLoad | null }> {
   const db = getDb();
-  const [hostRows, latest, containers] = await Promise.all([
+  const window = sql`interval_s = 30 and ts > now() - make_interval(mins => ${ISSUE_THRESHOLDS.sustainedMinutes})`;
+  const [containers, host] = await Promise.all([
+    db.execute<LoadRow>(sql`
+      select name, avg(cpu_pct) as cpu, avg(case when mem_limit > 0 then mem_used::float8 / mem_limit * 100 end) as mem
+      from container_samples where ${window}
+      group by name having count(*) >= ${ISSUE_THRESHOLDS.minSamples}`),
+    db.execute<Omit<LoadRow, "name">>(sql`
+      select avg(cpu_pct) as cpu, avg(case when mem_total > 0 then mem_used::float8 / mem_total * 100 end) as mem
+      from host_samples where ${window}
+      having count(*) >= ${ISSUE_THRESHOLDS.minSamples}`),
+  ]);
+  const num = (value: number | string | null) => (value === null ? null : Number(value));
+  return {
+    containers: new Map(containers.rows.map((row) => [row.name, { cpuPct: num(row.cpu), memPct: num(row.mem) }])),
+    host: host.rows[0] ? { cpuPct: num(host.rows[0].cpu), memPct: num(host.rows[0].mem) } : null,
+  };
+}
+
+/** `userId` decides whose acknowledgements apply to the issues list. */
+export async function getServerOverview(userId: string): Promise<ServerOverview> {
+  const db = getDb();
+  const [hostRows, latest, containers, load, acks] = await Promise.all([
     db.select().from(schema.systemState).where(eq(schema.systemState.key, HOST_STATE_KEY)).limit(1),
     db.execute<LatestSample>(sql`
       select distinct on (name) name, cpu_pct, mem_used, mem_limit, net_rx, net_tx
@@ -45,13 +73,24 @@ export async function getServerOverview(): Promise<ServerOverview> {
       where ts > now() - interval '2 minutes' and interval_s = 30
       order by name, ts desc`),
     listContainers().catch(() => null),
+    sustainedLoad(),
+    listIssueAcks(db, userId),
   ]);
 
   const samples = new Map(latest.rows.map((row) => [row.name, row]));
-  const updates = containers ? await containersWithUpdates(db, containers).catch(() => new Set<string>()) : new Set<string>();
+  const updates = containers ? await availableUpdates(db, containers).catch(() => new Map<string, string>()) : new Map<string, string>();
+  const host = (hostRows[0]?.value as unknown as HostState | undefined) ?? null;
+  const issues = findIssues({ containers: containers ?? [], host, load: load.containers, hostLoad: load.host, updates }, acks);
+  // Forget acknowledgements of issues that have gone away, but only when the picture is complete:
+  // with Docker or the worker silent, "no issue" just means "no data".
+  if (containers && host) {
+    const gone = staleAcks(issues, acks);
+    if (gone.length > 0) await removeIssueAcks(db, userId, gone).catch((error: unknown) => console.error("[server] pruning acks failed:", error));
+  }
   return {
-    host: (hostRows[0]?.value as unknown as HostState | undefined) ?? null,
+    host,
     dockerOk: containers !== null,
+    issues,
     generatedAt: new Date().toISOString(),
     containers: (containers ?? []).map((c) => {
       const s = c.state === "running" ? samples.get(c.name) : undefined;

@@ -9,6 +9,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ServerPage() {
-  await requireAdmin();
-  return <ServerDashboard initial={await getServerOverview()} />;
+  const user = await requireAdmin();
+  return <ServerDashboard initial={await getServerOverview(user.id)} />;
 }

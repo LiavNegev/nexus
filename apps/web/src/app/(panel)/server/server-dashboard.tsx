@@ -10,10 +10,12 @@ import { SegmentedMeter } from "@/components/segmented-meter";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatBytes, formatDuration, formatPercent, relativeTime } from "@/lib/format";
+import type { ServerIssue } from "@panel/core/server-issues";
 import type { ContainerView, ServerOverview } from "@/lib/server-data";
 import { ContainerActions } from "./container-actions";
 import { ContainerStatus } from "./container-status";
 import { HistoryCharts } from "./history-charts";
+import { containerIssueState, IssuesSection, useIssues } from "./issues-section";
 import { useServerOverview } from "./use-server-data";
 
 // The worker samples every 30 seconds; after three misses the numbers are called stale.
@@ -27,6 +29,7 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
   const now = useNow({ updateInterval: 10_000 });
   const { overview, refresh } = useServerOverview(initial);
   const { host, containers } = overview;
+  const { issues, setAcknowledged, error: issueError } = useIssues(overview.issues, refresh);
 
   const sampledAt = host ? new Date(host.sampledAt) : null;
   const stale = sampledAt !== null && now.getTime() - sampledAt.getTime() > STALE_MS;
@@ -54,6 +57,8 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
       {stale && sampledAt && <Banner tone="danger">{t("stale", { time: relativeTime(format, sampledAt, now) })}</Banner>}
       {!overview.dockerOk && <Banner tone="danger">{t("dockerDown")}</Banner>}
 
+      <IssuesSection issues={issues} setAcknowledged={setAcknowledged} error={issueError} />
+
       {host && (
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatTile label={t("cpu")} value={formatPercent(host.cpuPct)} detail={t("cores", { count: host.cpuCount })} meter={host.cpuPct} />
@@ -79,7 +84,7 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
       )}
 
       {host && host.disks.length > 0 && (
-        <section>
+        <section id="disks" className="scroll-mt-24">
           <h2 className="mb-3 text-lg font-semibold">{t("disks")}</h2>
           <Card className="flex flex-col gap-4">
             {host.disks.map((disk) => {
@@ -144,7 +149,7 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
               )}
               <ul className="divide-y divide-border">
                 {items.map((c) => (
-                  <ContainerRow key={c.id} container={c} onChanged={refresh} />
+                  <ContainerRow key={c.id} container={c} issues={issues} onChanged={refresh} />
                 ))}
               </ul>
             </Card>
@@ -267,8 +272,9 @@ function StackIcon({ project, containers }: { project: string | null; containers
   return null;
 }
 
-function ContainerRow({ container: c, onChanged }: { container: ContainerView; onChanged: () => Promise<void> }) {
+function ContainerRow({ container: c, issues, onChanged }: { container: ContainerView; issues: ServerIssue[]; onChanged: () => Promise<void> }) {
   const t = useTranslations("server");
+  const { muted, updateAcknowledged } = containerIssueState(issues, c.name);
   // Phones: name and image beside the buttons, then the status line and the stats row each on
   // their own full-width line, so nothing has to share a narrow column. From md up: one row.
   return (
@@ -288,9 +294,9 @@ function ContainerRow({ container: c, onChanged }: { container: ContainerView; o
         <ContainerActions container={c} onDone={onChanged} />
       </div>
       <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:col-span-1 md:col-start-3 md:row-start-1">
-        <ContainerStatus container={c} />
+        <ContainerStatus container={c} muted={muted} />
         {c.updateAvailable && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
+          <span className={cn("inline-flex items-center gap-1 text-xs font-medium", updateAcknowledged ? "text-muted" : "text-accent")}>
             <ArrowUpCircle aria-hidden className="size-3.5 shrink-0" />
             {t("updateAvailable")}
           </span>

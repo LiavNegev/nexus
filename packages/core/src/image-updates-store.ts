@@ -105,7 +105,16 @@ export async function checkImageUpdates(db: Database, fetchImpl: typeof fetch = 
  * (the container was updated since), so it counts only while the image id still matches.
  */
 export async function containersWithUpdates(db: Database, containers: readonly Pick<ContainerInfo, "name" | "imageId">[]): Promise<Set<string>> {
+  return new Set((await availableUpdates(db, containers)).keys());
+}
+
+/** Like containersWithUpdates, with the digest of the newer image (it tells one update from the next). */
+export async function availableUpdates(db: Database, containers: readonly Pick<ContainerInfo, "name" | "imageId">[]): Promise<Map<string, string>> {
   const rows = await db.select().from(imageUpdateChecks);
   const current = new Map(containers.map((c) => [c.name, c.imageId]));
-  return new Set(rows.filter((row) => row.status === "available" && current.get(row.containerName) === row.imageId).map((row) => row.containerName));
+  return new Map(
+    rows
+      .filter((row) => row.status === "available" && current.get(row.containerName) === row.imageId)
+      .map((row) => [row.containerName, row.remoteDigest ?? row.imageId]),
+  );
 }

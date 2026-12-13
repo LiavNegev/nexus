@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ContainerPage({ params }: Props) {
-  await requireAdmin();
+  const user = await requireAdmin();
   const name = decodeURIComponent((await params).name);
-  return <ContainerDetail name={name} initial={await getServerOverview()} />;
+  return <ContainerDetail name={name} initial={await getServerOverview(user.id)} />;
 }

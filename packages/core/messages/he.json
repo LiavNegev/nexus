@@ -346,7 +346,40 @@
     "updateAvailableTitle": "יש גרסה חדשה לאימג' של הקונטיינר",
     "updateInStore": "הקונטיינר הותקן מהחנות, אז מעדכנים אותו משם בלחיצה.",
     "updateByHand": "הקונטיינר הותקן ידנית, אז מעדכנים אותו בשרת עצמו: <code>docker compose pull</code> ואז <code>docker compose up -d</code> בתיקייה שלו.",
-    "openInStore": "לעדכון בחנות"
+    "openInStore": "לעדכון בחנות",
+    "issues": {
+      "title": "בעיות",
+      "activeCount": "{count, plural, one {בעיה פעילה אחת} other {# פעילות}}",
+      "allGood": "הכול תקין",
+      "acknowledgedCount": "{count} סומנו כנראו",
+      "acknowledgedGroup": "סומנו כנראו ({count})",
+      "acknowledge": "סימון כנראה",
+      "acknowledged": "סומן כנראה",
+      "undo": "ביטול",
+      "failed": "השמירה נכשלה. אפשר לנסות שוב.",
+      "changed": "הבעיה השתנתה מאז שהוצגה. כדאי לבדוק שוב.",
+      "host": "שרת",
+      "severity": {
+        "critical": "קריטי",
+        "warning": "אזהרה",
+        "info": "מידע"
+      },
+      "reason": {
+        "crashed": "נעצר עם קוד יציאה {code}",
+        "oomKilled": "נעצר: נגמר לו הזיכרון",
+        "dead": "Docker סימן אותו כמת",
+        "restartLoop": "נתקע בלולאת הפעלות מחדש ({count} הפעלות)",
+        "unhealthy": "בדיקת התקינות שלו נכשלת",
+        "stoppedExpected": "עצור, אף שהוגדר לרוץ תמיד (קוד יציאה {code})",
+        "cpuHigh": "מעבד על {value}% מליבה כבר {minutes} דקות",
+        "memHigh": "זיכרון על {value}% מהמגבלה כבר {minutes} דקות",
+        "hostCpuHigh": "מעבד על {value}% כבר {minutes} דקות",
+        "hostMemHigh": "זיכרון על {value}% כבר {minutes} דקות",
+        "diskCritical": "הדיסק מלא ב-{value}%",
+        "diskWarning": "הדיסק מלא ב-{value}%",
+        "updateAvailable": "יש גרסה חדשה לאימג'"
+      }
+    }
   },
   "shopping": {
     "tabs": {
