@@ -1251,11 +1251,46 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Admin only. */
+        /** Admin only. Errors carry a `detail` with the reason. */
         get: operations["streamContainerLogs"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/containers/{name}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin only. Queues pulling the same tag again and recreating the container (store apps use the store's update). Progress at /apps/jobs/{jobId}. */
+        post: operations["updateContainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/issues/acks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin only. Acknowledge an issue in the state the caller saw; 409 issue_changed if it changed since. */
+        post: operations["acknowledgeServerIssue"];
+        /** Admin only. Makes the issue active again. */
+        delete: operations["undoServerIssueAck"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4501,7 +4536,12 @@ export interface operations {
     };
     streamContainerLogs: {
         parameters: {
-            query?: never;
+            query?: {
+                tail?: number;
+                follow?: "true" | "false";
+                /** @description Unix seconds with optional fraction; only lines from then on */
+                since?: string;
+            };
             header?: never;
             path: {
                 name: string;
@@ -4519,6 +4559,89 @@ export interface operations {
                     "text/plain": string;
                 };
             };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        jobId: string;
+                    };
+                };
+            };
+            /** @description protected: part of the panel itself */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description no_update, busy, pinned or not_installed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    acknowledgeServerIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    issueKey: string;
+                    signature: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    undoServerIssueAck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    issueKey: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
         };
     };
     listApps: {

@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, ArrowUpCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AppIconView } from "@/components/app-icon";
 import { Card } from "@/components/ui";
 import { formatBytes, formatPercent, relativeTime } from "@/lib/format";
@@ -14,13 +14,20 @@ import { HistoryCharts } from "../history-charts";
 import { containerIssueState } from "../issues-section";
 import { useServerOverview } from "../use-server-data";
 import { LogViewer } from "./log-viewer";
+import { UpdatePanel, useContainerUpdate } from "./update-panel";
 
 export function ContainerDetail({ name, initial }: { name: string; initial: ServerOverview }) {
   const t = useTranslations("server");
   const format = useFormatter();
   const now = useNow({ updateInterval: 10_000 });
   const { overview, refresh } = useServerOverview(initial);
-  const container = overview.containers.find((c) => c.name === name);
+  const found = overview.containers.find((c) => c.name === name);
+  const update = useContainerUpdate(name, refresh);
+  // During an update the container is briefly gone (old one renamed, new one not created yet):
+  // keep showing the last state seen instead of "not found" until it is back.
+  const [lastSeen, setLastSeen] = useState(found);
+  if (found && found !== lastSeen) setLastSeen(found);
+  const container = found ?? (update.busy ? lastSeen : undefined);
   const { muted } = containerIssueState(overview.issues, name);
 
   const back = (
@@ -74,28 +81,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
         </div>
       </div>
 
-      {container.updateAvailable && (
-        <Card className="flex flex-wrap items-center gap-3 border-accent/40 bg-accent/5">
-          <ArrowUpCircle aria-hidden className="size-5 shrink-0 text-accent" />
-          <div className="min-w-0 flex-1">
-            <div className="font-medium">{t("updateAvailableTitle")}</div>
-            <div className="text-sm text-muted">{container.storeApp
-                ? t("updateInStore")
-                : t.rich("updateByHand", {
-                    code: (chunks) => (
-                      <code dir="ltr" className="rounded bg-surface-2 px-1 font-mono text-xs">
-                        {chunks}
-                      </code>
-                    ),
-                  })}</div>
-          </div>
-          {container.storeApp && (
-            <Link href={`/apps/${encodeURIComponent(container.storeApp)}`} className="inline-flex items-center gap-0.5 text-sm font-medium text-text underline-offset-4 hover:underline">
-              {t("openInStore")}
-            </Link>
-          )}
-        </Card>
-      )}
+      <UpdatePanel container={container} update={update} />
 
       <section className="grid gap-4 lg:grid-cols-[1fr_2fr]">
         <Card className="grid grid-cols-2 gap-4">

@@ -19,6 +19,7 @@ import type { AppDefinition } from "@panel/core/apps/types";
 import { createNotification } from "@panel/core/notifications";
 import type { Database } from "@panel/db";
 import { config } from "./config";
+import { containerNameOf, isContainerJob, updateContainer } from "./container-update";
 import { docker, dockerOk } from "./docker";
 import { appDir, ensureDir, readJsonFile, removeAppDir, writePrivateFile } from "./files";
 import { usedPorts } from "./ports";
@@ -238,8 +239,35 @@ async function uninstall(db: Database, job: ClaimedJob, app: AppDefinition, log:
   return deleteData ? "uninstalled, data deleted" : "uninstalled, data kept";
 }
 
+/** A container update from the Server page (not a store app). Never throws. */
+async function runContainerJob(db: Database, job: ClaimedJob): Promise<void> {
+  const log = new JobLog(db, job.id);
+  const name = containerNameOf(job);
+  let error: string | null = null;
+  try {
+    if (job.action !== "update") throw new Error(`unknown container action ${String(job.action)}`);
+    log.line(`▶ update ${name}`);
+    log.line(`✓ ${await updateContainer(job, log)}`);
+  } catch (caught) {
+    error = caught instanceof Error ? caught.message : String(caught);
+    log.line(`✗ ${error}`);
+  }
+  await log.flush();
+  await finishJob(db, job.id, error);
+  await createNotification(db, {
+    userId: job.userId,
+    module: "server",
+    kind: error ? "apps.jobFailed" : "apps.updateDone",
+    severity: error ? "warning" : "info",
+    params: { name, action: "update" },
+    link: `/server/${encodeURIComponent(name)}`,
+  }).catch((notifyError: unknown) => console.error("[agent] notification failed:", notifyError));
+  console.log(`[agent] update container ${name}: ${error ?? "ok"}`);
+}
+
 /** Runs one claimed job to the end and records the outcome. Never throws. */
 export async function runJob(db: Database, job: ClaimedJob): Promise<void> {
+  if (isContainerJob(job)) return runContainerJob(db, job);
   const log = new JobLog(db, job.id);
   const app = getApp(job.appId);
   let error: string | null = null;

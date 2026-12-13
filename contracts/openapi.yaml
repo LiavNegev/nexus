@@ -998,9 +998,42 @@ paths:
       tags: [server]
       operationId: streamContainerLogs
       x-contract: loose
-      summary: Admin only.
+      summary: Admin only. Errors carry a `detail` with the reason.
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: tail, in: query, schema: { type: integer, minimum: 0, maximum: 5000, default: 300 } }
+        - { name: follow, in: query, schema: { type: string, enum: ["true", "false"], default: "false" } }
+        - { name: since, in: query, description: Unix seconds with optional fraction; only lines from then on, schema: { type: string, pattern: '^\d{1,12}(\.\d{1,9})?$' } }
+      responses:
+        "200": { description: Log stream, content: { text/plain: { schema: { type: string } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /server/containers/{name}/update:
+    post:
+      tags: [server]
+      operationId: updateContainer
+      x-contract: loose
+      summary: Admin only. Queues pulling the same tag again and recreating the container (store apps use the store's update). Progress at /apps/jobs/{jobId}.
       parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
-      responses: { "200": { description: Log stream, content: { text/plain: { schema: { type: string } } } } }
+      responses:
+        "202": { description: Queued, content: { application/json: { schema: { type: object, required: [jobId], properties: { jobId: { type: string, format: uuid } } } } } }
+        "403": { description: "protected: part of the panel itself", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "no_update, busy, pinned or not_installed", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /server/issues/acks:
+    post:
+      tags: [server]
+      operationId: acknowledgeServerIssue
+      x-contract: loose
+      summary: Admin only. Acknowledge an issue in the state the caller saw; 409 issue_changed if it changed since.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [issueKey, signature], properties: { issueKey: { type: string }, signature: { type: string } } } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [server]
+      operationId: undoServerIssueAck
+      x-contract: loose
+      summary: Admin only. Makes the issue active again.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [issueKey], properties: { issueKey: { type: string } } } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
 
   # ---------------------------------------------------------------- apps (admin)
   /apps:

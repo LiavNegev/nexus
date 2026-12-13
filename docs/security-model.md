@@ -161,8 +161,10 @@ accountability and incident review, not tamper-proof evidence.
 Controlling containers means access to the Docker socket, which is equal to root on the
 host. Only two small services hold it: an **allow-list proxy** (it forwards just the few
 calls the panel needs: list, start, stop, restart, logs, and refuses everything else) and the
-**app agent**, which can only install apps from the built-in catalog, runs with dropped
-capabilities and a read-only file system. The web app itself has no socket access, so a bug in
+**app agent**, which can only install apps from the built-in catalog and update an existing
+container on a newer image of its own tag (ADR-024: same settings, old one put back on failure),
+runs with dropped capabilities and a read-only file system. It takes work only from jobs in the
+database, never from the network. The web app itself has no socket access, so a bug in
 the web app cannot hand out root on the host directly. In the development stack the proxy is
 read-only and the agent is off.
 

@@ -48,6 +48,7 @@ export type AuditAction =
   | "smart_home.connection_save"
   | "smart_home.connection_delete"
   | "server.container_action"
+  | "server.container_update"
   | "app.install"
   | "app.uninstall"
   | "app.action";

@@ -343,9 +343,7 @@
     "logsCount": "{shown} of {total} lines",
     "updateAvailable": "Update available",
     "updateAvailableTitle": "A newer image is available for this container",
-    "updateInStore": "The store installed it, so update it there with one click.",
     "updateByHand": "It was installed by hand, so update it on the server: <code>docker compose pull</code>, then <code>docker compose up -d</code> in its folder.",
-    "openInStore": "Update in the store",
     "logsError": "Could not load logs. Reason:",
     "issues": {
       "title": "Issues",
@@ -379,6 +377,30 @@
         "diskWarning": "Disk is {value}% full",
         "updateAvailable": "A newer image is available"
       }
+    },
+    "update": {
+      "button": "Update",
+      "hint": "Pull the newest image for this tag and recreate the container with its settings.",
+      "storeHint": "The app store installed it; the update uses the store's own files.",
+      "confirmTitle": "Update {name}?",
+      "currentImage": "Current image",
+      "confirmBody": "Docker pulls the newest image for this same tag and recreates the container with its current settings, volumes, ports and environment. It will be down briefly while it is recreated. If the new one does not start, the old one is put back.",
+      "confirmStoreBody": "The app store pulls the newest images and recreates this app's containers from its own files. It will be down briefly while that happens.",
+      "confirm": "Update",
+      "queued": "Waiting for the app agent to start…",
+      "running": "Updating…",
+      "done": "Updated.",
+      "failed": "The update failed: {error}",
+      "rejected": "Could not start the update: {error}",
+      "errors": {
+        "busy": "an update for it is already running",
+        "no_update": "there is no newer image any more",
+        "protected": "it is part of the panel itself",
+        "pinned": "its image is pinned to a digest",
+        "not_installed": "the store no longer lists it as installed",
+        "not_found": "the container no longer exists"
+      },
+      "doneTitle": "Container updated"
     }
   },
   "shopping": {

@@ -116,6 +116,30 @@ export async function queueAction(
   });
 }
 
+/**
+ * Container updates from the Server page share this queue (and the agent that runs it), so no
+ * new table is needed. Their app id is "container:<name>", which no catalog app can have.
+ */
+export const CONTAINER_JOB_PREFIX = "container:";
+
+export interface ContainerUpdateOptions {
+  /** The container as the person saw it when they confirmed: the agent refuses if it changed since. */
+  containerId: string;
+  /** Image reference to pull again, tag included: the update never moves to another tag. */
+  image: string;
+}
+
+/** Queues "pull the same tag again and recreate the container"; one job per container at a time. */
+export async function queueContainerUpdate(db: Database, userId: string, name: string, options: ContainerUpdateOptions): Promise<QueueResult> {
+  const appId = `${CONTAINER_JOB_PREFIX}${name}`;
+  return db.transaction(async (tx) => {
+    await lockApp(tx, appId);
+    if (await hasActiveJob(tx, appId)) return { ok: false, error: "busy" } as const;
+    const [job] = await tx.insert(jobs).values({ userId, appId, action: "update", options: { ...options } }).returning({ id: jobs.id });
+    return { ok: true, jobId: job!.id } as const;
+  });
+}
+
 /** Serializes queueing for one app until the transaction ends, so two requests cannot both pass the checks. */
 async function lockApp(tx: Pick<Database, "execute">, appId: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`app:${appId}`}))`);

@@ -365,3 +365,27 @@ Parallel waves (max 3, disjoint scopes): WP0 → WP1 → {WP2, WP3, WP7} → {WP
 | Dev stack touching live host | ADR-016 (read-only docker proxy, no agent) |
 | Mobile build heavy on the server | Gradle daemon limits; build only in WP8 |
 | Encryption key loss | Documented backup of `.env` separately from DB backups |
+
+**ADR-024 Server page: Issues, acknowledgements and container Update (2026-12-13).** Owner's
+request, with the options below chosen by the owner.
+1. **Issues** are worked out from data the panel already has (Docker state, worker samples,
+   update checks) by `packages/core/src/server-issues.ts`; every threshold is in
+   `ISSUE_THRESHOLDS`. Severity: critical (non-zero exit, OOM kill, dead, restart loop,
+   unhealthy, disk > 90%), warning (stopped although its restart policy wants it up, CPU or
+   memory high for 10 minutes, disk > 80%), info (update available).
+2. **Acknowledgements** are per user in a new table `server_issue_acks` (migration 0016; the
+   owner pre-approved a table). One row per (user, issue) with the issue's *signature*: exit code
+   and run, image digest, and so on. An acknowledgement holds only while the signature matches and
+   the severity is not higher; rows of issues that are gone are deleted on the next page load.
+3. **Update** is done by the **app agent**, not the web app: the web app queues a job in the
+   existing `app_jobs` table (app id `container:<name>`, no schema change) and the agent pulls the
+   **same tag** again and recreates the container from `docker inspect`, keeping env, volumes
+   (anonymous ones too), ports, networks, restart policy and Compose's labels. Values identical
+   to the old image's defaults are left for the new image to supply. The old container is kept,
+   renamed and stopped, until the new one has run for 15 s (and is healthy, if it has a health
+   check); otherwise it is put back. Rejected: running Compose in the agent (needs the stacks'
+   folders, and their `.env` secrets, mounted into the socket holder; Compose removes the old
+   container before the new one is proven) and widening the web's Docker proxy (a web bug would
+   then be root on the host). Store apps keep updating through the store's own job. The panel's
+   own containers are never updated from inside the panel.
+
