@@ -3,6 +3,11 @@
     "name": "Nexus",
     "tagline": "Run your home from one place"
   },
+  "brand": {
+    "home": "Nexus home",
+    "wordmark": "NEXUS",
+    "byline": "BY LIAV LAB"
+  },
   "nav": {
     "home": "Home",
     "main": "Main navigation",
@@ -125,12 +130,12 @@
     "greeting": "Hello, {name}",
     "modules": "Modules",
     "system": "System",
-    "worker": "Background service",
     "workerOk": "Running, last seen {time}",
     "workerStale": "Not responding since {time}",
     "workerNever": "Has not reported yet",
     "unread": "{count, plural, =0 {No new notifications} one {1 new notification} other {# new notifications}}",
-    "viewAll": "All notifications"
+    "kpis": "Key figures",
+    "shortcuts": "Shortcuts"
   },
   "notifications": {
     "title": "Notifications",
@@ -413,6 +418,9 @@
       "day": "Day",
       "agenda": "Agenda"
     },
+    "hideRoutines": "Hide routines",
+    "showTasks": "Show tasks",
+    "moreActions": "More actions",
     "view": "View",
     "today": "Today",
     "tomorrow": "Tomorrow",
@@ -1244,7 +1252,7 @@
     "addPlaceholder": "New task…",
     "add": "Add",
     "showCompleted": "Show completed tasks",
-    "noTasks": "No tasks in this list.",
+    "noTasks": "Nothing to do here. Add a task above.",
     "noLists": "No task lists yet.",
     "loading": "Loading tasks…",
     "markDone": "Mark as done",
@@ -1282,7 +1290,8 @@
       "google_error": "Google rejected the request. Try again in a moment.",
       "invalid_body": "That value is not valid.",
       "failed": "That did not work.",
-      "network": "The panel is not reachable. Check the network and try again."
+      "network": "The panel is not reachable. Check the network and try again.",
+      "timeout": "Google is taking too long to answer. Try again in a moment."
     },
     "retry": "Try again"
   },

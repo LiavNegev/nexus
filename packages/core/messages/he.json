@@ -3,6 +3,11 @@
     "name": "Nexus",
     "tagline": "ניהול הבית במקום אחד"
   },
+  "brand": {
+    "home": "Nexus, דף הבית",
+    "wordmark": "NEXUS",
+    "byline": "BY LIAV LAB"
+  },
   "nav": {
     "home": "בית",
     "main": "ניווט ראשי",
@@ -125,12 +130,12 @@
     "greeting": "שלום, {name}",
     "modules": "מודולים",
     "system": "מערכת",
-    "worker": "שירות הרקע",
     "workerOk": "פעיל, נראה לאחרונה {time}",
     "workerStale": "לא מגיב מאז {time}",
     "workerNever": "עדיין לא דיווח",
     "unread": "{count, plural, =0 {אין התראות חדשות} one {התראה חדשה אחת} other {# התראות חדשות}}",
-    "viewAll": "לכל ההתראות"
+    "kpis": "מדדים",
+    "shortcuts": "קיצורי דרך"
   },
   "notifications": {
     "title": "התראות",
@@ -413,6 +418,9 @@
       "day": "יום",
       "agenda": "אג'נדה"
     },
+    "hideRoutines": "הסתר שגרות",
+    "showTasks": "הצג משימות",
+    "moreActions": "פעולות נוספות",
     "view": "תצוגה",
     "today": "היום",
     "tomorrow": "מחר",
@@ -1244,7 +1252,7 @@
     "addPlaceholder": "משימה חדשה…",
     "add": "הוספה",
     "showCompleted": "הצג משימות שהושלמו",
-    "noTasks": "אין משימות ברשימה הזו.",
+    "noTasks": "אין כאן מה לעשות. אפשר להוסיף משימה למעלה.",
     "noLists": "אין עדיין רשימות משימות.",
     "loading": "טוען משימות…",
     "markDone": "סימון כהושלמה",
@@ -1282,7 +1290,8 @@
       "google_error": "Google דחה את הבקשה. נסה שוב בעוד רגע.",
       "invalid_body": "הערך שהוזן לא תקין.",
       "failed": "הפעולה נכשלה.",
-      "network": "אין חיבור לפאנל. בדוק את הרשת ונסה שוב."
+      "network": "אין חיבור לפאנל. בדוק את הרשת ונסה שוב.",
+      "timeout": "Google מגיב לאט מדי. נסה שוב בעוד רגע."
     },
     "retry": "נסה שוב"
   },
