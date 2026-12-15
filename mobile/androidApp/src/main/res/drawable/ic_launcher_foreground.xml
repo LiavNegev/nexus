@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- A plain "N" inside the adaptive-icon safe zone. -->
-    <path android:fillColor="#FFFFFF" android:pathData="M36,34h8l20,28V34h8v40h-8L44,46v28h-8z" />
+    <!-- The Nexus mark from brand/svg, centred in the adaptive-icon safe zone (same transform as the SVG). -->
+    <group android:translateX="21.6" android:translateY="21.6" android:scaleX="0.648" android:scaleY="0.648">
+        <path android:pathData="M26,70L26,24" android:strokeColor="#D4D4D8" android:strokeWidth="7" />
+        <path android:pathData="M74,76L74,30" android:strokeColor="#D4D4D8" android:strokeWidth="7" />
+        <path android:pathData="M26,24L74,76" android:strokeColor="#FF6B1A" android:strokeWidth="7" android:strokeLineCap="round" />
+        <path android:fillColor="#FF6B1A" android:pathData="M17,24a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        <path android:fillColor="#FF6B1A" android:pathData="M65,76a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        <path android:pathData="M18.5,76a7.5,7.5 0 1,0 15,0a7.5,7.5 0 1,0 -15,0z" android:strokeColor="#D4D4D8" android:strokeWidth="5" />
+        <path android:pathData="M66.5,24a7.5,7.5 0 1,0 15,0a7.5,7.5 0 1,0 -15,0z" android:strokeColor="#D4D4D8" android:strokeWidth="5" />
+    </group>
 </vector>
