@@ -3,13 +3,13 @@
 import { useTimeFormat } from "@/components/display-prefs";
 import type { Brief, BriefFigure, BriefItem } from "@panel/core/briefs/types";
 import { RESOURCE_HIGH_PCT } from "@panel/core/briefs/types";
+import { displayEventTitle } from "@panel/core/calendar-display";
 import type { EventView } from "@panel/core/calendar-store";
 import { getModule } from "@panel/core/modules";
-import { Check, CircleAlert, Eye, EyeOff, RotateCw } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, Eye, EyeOff, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { GoLink } from "@/components/go-link";
 import { ModuleIcon } from "@/components/module-icon";
 import { Button, Led, type LedTone } from "@/components/ui";
 import { ProgressBar } from "./progress-bar";
@@ -34,9 +34,12 @@ export interface BriefViewProps {
 
 const LED: Record<Brief["status"], LedTone> = { ok: "ok", warning: "warning", error: "danger", not_configured: "off" };
 
+/** Calendar and tasks are the main cards of the home page; everything else is a compact KPI card. */
+const MAIN_MODULES = new Set(["calendar", "tasks"]);
+
 /**
  * One module's brief as a card on the home page. It only draws; useBrief decides when to ask
- * for data.
+ * for data. The status is a dot in the header; text appears only when something is wrong.
  */
 export function BriefView({ module, title, sharedBy, brief, failed, onRetry, className }: BriefViewProps) {
   const t = useTranslations("briefs");
@@ -44,28 +47,43 @@ export function BriefView({ module, title, sharedBy, brief, failed, onRetry, cla
   const info = getModule(module);
   const name = title || tRoot(`modules.${module}.name`);
   const href = brief?.href ?? info?.href ?? "/";
+  const main = MAIN_MODULES.has(module);
 
   return (
-    <section aria-label={name} aria-busy={!brief && !failed} className={cn("glow card flex h-full min-w-0 flex-col gap-3 p-5", className)}>
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="rounded-lg bg-surface-2 p-2 text-muted">{info && <ModuleIcon name={info.icon} className="size-5" />}</span>
+    <section aria-label={name} aria-busy={!brief && !failed} className={cn("glow card flex h-full min-w-0 flex-col gap-3", main ? "p-5" : "p-4", className)}>
+      <header className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="shrink-0 rounded-lg bg-surface-2 p-1.5 text-muted">{info && <ModuleIcon name={info.icon} className="size-4" />}</span>
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold">{name}</h3>
+            <h3 className="type-card-title truncate">{name}</h3>
             {sharedBy && <p className="truncate text-xs text-muted">{t("sharedBy", { name: sharedBy.name })}</p>}
           </div>
+          {brief && brief.status !== "not_configured" && <StatusDot brief={brief} failed={failed} t={t} />}
         </div>
-        <GoLink href={href} className="shrink-0">
-          {t("open")}
-        </GoLink>
+        <Link href={href} className="glow -me-1 inline-flex shrink-0 items-center rounded-md p-1 text-muted hover:text-text" title={t("open")}>
+          <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          <span className="sr-only">{t("openModule", { module: name })}</span>
+        </Link>
       </header>
 
       {!brief && !failed && <Skeleton label={t("loading")} />}
       {!brief && failed && <LoadError t={t} onRetry={onRetry} />}
       {brief && brief.status === "not_configured" && <NotConfigured t={t} brief={brief} sharedBy={sharedBy ?? null} />}
+      {brief && brief.status !== "not_configured" && <Problem brief={brief} failed={failed} onRetry={onRetry} t={t} />}
       {brief && brief.status !== "not_configured" && <Body module={module} brief={brief} t={t} />}
-      {brief && brief.status !== "not_configured" && <Footer brief={brief} failed={failed} onRetry={onRetry} t={t} />}
     </section>
+  );
+}
+
+/** Status as a dot; "Updated X ago" is its tooltip and screen-reader text, not a line on every card. */
+function StatusDot({ brief, failed, t }: { brief: Brief; failed: boolean; t: T }) {
+  const format = useFormatter();
+  const text = brief.updatedAt ? t("updated", { time: relativeTime(format, new Date(brief.updatedAt), new Date()) }) : t("neverUpdated");
+  return (
+    <span title={text} className="inline-flex shrink-0 items-center">
+      <Led tone={failed ? "warning" : LED[brief.status]} />
+      <span className="sr-only">{text}</span>
+    </span>
   );
 }
 
@@ -110,26 +128,23 @@ function NotConfigured({ t, brief, sharedBy }: { t: T; brief: Brief; sharedBy: {
   );
 }
 
-function Footer({ brief, failed, onRetry, t }: { brief: Brief; failed: boolean; onRetry: () => void; t: T }) {
-  const format = useFormatter();
+/** One line, only when something is wrong: icon, what happened, and a way out when retrying helps. */
+function Problem({ brief, failed, onRetry, t }: { brief: Brief; failed: boolean; onRetry: () => void; t: T }) {
+  if (brief.status === "ok" && !failed) return null;
   const reason = brief.reason ? (t.has(`reasons.${brief.reason}`) ? t(`reasons.${brief.reason}`) : brief.reason) : null;
+  const text = failed ? t("refreshFailed") : (reason ?? t(`status.${brief.status}`));
+  const canRetry = failed || brief.status === "error";
   return (
-    <footer className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 text-xs text-muted">
-      <p className="flex min-w-0 items-center gap-2">
-        <Led tone={LED[brief.status]} />
-        <span className={cn(brief.status !== "ok" && "text-text")}>{t(`status.${brief.status}`)}</span>
-        {reason && brief.status !== "ok" && <span className="truncate">· {reason}</span>}
-      </p>
-      <p className="flex items-center gap-2">
-        {failed && (
-          <button type="button" onClick={onRetry} className="inline-flex cursor-pointer items-center gap-1 text-danger underline-offset-4 hover:underline">
-            <RotateCw aria-hidden className="size-3" />
-            {t("refreshFailed")}
-          </button>
-        )}
-        <span>{brief.updatedAt ? t("updated", { time: relativeTime(format, new Date(brief.updatedAt), new Date()) }) : t("neverUpdated")}</span>
-      </p>
-    </footer>
+    <div role={brief.status === "error" || failed ? "alert" : "status"} className="flex items-start gap-2 text-xs text-text">
+      <CircleAlert aria-hidden className={cn("mt-0.5 size-3.5 shrink-0", brief.status === "error" || failed ? "text-danger" : "text-warning")} />
+      <p className="min-w-0 flex-1">{text}</p>
+      {canRetry && (
+        <button type="button" onClick={onRetry} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-muted underline-offset-4 hover:text-text hover:underline">
+          <RotateCw aria-hidden className="size-3" />
+          {t("retry")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -139,6 +154,8 @@ function Body({ module, brief, t }: { module: string; brief: Brief; t: T }) {
   switch (module) {
     case "calendar":
       return <CalendarBody brief={brief} t={t} />;
+    case "tasks":
+      return <TasksBody brief={brief} t={t} />;
     case "server":
       return <ServerBody brief={brief} t={t} />;
     case "nutrition":
@@ -195,11 +212,11 @@ function GenericBody({ brief, t }: { brief: Brief; t: T }) {
   const Label = brief.private ? "span" : "dt";
   const Value = brief.private ? "span" : "dd";
   const figures = (
-    <Group className="grid grid-cols-2 gap-3">
-      {brief.figures.map((f) => (
+    <Group className="flex flex-col gap-2">
+      {brief.figures.map((f, index) => (
         <Cell key={f.key} className="block min-w-0">
           <Label className="block truncate text-xs text-muted">{figureLabel(t, module, f.key)}</Label>
-          <Value className="block text-xl font-bold">
+          <Value className={cn("block", index === 0 ? "type-kpi" : "text-base font-semibold")}>
             {hidden ? (
               <>
                 <span aria-hidden className="inline-block blur-sm select-none">
@@ -280,29 +297,66 @@ function Items({ items, more, empty }: { items: BriefItem[]; more: number; empty
 
 function CalendarBody({ brief, t }: { brief: Brief; t: T }) {
   const time = useTimeFormat();
+  const locale = useLocale();
   const detail = (brief.detail ?? {}) as { today?: EventView[]; tomorrow?: EventView[] };
   const groups = [
     { label: t("calendar.today"), events: detail.today ?? [] },
     { label: t("calendar.tomorrow"), events: detail.tomorrow ?? [] },
   ].filter((g) => g.events.length > 0);
+  const today = brief.figures.find((f) => f.key === "today")?.value ?? detail.today?.length ?? 0;
   if (groups.length === 0) return <p className="text-sm text-muted">{t("calendar.empty")}</p>;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline gap-2">
+        <span className="type-kpi font-mono tabular-nums">{today}</span>
+        <span className="text-xs text-muted">{figureLabel(t, "calendar", "today")}</span>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
       {groups.map((group) => (
         <div key={group.label} className="min-w-0">
           <h4 className="mb-1.5 text-sm font-semibold">{group.label}</h4>
           <ul className="flex flex-col gap-1.5">
-            {group.events.slice(0, 6).map((event) => (
+            {group.events.slice(0, 4).map((event) => (
               <li key={event.id} className="flex gap-3 text-sm">
                 <span className={cn("w-14 shrink-0 text-muted", !event.allDay && "font-mono tabular-nums")}>{event.allDay ? t("calendar.allDay") : time.format(new Date(event.start))}</span>
                 <span dir="auto" className="min-w-0 truncate font-medium">
-                  {event.title || "—"}
+                  {event.title ? displayEventTitle(event.title, locale) : "—"}
                 </span>
               </li>
             ))}
           </ul>
         </div>
       ))}
+      </div>
+    </div>
+  );
+}
+
+function TasksBody({ brief, t }: { brief: Brief; t: T }) {
+  const due = brief.figures.find((f) => f.key === "dueToday")?.value ?? 0;
+  const overdue = brief.figures.find((f) => f.key === "overdue")?.value ?? 0;
+  // Nothing due and nothing late: a friendly empty state instead of two zeros.
+  if (due === 0 && overdue === 0 && brief.items.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col items-start justify-center gap-1 py-2">
+        <Check aria-hidden className="size-6 text-success" />
+        <p className="text-sm text-muted">{t("tasks.empty")}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <dl className="flex items-end gap-6">
+        <div>
+          <dd className="type-kpi font-mono tabular-nums">{due}</dd>
+          <dt className="text-xs text-muted">{figureLabel(t, "tasks", "dueToday")}</dt>
+        </div>
+        <div>
+          <dd className={cn("type-kpi font-mono tabular-nums", overdue > 0 && "text-danger")}>{overdue}</dd>
+          <dt className="text-xs text-muted">{figureLabel(t, "tasks", "overdue")}</dt>
+        </div>
+      </dl>
+      <Items items={brief.items} more={brief.more} empty={null} />
     </div>
   );
 }
@@ -321,22 +375,26 @@ function Meter({ label, figure }: { label: string; figure: BriefFigure }) {
 
 function ServerBody({ brief, t }: { brief: Brief; t: T }) {
   const containers = (brief.detail as { containers?: { running: number; stopped: number } | null } | null)?.containers ?? null;
-  const uptime = brief.figures.find((f) => f.key === "uptime");
+  const meters = brief.figures.filter((f) => f.max);
+  const [cpu, ram, ...rest] = meters;
   return (
     <div className="flex flex-col gap-2.5">
-      {brief.figures
-        .filter((f) => f.max)
-        .map((f) => (
-          <Meter key={f.key} label={figureLabel(t, "server", f.key)} figure={f} />
-        ))}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-        {uptime && (
-          <span className="text-muted">
-            {figureLabel(t, "server", "uptime")} <FigureValue figure={uptime} className="text-text" />
-          </span>
+      <div className="grid grid-cols-2 gap-3">
+        {[cpu, ram].map(
+          (f) =>
+            f && (
+              <div key={f.key} className="min-w-0">
+                <FigureValue figure={f} className="type-kpi" />
+                <p className="text-xs text-muted">{figureLabel(t, "server", f.key)}</p>
+                <ProgressBar value={f.value} tone={barTone(f)} label={figureLabel(t, "server", f.key)} className="mt-1" />
+              </div>
+            ),
         )}
-        <span className="text-muted">{containers ? t("server.containers", { running: containers.running, stopped: containers.stopped }) : t("server.dockerDown")}</span>
       </div>
+      {rest.map((f) => (
+        <Meter key={f.key} label={figureLabel(t, "server", f.key)} figure={f} />
+      ))}
+      <p className="text-xs text-muted">{containers ? t("server.containers", { running: containers.running, stopped: containers.stopped }) : t("server.dockerDown")}</p>
     </div>
   );
 }
@@ -350,7 +408,7 @@ function NutritionBody({ brief, t }: { brief: Brief; t: T }) {
     <div className="flex flex-col gap-3">
       {calories && (
         <div>
-          <FigureValue figure={calories} className="text-xl font-bold" />
+          <FigureValue figure={calories} className="type-kpi" />
           {goal ? (
             <>
               <ProgressBar value={calories.value === null ? null : (calories.value / goal) * 100} label={figureLabel(t, "nutrition", "calories")} className="mt-1" />
