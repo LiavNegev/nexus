@@ -158,10 +158,69 @@ export async function deleteTaskList(accessToken: string, listId: string): Promi
 
 // ----- tasks -----
 
+// ----- display order -----
+
+/** One task as the list draws it: how deep it sits and which sibling group it belongs to. */
+export interface TaskRow {
+  task: TaskView;
+  /** 0 = top level, 1 = subtask, ... */
+  depth: number;
+  /** The parent it is drawn under; null at the top level (orphans included). */
+  groupParentId: string | null;
+  /** Its parent is not in the list (e.g. a completed parent hidden by showCompleted=false). */
+  orphan: boolean;
+}
+
+/** Google's `position` is a zero-padded string: plain string order is the real order. */
+const byPosition = (a: TaskView, b: TaskView) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
 /**
- * Tasks of a list in Google's order (by position, subtasks after their parent), following
- * every page. Google hides completed tasks that were finished in another client unless
- * showHidden is set too, so both flags go together.
+ * Google returns a list's tasks FLAT and in no useful order: each task only knows its
+ * `parent` and its `position` among its siblings. This rebuilds the tree: top-level tasks by
+ * position, each followed directly by its children (by position, recursively). A task whose
+ * parent is missing from `tasks` is drawn at the top level, among the others by position.
+ */
+export function taskRows(tasks: readonly TaskView[], onOrphan?: (task: TaskView) => void): TaskRow[] {
+  const ids = new Set(tasks.map((task) => task.id));
+  const children = new Map<string | null, TaskView[]>();
+  const orphans = new Set<string>();
+  for (const task of tasks) {
+    let key = task.parentId;
+    if (key !== null && (!ids.has(key) || key === task.id)) {
+      orphans.add(task.id);
+      onOrphan?.(task);
+      key = null;
+    }
+    const group = children.get(key) ?? [];
+    group.push(task);
+    children.set(key, group);
+  }
+  const rows: TaskRow[] = [];
+  const placed = new Set<string>();
+  const walk = (parentId: string | null, depth: number) => {
+    for (const task of (children.get(parentId) ?? []).sort(byPosition)) {
+      if (placed.has(task.id)) continue; // a parent loop in bad data must not recurse forever
+      placed.add(task.id);
+      rows.push({ task, depth, groupParentId: parentId, orphan: orphans.has(task.id) });
+      walk(task.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  // Anything still unplaced sits in a parent cycle (A under B under A): show it rather than lose it.
+  for (const task of [...tasks].filter((t) => !placed.has(t.id)).sort(byPosition)) {
+    rows.push({ task, depth: 0, groupParentId: null, orphan: true });
+    onOrphan?.(task);
+  }
+  return rows;
+}
+
+/** The tasks in display order (see taskRows). */
+export const orderTasks = (tasks: readonly TaskView[], onOrphan?: (task: TaskView) => void): TaskView[] => taskRows(tasks, onOrphan).map((row) => row.task);
+
+/**
+ * Tasks of a list in display order (parents by position, each followed by its subtasks),
+ * following every page. Google hides completed tasks that were finished in another client
+ * unless showHidden is set too, so both flags go together.
  */
 export async function listTasks(accessToken: string, listId: string, options: { showCompleted?: boolean } = {}): Promise<TaskView[]> {
   const showCompleted = options.showCompleted === true;
@@ -172,7 +231,12 @@ export async function listTasks(accessToken: string, listId: string, options: { 
     showDeleted: "false",
   });
   const tasks = await paged<GoogleTask>(`/lists/${enc(listId)}/tasks`, accessToken, query);
-  return tasks.filter((task) => !task.deleted).map((task) => toTask(listId, task));
+  // Not an error: with completed tasks hidden, an open subtask of a completed parent has no parent in the reply.
+  const orphan = (task: TaskView) => console.warn(`[tasks] task ${task.id} in list ${listId}: parent ${task.parentId} not in the list, shown at the top level`);
+  return orderTasks(
+    tasks.filter((task) => !task.deleted).map((task) => toTask(listId, task)),
+    orphan,
+  );
 }
 
 export async function getTask(accessToken: string, listId: string, taskId: string): Promise<TaskView> {

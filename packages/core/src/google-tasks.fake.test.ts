@@ -61,6 +61,15 @@ describe("tasks", () => {
     expect(fake.requests.some((request) => request.includes(`parent=${parent.id}`))).toBe(true);
   });
 
+  it("lists subtasks directly under their parent, whatever order Google replies in", async () => {
+    const songs = await insertTask(TOKEN, "L1", { title: "Song" });
+    const movies = await insertTask(TOKEN, "L1", { title: "Movies" }, { previousId: songs.id });
+    const first = await insertTask(TOKEN, "L1", { title: "Song 1" }, { parentId: songs.id });
+    await insertTask(TOKEN, "L1", { title: "Song 2" }, { parentId: songs.id, previousId: first.id });
+    expect((await listTasks(TOKEN, "L1")).map((task) => task.title)).toEqual(["Song", "Song 1", "Song 2", "Movies"]);
+    expect(movies.parentId).toBeNull();
+  });
+
   it("patches title, notes and due, and clears them with null", async () => {
     const task = await insertTask(TOKEN, "L1", { title: "A", notes: "n", due: "2026-12-10" });
     const changed = await patchTask(TOKEN, "L1", task.id, { title: "B", due: "2026-12-11" });

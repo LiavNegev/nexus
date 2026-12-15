@@ -198,7 +198,11 @@ export async function startFakeGoogle(port = 0): Promise<FakeGoogle> {
       if (!id) {
         if (method === "GET") {
           const showCompleted = url.searchParams.get("showCompleted") !== "false";
-          const visible = withPosition(tasks).filter((task) => showCompleted || task.status !== "completed");
+          // The real API's reply order is not the display order (subtasks can come before their
+          // parent); reversed here so callers must sort by parent/position like they must with Google.
+          const visible = withPosition(tasks)
+            .reverse()
+            .filter((task) => showCompleted || task.status !== "completed");
           return send(response, 200, page(visible, url.searchParams));
         }
         if (method === "POST") {

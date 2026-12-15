@@ -1,6 +1,6 @@
 "use client";
 
-import type { TaskListView, TaskView } from "@panel/core/google-tasks";
+import { taskRows, type TaskListView, type TaskView } from "@panel/core/google-tasks";
 import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
@@ -8,6 +8,7 @@ import { Button, Card, Input } from "@/components/ui";
 import { useDisplayPrefs } from "@/components/display-prefs";
 import { cn } from "@/lib/cn";
 import { formatNumericDate } from "@/lib/format";
+import { textDirection } from "@/lib/text-direction";
 import { canEditAll, canEditItem, isOwner, type InstanceView } from "@/lib/instance";
 import { parseDateString } from "../calendar/date-utils";
 import { callTasks, useTasks, type TasksError } from "./use-tasks";
@@ -38,6 +39,11 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
   // Per list: with item-level shares one list can be editable and the next one view-only.
   const mayEdit = listId !== null && canEditItem(instance, listId);
   const base = (id: string) => `/lists/${encodeURIComponent(id)}`;
+  // Google replies flat; rebuild parent → children by position (the server already orders,
+  // this also yields each row's depth and the sibling group its arrows move within).
+  const rows = tasks ? taskRows(tasks) : null;
+  /** Sibling groups for reordering. Orphans are left out: their real parent is elsewhere. */
+  const siblingsOf = (groupParentId: string | null) => (rows ?? []).filter((row) => !row.orphan && row.groupParentId === groupParentId).map((row) => row.task);
 
   /** Runs a change; on failure shows the error and reloads what is really in Google. */
   const mutate = async (action: () => Promise<{ ok: boolean; error?: TasksError }>, reload: "tasks" | "lists" = "tasks") => {
@@ -67,7 +73,8 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
   };
 
   const move = (task: TaskView, direction: -1 | 1) => {
-    const siblings = (tasks ?? []).filter((item) => item.parentId === task.parentId);
+    // Same group as drawn; the server keeps the task's parent, so a move never re-parents it.
+    const siblings = siblingsOf(task.parentId);
     const index = siblings.findIndex((item) => item.id === task.id);
     const target = index + direction;
     if (target < 0 || target >= siblings.length) return;
@@ -153,10 +160,12 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
             setEditing(null);
             setListForm(null);
           }}
+          // The closed select shows the chosen list's title: give it that title's direction.
+          dir={textDirection(current?.title)}
           className={cn(fieldClass, "min-w-0 flex-1 font-medium")}
         >
           {lists.map((list) => (
-            <option key={list.id} value={list.id}>
+            <option key={list.id} value={list.id} dir="auto">
               {list.title}
             </option>
           ))}
@@ -189,6 +198,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
             required
             maxLength={200}
             autoFocus
+            dir="auto"
             defaultValue={listForm === "rename" ? (current?.title ?? "") : ""}
             placeholder={t("newListPlaceholder")}
             aria-label={t("newListPlaceholder")}
@@ -229,20 +239,20 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
         <>
           {mayEdit && listId && (
             <form method="post" onSubmit={addTask} className="flex gap-2">
-              <Input name="title" required maxLength={1024} placeholder={t("addPlaceholder")} aria-label={t("addPlaceholder")} />
+              <Input name="title" required maxLength={1024} dir="auto" placeholder={t("addPlaceholder")} aria-label={t("addPlaceholder")} />
               <Button type="submit" disabled={busy} className="shrink-0">
                 {t("add")}
               </Button>
             </form>
           )}
 
-          {tasks === null ? (
+          {rows === null ? (
             <p className="text-sm text-muted">{t("loading")}</p>
-          ) : tasks.length === 0 ? (
+          ) : rows.length === 0 ? (
             <p className="text-sm text-muted">{t("noTasks")}</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border">
-              {tasks.map((task) => {
+              {rows.map(({ task, depth, groupParentId, orphan }) => {
                 const done = task.status === "completed";
                 const overdue = !done && task.due !== null && task.due < localToday;
                 if (editing === task.id) {
@@ -257,11 +267,11 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
                       >
                         <label className="flex flex-col gap-1 text-xs font-medium">
                           {t("title")}
-                          <Input name="title" required maxLength={1024} defaultValue={task.title} autoFocus />
+                          <Input name="title" required maxLength={1024} defaultValue={task.title} autoFocus dir="auto" />
                         </label>
                         <label className="flex flex-col gap-1 text-xs font-medium">
                           {t("notes")}
-                          <textarea name="notes" maxLength={8192} rows={3} defaultValue={task.notes ?? ""} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm" />
+                          <textarea name="notes" maxLength={8192} rows={3} dir="auto" defaultValue={task.notes ?? ""} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm" />
                         </label>
                         <div className="flex flex-wrap gap-2">
                           <label className="flex flex-1 flex-col gap-1 text-xs font-medium">
@@ -273,7 +283,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
                               {t("moveToList")}
                               <select name="list" defaultValue={task.listId} className={fieldClass}>
                                 {lists.filter((list) => canEditItem(instance, list.id)).map((list) => (
-                                  <option key={list.id} value={list.id}>
+                                  <option key={list.id} value={list.id} dir="auto">
                                     {list.id === task.listId ? t("stay") : list.title}
                                   </option>
                                 ))}
@@ -294,10 +304,13 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
                     </li>
                   );
                 }
-                const siblings = tasks.filter((item) => item.parentId === task.parentId);
+                // Arrows are per sibling group: first child has no ↑, last child no ↓.
+                const siblings = orphan ? [] : siblingsOf(groupParentId);
                 const position = siblings.findIndex((item) => item.id === task.id);
                 return (
-                  <li key={task.id} className={cn("flex items-start gap-2 py-2", task.parentId && "ps-7")}>
+                  // The row takes its title's direction: a Hebrew task has its checkbox and
+                  // subtask indent on the right even on the English page, and the reverse.
+                  <li key={task.id} dir={textDirection(task.title)} className="flex items-start gap-2 py-2" style={depth ? { paddingInlineStart: `${depth * 1.75}rem` } : undefined}>
                     <button
                       type="button"
                       role="checkbox"
@@ -313,8 +326,8 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
                       {done && <Check aria-hidden className="size-3" strokeWidth={3} />}
                     </button>
                     <div className="min-w-0 flex-1">
-                      <p className={cn("wrap-break-word", done && "text-muted line-through")}>{task.title || "—"}</p>
-                      {task.notes && <p className="line-clamp-2 text-xs wrap-break-word text-muted">{task.notes}</p>}
+                      <p dir="auto" className={cn("text-start wrap-break-word", done && "text-muted line-through")}>{task.title || "—"}</p>
+                      {task.notes && <p dir="auto" className="line-clamp-2 text-start text-xs wrap-break-word text-muted">{task.notes}</p>}
                       {task.due && (
                         <p className={cn("text-xs font-mono tabular-nums", overdue ? "font-medium text-danger" : "text-muted")}>
                           {overdue && `${t("overdue")} · `}
@@ -324,13 +337,13 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
                     </div>
                     {mayEdit && (
                       <div className="flex shrink-0 items-center">
-                        <Button variant="ghost" className={iconButton} disabled={busy || position === 0} onClick={() => move(task, -1)} title={t("moveUp")} aria-label={t("moveUp")}>
+                        <Button variant="ghost" className={iconButton} disabled={busy || position <= 0} onClick={() => move(task, -1)} title={t("moveUp")} aria-label={t("moveUp")}>
                           <ArrowUp aria-hidden className="size-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           className={iconButton}
-                          disabled={busy || position === siblings.length - 1}
+                          disabled={busy || position < 0 || position === siblings.length - 1}
                           onClick={() => move(task, 1)}
                           title={t("moveDown")}
                           aria-label={t("moveDown")}

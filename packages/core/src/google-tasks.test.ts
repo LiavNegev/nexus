@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GoogleError } from "./google-calendar";
-import { dueFromGoogle, dueToGoogle, toGooglePatch, toGoogleInsert, toTask, toTaskList } from "./google-tasks";
+import { dueFromGoogle, dueToGoogle, orderTasks, taskRows, toGooglePatch, toGoogleInsert, toTask, toTaskList, type TaskView } from "./google-tasks";
 
 describe("due dates", () => {
   it("keeps only the date from Google's midnight-UTC timestamp", () => {
@@ -83,5 +83,53 @@ describe("scope-insufficient detection", () => {
     expect(new GoogleError("x", 403, "PERMISSION_DENIED", ["rateLimitExceeded"]).scopeInsufficient).toBe(false);
     expect(new GoogleError("x", 403).scopeInsufficient).toBe(false);
     expect(new GoogleError("x", 401, "UNAUTHENTICATED", ["ACCESS_TOKEN_SCOPE_INSUFFICIENT"]).scopeInsufficient).toBe(false);
+  });
+});
+
+describe("display order (taskRows)", () => {
+  const task = (id: string, position: string, parentId: string | null = null): TaskView => ({
+    id, listId: "L", title: id, notes: null, status: "needsAction", due: null, completedAt: null, parentId, position,
+  });
+  // Google's flat reply as it really comes: children before parents, nothing in display order.
+  const reply = [
+    task("song1", "00000000000000000000", "dedicate"),
+    task("movies", "00000000000000000001"),
+    task("song2", "00000000000000000001", "dedicate"),
+    task("vision", "00000000000000000000", "self"),
+    task("dedicate", "00000000000000000000"),
+    task("self", "00000000000000000002"),
+    task("networth", "00000000000000000001", "self"),
+  ];
+
+  it("puts top-level tasks by position, each followed by its own children by position", () => {
+    expect(orderTasks(reply).map((t) => t.id)).toEqual(["dedicate", "song1", "song2", "movies", "self", "vision", "networth"]);
+  });
+
+  it("gives depth and the sibling group each row moves within", () => {
+    const rows = taskRows(reply);
+    expect(rows.map((r) => [r.task.id, r.depth, r.groupParentId])).toEqual([
+      ["dedicate", 0, null],
+      ["song1", 1, "dedicate"],
+      ["song2", 1, "dedicate"],
+      ["movies", 0, null],
+      ["self", 0, null],
+      ["vision", 1, "self"],
+      ["networth", 1, "self"],
+    ]);
+  });
+
+  it("shows a task whose parent is missing at the top level, flagged, and reports it", () => {
+    const seen: string[] = [];
+    const rows = taskRows([task("a", "00000000000000000001"), task("lost", "00000000000000000000", "gone")], (t) => seen.push(t.id));
+    expect(rows.map((r) => [r.task.id, r.depth, r.groupParentId, r.orphan])).toEqual([
+      ["lost", 0, null, true],
+      ["a", 0, null, false],
+    ]);
+    expect(seen).toEqual(["lost"]);
+  });
+
+  it("never loses or loops on a parent cycle", () => {
+    const rows = taskRows([task("x", "0", "y"), task("y", "1", "x")]);
+    expect(rows.map((r) => r.task.id).sort()).toEqual(["x", "y"]);
   });
 });
