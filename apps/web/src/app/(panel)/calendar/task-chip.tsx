@@ -14,7 +14,7 @@ export function TaskChip({ task, className }: { task: TaskView; className?: stri
       className={cn("flex w-full min-w-0 items-center gap-1 overflow-hidden rounded border border-dashed border-border bg-surface-2/60 px-1.5 py-0.5 text-xs leading-4 text-muted", className)}
     >
       <CircleCheckBig aria-hidden className="size-3 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{task.title || "—"}</span>
+      <span dir="auto" className="min-w-0 flex-1 truncate">{task.title || "—"}</span>
     </div>
   );
 }

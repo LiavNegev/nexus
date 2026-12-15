@@ -21,10 +21,12 @@ interface TimeGridProps {
   onOpenEvent: (event: CalendarEvent) => void;
   /** Clicking an empty slot: the day and the hour that was clicked. */
   onNewEvent: (start: Date) => void;
+  /** Routines that are shown (not hidden): drawn quieter. */
+  routineIds?: ReadonlySet<string>;
 }
 
 /** Week and day views: all-day events on top, timed events on an hourly grid. */
-export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEvent }: TimeGridProps) {
+export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEvent, routineIds }: TimeGridProps) {
   const locale = useLocale();
   const time = useTimeFormat();
   const scroller = useRef<HTMLDivElement>(null);
@@ -51,7 +53,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
           const isToday = sameDay(day, now);
           return (
             <div key={day.getTime()} className="min-w-0 border-s border-border px-1 py-1.5">
-              <div className={cn("flex items-baseline justify-center gap-1.5 text-xs font-medium", isToday ? "text-accent" : "text-muted")}>
+              <div className={cn("flex items-baseline justify-center gap-1.5 text-xs font-medium", isToday ? "text-accent-ink" : "text-muted")}>
                 <span>{weekday.format(day)}</span>
                 <span className={cn("font-mono text-base tabular-nums", isToday ? "font-bold" : "text-text")}>{day.getDate()}</span>
               </div>
@@ -59,7 +61,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
                 {events
                   .filter((event) => isBanner(event) && overlapsDay(event, day))
                   .map((event) => (
-                    <EventChip key={event.id} event={event} colors={colors} onOpen={onOpenEvent} showTime={false} />
+                    <EventChip key={event.id} event={event} colors={colors} onOpen={onOpenEvent} showTime={false} quiet={routineIds?.has(event.id)} />
                   ))}
               </div>
             </div>
@@ -114,7 +116,7 @@ export function TimeGrid({ from, dayCount, events, colors, onOpenEvent, onNewEve
                       className="absolute px-0.5"
                       style={{ top, height, insetInlineStart: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}
                     >
-                      <EventChip event={item} colors={colors} onOpen={onOpenEvent} showTime={height >= 34} className="h-full flex-wrap content-start items-start" />
+                      <EventChip event={item} colors={colors} onOpen={onOpenEvent} showTime={height >= 34} quiet={routineIds?.has(item.id)} className="h-full flex-wrap content-start items-start" />
                     </div>
                   );
                 })}

@@ -58,10 +58,14 @@ export function combine(date: string, time: string): Date {
   return result;
 }
 
-/** The 42 days (six weeks) shown for a month, starting on the first day of the week. */
+/** The whole weeks a month spans (4, 5 or 6), starting on the first day of the week. */
 export function monthGrid(month: Date, weekStart: WeekStart = "sunday"): Date[] {
-  const first = startOfWeek(new Date(month.getFullYear(), month.getMonth(), 1), weekStart);
-  return Array.from({ length: 42 }, (_, index) => addDays(first, index));
+  const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+  const first = startOfWeek(firstOfMonth, weekStart);
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const lead = Math.round((firstOfMonth.getTime() - first.getTime()) / DAY_MS);
+  const weeks = Math.ceil((lead + daysInMonth) / 7);
+  return Array.from({ length: weeks * 7 }, (_, index) => addDays(first, index));
 }
 
 export type CalendarViewMode = "month" | "week" | "day" | "agenda";
@@ -73,7 +77,7 @@ export function visibleRange(view: CalendarViewMode, anchor: Date, weekStart: We
   switch (view) {
     case "month": {
       const days = monthGrid(anchor, weekStart);
-      return { from: days[0]!, to: addDays(days[41]!, 1) };
+      return { from: days[0]!, to: addDays(days[days.length - 1]!, 1) };
     }
     case "week": {
       const from = startOfWeek(anchor, weekStart);

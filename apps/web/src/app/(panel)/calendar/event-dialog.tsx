@@ -1,8 +1,9 @@
 "use client";
 
 import type { CalendarView } from "@panel/core/calendar-store";
+import { displayEventTitle } from "@panel/core/calendar-display";
 import { ExternalLink, Repeat } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -26,6 +27,7 @@ export function EventDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("calendar");
+  const locale = useLocale();
   const editing = target.kind === "edit" ? target.event : null;
   const writableCalendars = calendars.filter((c) => c.writable);
   const ownCalendar = editing ? calendars.find((c) => c.id === editing.calendarId) : undefined;
@@ -114,7 +116,8 @@ export function EventDialog({
       <h2 className="mb-4 text-lg font-semibold">{t(editing ? (readOnly ? "eventDetails" : "editEvent") : "newEvent")}</h2>
       <form method="post" onSubmit={save} className="flex flex-col gap-4">
         <Field label={t("title")}>
-          <Input name="title" defaultValue={editing?.title ?? ""} required maxLength={300} disabled={readOnly} autoFocus={!editing} />
+          <Input name="title" // Read-only view shows the tidied title; an editable one keeps the raw text so saving never rewrites it.
+            defaultValue={editing ? (readOnly ? displayEventTitle(editing.title, locale) : editing.title) : ""} required maxLength={300} disabled={readOnly} autoFocus={!editing} />
         </Field>
 
         {editing ? (

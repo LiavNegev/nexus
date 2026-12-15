@@ -3,6 +3,7 @@
 import type { TaskView } from "@panel/core/google-tasks";
 import { CircleCheckBig, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { displayEventTitle } from "@panel/core/calendar-display";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { addDays, AGENDA_DAYS, overlapsDay, sameDay, toDateString } from "./date-utils";
@@ -43,7 +44,7 @@ export function AgendaView({ from, events, colors, onOpenEvent, tasks = [] }: Ag
     <div className="flex flex-col gap-4">
       {days.map(({ day, events: dayEvents, tasks: dayTasks }) => (
         <section key={day.getTime()}>
-          <h2 className={cn("mb-1.5 px-1 text-sm font-semibold", sameDay(day, today) ? "text-accent" : "text-muted")}>
+          <h2 className={cn("mb-1.5 px-1 text-sm font-semibold", sameDay(day, today) ? "text-accent-ink" : "text-muted")}>
             {sameDay(day, today) ? `${t("today")} · ` : ""}
             {dayFormat.format(day)}
           </h2>
@@ -60,7 +61,7 @@ export function AgendaView({ from, events, colors, onOpenEvent, tasks = [] }: Ag
                   {event.allDay ? t("allDay") : `${time.format(event.start)}–${time.format(event.end)}`}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span dir="auto" className="block truncate text-start font-medium">{event.title || "—"}</span>
+                  <span dir="auto" className="block truncate text-start font-medium">{displayEventTitle(event.title, locale) || "—"}</span>
                   {event.location && (
                     <span className="flex items-center gap-1 truncate text-xs text-muted">
                       <MapPin aria-hidden className="size-3 shrink-0" />
@@ -76,7 +77,7 @@ export function AgendaView({ from, events, colors, onOpenEvent, tasks = [] }: Ag
                 <span className="w-24 shrink-0 text-sm">{t("allDay")}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
                   <CircleCheckBig aria-hidden className="size-3.5 shrink-0" />
-                  <span className="truncate">{task.title || "—"}</span>
+                  <span dir="auto" className="truncate">{task.title || "—"}</span>
                 </span>
               </div>
             ))}

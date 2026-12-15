@@ -1,9 +1,10 @@
 "use client";
 
 import type { CalendarState } from "@panel/core/calendar-store";
-import { ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
+import { findRoutineIds } from "@panel/core/calendar-display";
+import { ChevronLeft, ChevronRight, EyeOff, ListChecks, MoreVertical, Plus, RefreshCw } from "lucide-react";
 import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { Button, Card } from "@/components/ui";
@@ -20,6 +21,7 @@ import { addDays, shiftAnchor, startOfDay, type CalendarViewMode } from "./date-
 import { EventDialog, type DialogTarget } from "./event-dialog";
 import { MonthView } from "./month-view";
 import { TimeGrid } from "./time-grid";
+import { useHideRoutines, useShowTasks } from "./use-calendar-prefs";
 import { useCalendar, useViewMode, type CalendarError, type CalendarEvent } from "./use-calendar";
 
 const VIEWS: CalendarViewMode[] = ["month", "week", "day", "agenda"];
@@ -57,7 +59,14 @@ export function CalendarApp({
   // Wide screens (the lg breakpoint) show the tasks beside the calendar; phones show only the calendar.
   const wide = useMediaQuery("(min-width: 64rem)");
   // Due dates are drawn into the calendar only for the viewer's own tasks on their own calendar.
-  const dueTasks = useDueTasks(instance.instanceId === null && tasks.view.instanceId === null);
+  const dueTasksAll = useDueTasks(instance.instanceId === null && tasks.view.instanceId === null);
+  const [hideRoutines, setHideRoutines] = useHideRoutines();
+  const [showTasks, setShowTasks] = useShowTasks();
+  const dueTasks = useMemo(() => (showTasks ? dueTasksAll : []), [showTasks, dueTasksAll]);
+  // Phones get one compact toolbar row, a floating "new event" button and an overflow menu.
+  const roomy = useMediaQuery("(min-width: 40rem)");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const calendar = useCalendar(initialState, view, anchor, instance.instanceId);
   const { state, connected, events, range, request } = calendar;
@@ -76,6 +85,22 @@ export function CalendarApp({
     const timer = setInterval(() => void request("GET", ""), 3000);
     return () => clearInterval(timer);
   }, [importing, request]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   if (!connected && !owner) {
     // Connecting Google is the owner's job; a guest just sees that nothing is there yet.
@@ -99,9 +124,9 @@ export function CalendarApp({
 
   const title = (() => {
     const last = addDays(range.to, -1);
-    if (view === "month") return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(anchor);
-    if (view === "day") return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(anchor);
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).formatRange(range.from, last);
+    if (view === "month") return new Intl.DateTimeFormat(locale, roomy ? { month: "long", year: "numeric" } : { month: "short", year: "numeric" }).format(anchor);
+    if (view === "day") return new Intl.DateTimeFormat(locale, roomy ? { weekday: "long", day: "numeric", month: "long", year: "numeric" } : { weekday: "short", day: "numeric", month: "short" }).format(anchor);
+    return new Intl.DateTimeFormat(locale, roomy ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" }).formatRange(range.from, last);
   })();
 
   const sync = async () => {
@@ -127,58 +152,148 @@ export function CalendarApp({
   // Arrows point "back" and "forward" in reading direction.
   const Back = locale === "he" ? ChevronRight : ChevronLeft;
   const Forward = locale === "he" ? ChevronLeft : ChevronRight;
-  const list = events ?? [];
+  const all = events ?? [];
+  const routineIds = findRoutineIds(all, range);
+  const list = hideRoutines && view !== "day" ? all.filter((event) => !routineIds.has(event.id)) : all;
+  const quietIds = hideRoutines ? undefined : routineIds;
+  const hasRoutineToggle = view !== "day";
+
+  const refreshButton = (
+    <Button variant="outline" onClick={sync} disabled={syncing} title={t("sync")} aria-label={t("sync")} className="px-3">
+      <RefreshCw aria-hidden className={cn("size-4", syncing && "animate-spin")} />
+    </Button>
+  );
+  const navButtons = (
+    <div className="flex items-center gap-1">
+      <Button variant="outline" className="size-9 px-0 sm:size-10" onClick={() => setAnchor(shiftAnchor(view, anchor, -1))} aria-label={t("previous")} title={t("previous")}>
+        <Back aria-hidden className="size-4" />
+      </Button>
+      <Button variant="outline" className="h-9 px-2.5 sm:h-10 sm:px-4" onClick={() => setAnchor(startOfDay(new Date()))}>
+        {t("today")}
+      </Button>
+      <Button variant="outline" className="size-9 px-0 sm:size-10" onClick={() => setAnchor(shiftAnchor(view, anchor, 1))} aria-label={t("next")} title={t("next")}>
+        <Forward aria-hidden className="size-4" />
+      </Button>
+    </div>
+  );
+  const viewSwitcher = (
+    <div className="flex rounded-full border border-border bg-surface p-0.5" role="group" aria-label={t("view")}>
+      {VIEWS.map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={view === value}
+          onClick={() => setView(value)}
+          className={cn(
+            "cursor-pointer glow rounded-full px-3 py-1.5 text-sm font-medium transition",
+            view === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
+          )}
+        >
+          {t(`views.${value}`)}
+        </button>
+      ))}
+    </div>
+  );
+  const viewSelect = (
+    <select
+      value={view}
+      onChange={(event) => setView(event.target.value as CalendarViewMode)}
+      aria-label={t("view")}
+      title={t("view")}
+      className="h-9 cursor-pointer rounded-lg border border-border bg-surface px-2 text-sm font-medium"
+    >
+      {VIEWS.map((value) => (
+        <option key={value} value={value}>
+          {t(`views.${value}`)}
+        </option>
+      ))}
+    </select>
+  );
+  const toggleButton = (on: boolean, toggle: () => void, label: string, Icon: typeof EyeOff, className?: string) => (
+    <Button
+      variant="outline"
+      role={roomy ? undefined : "menuitemcheckbox"}
+      aria-pressed={roomy ? on : undefined}
+      aria-checked={roomy ? undefined : on}
+      onClick={toggle}
+      title={label}
+      className={cn("h-9 px-3 sm:h-10", on && "bg-surface-2 ring-1 ring-border", className)}
+    >
+      <Icon aria-hidden className="size-4" />
+      {label}
+    </Button>
+  );
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="me-auto text-2xl font-bold">{title}</h1>
-          {owner && <ShareButton module="calendar" />}
-          {mayEdit && (
-            <Button variant="outline" onClick={sync} disabled={syncing} title={t("sync")} aria-label={t("sync")} className="px-3">
-              <RefreshCw aria-hidden className={cn("size-4", syncing && "animate-spin")} />
-            </Button>
-          )}
-          {canWrite && (
-            <Button onClick={newEventNow}>
-              <Plus aria-hidden className="size-4" />
-              {t("newEvent")}
-            </Button>
-          )}
-        </div>
-
-        <SharedBanner view={instance} />
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1">
-            <Button variant="outline" className="px-2.5" onClick={() => setAnchor(shiftAnchor(view, anchor, -1))} aria-label={t("previous")} title={t("previous")}>
-              <Back aria-hidden className="size-4" />
-            </Button>
-            <Button variant="outline" onClick={() => setAnchor(startOfDay(new Date()))}>
-              {t("today")}
-            </Button>
-            <Button variant="outline" className="px-2.5" onClick={() => setAnchor(shiftAnchor(view, anchor, 1))} aria-label={t("next")} title={t("next")}>
-              <Forward aria-hidden className="size-4" />
-            </Button>
-          </div>
-          <div className="ms-auto flex rounded-full border border-border bg-surface p-0.5" role="group" aria-label={t("view")}>
-            {VIEWS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={view === value}
-                onClick={() => setView(value)}
-                className={cn(
-                  "cursor-pointer glow rounded-full px-3 py-1.5 text-sm font-medium transition",
-                  view === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
-                )}
-              >
-                {t(`views.${value}`)}
-              </button>
-            ))}
-          </div>
-        </div>
+        {roomy ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="me-auto font-display text-2xl font-bold">{title}</h1>
+              {owner && <ShareButton module="calendar" />}
+              {mayEdit && refreshButton}
+              {canWrite && (
+                <Button onClick={newEventNow}>
+                  <Plus aria-hidden className="size-4" />
+                  {t("newEvent")}
+                </Button>
+              )}
+            </div>
+            <SharedBanner view={instance} />
+            <div className="flex flex-wrap items-center gap-2">
+              {navButtons}
+              {hasRoutineToggle && toggleButton(hideRoutines, () => setHideRoutines(!hideRoutines), t("hideRoutines"), EyeOff)}
+              {toggleButton(showTasks, () => setShowTasks(!showTasks), t("showTasks"), ListChecks)}
+              <div className="ms-auto">{viewSwitcher}</div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-1.5">
+              <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold">{title}</h1>
+              {navButtons}
+              {viewSelect}
+              <div ref={menuRef} className="relative">
+                <Button variant="outline" className="size-9 px-0" aria-label={t("moreActions")} title={t("moreActions")} aria-expanded={menuOpen} aria-haspopup="menu" onClick={() => setMenuOpen(!menuOpen)}>
+                  <MoreVertical aria-hidden className="size-4" />
+                </Button>
+                {/* Closed, the panel is visually hidden but stays mounted: the share dialog lives inside it. */}
+                <div
+                  role="menu"
+                  className={cn(
+                    "flex flex-col gap-1",
+                    menuOpen ? "absolute end-0 top-full z-30 mt-1 w-56 rounded-xl border border-border bg-surface p-1.5 shadow-lg" : "sr-only",
+                  )}
+                >
+                  {owner && <div onClick={() => setMenuOpen(false)}><ShareButton module="calendar" /></div>}
+                  {menuOpen && (
+                    <>
+                      {mayEdit && (
+                        <Button
+                          variant="ghost"
+                          role="menuitem"
+                          className="justify-start"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            void sync();
+                          }}
+                          disabled={syncing}
+                        >
+                          <RefreshCw aria-hidden className={cn("size-4", syncing && "animate-spin")} />
+                          {t("sync")}
+                        </Button>
+                      )}
+                      {hasRoutineToggle && toggleButton(hideRoutines, () => setHideRoutines(!hideRoutines), t("hideRoutines"), EyeOff, "justify-start border-0")}
+                      {toggleButton(showTasks, () => setShowTasks(!showTasks), t("showTasks"), ListChecks, "justify-start border-0")}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+            <SharedBanner view={instance} />
+          </>
+        )}
 
         {error && (
           <p role="alert" className="rounded-lg bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">
@@ -197,7 +312,7 @@ export function CalendarApp({
         {importing ? (
           <Card className="text-muted">{t("importing")}</Card>
         ) : view === "month" ? (
-          <MonthView anchor={anchor} events={list} colors={colors} onOpenEvent={openEvent} onNewEvent={(day) => newEvent(day, true)} onOpenDay={openDay} tasks={dueTasks} />
+          <MonthView anchor={anchor} events={list} colors={colors} onOpenEvent={openEvent} onNewEvent={(day) => newEvent(day, true)} onOpenDay={openDay} tasks={dueTasks} routineIds={quietIds} />
         ) : view === "agenda" ? (
           <AgendaView from={range.from} events={list} colors={colors} onOpenEvent={openEvent} tasks={dueTasks} />
         ) : (
@@ -209,6 +324,7 @@ export function CalendarApp({
             colors={colors}
             onOpenEvent={openEvent}
             onNewEvent={(start) => newEvent(start, false)}
+            routineIds={quietIds}
           />
         )}
 
@@ -249,6 +365,19 @@ export function CalendarApp({
             )}
           </div>
         </details>
+
+        {!roomy && canWrite && (
+          // Above the bottom tab bar (about 3.5rem plus the home-indicator inset).
+          <button
+            type="button"
+            onClick={newEventNow}
+            aria-label={t("newEvent")}
+            title={t("newEvent")}
+            className="glow fixed end-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 inline-flex size-14 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg"
+          >
+            <Plus aria-hidden className="size-6" />
+          </button>
+        )}
 
         {dialog && (
           <EventDialog

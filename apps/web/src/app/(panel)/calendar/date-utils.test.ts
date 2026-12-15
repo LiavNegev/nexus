@@ -57,12 +57,23 @@ describe("week start setting", () => {
 });
 
 describe("monthGrid / visibleRange / shiftAnchor", () => {
-  it("shows six full weeks around the month", () => {
+  it("shows only the full weeks the month spans", () => {
     const days = monthGrid(at(18));
-    expect(days).toHaveLength(42);
+    expect(days).toHaveLength(35);
     expect(toDateString(days[0]!)).toBe("2026-11-01");
-    expect(toDateString(days[41]!)).toBe("2026-12-12");
+    expect(toDateString(days[34]!)).toBe("2026-12-05");
     expect(days[0]!.getDay()).toBe(0);
+  });
+
+  it("uses 5 rows for December 2026 (no empty sixth week)", () => {
+    const days = monthGrid(new Date(2026, 11, 15));
+    expect(days).toHaveLength(35);
+    expect(toDateString(days[0]!)).toBe("2026-11-29");
+    expect(toDateString(days[34]!)).toBe("2027-01-02");
+  });
+
+  it("uses 4 rows for a February that starts on the first day of the week", () => {
+    expect(monthGrid(new Date(2026, 1, 10))).toHaveLength(28);
   });
 
   it("gives the span of each view", () => {
@@ -70,7 +81,7 @@ describe("monthGrid / visibleRange / shiftAnchor", () => {
       const { from, to } = visibleRange(view, at(18, 14));
       return [toDateString(from), toDateString(to)];
     };
-    expect(range("month")).toEqual(["2026-11-01", "2026-12-13"]);
+    expect(range("month")).toEqual(["2026-11-01", "2026-12-06"]);
     expect(range("week")).toEqual(["2026-11-15", "2026-11-22"]);
     expect(range("day")).toEqual(["2026-11-18", "2026-11-19"]);
     expect(range("agenda")).toEqual(["2026-11-18", "2026-12-18"]);

@@ -1,5 +1,7 @@
 "use client";
 
+import { displayEventTitle } from "@panel/core/calendar-display";
+import { useLocale } from "next-intl";
 import type { CSSProperties } from "react";
 import { useTimeFormat } from "@/components/display-prefs";
 import { cn } from "@/lib/cn";
@@ -21,16 +23,18 @@ export function EventChip({
   onOpen,
   showTime = true,
   className,
-  timeClassName,
+  quiet = false,
 }: {
   event: CalendarEvent;
   colors: ColorMap;
   onOpen: (event: CalendarEvent) => void;
   showTime?: boolean;
   className?: string;
-  timeClassName?: string;
+  /** Drawn at lower opacity (a routine that is shown rather than hidden). */
+  quiet?: boolean;
 }) {
   const time = useTimeFormat();
+  const title = displayEventTitle(event.title, useLocale()) || "—";
   return (
     <button
       type="button"
@@ -38,15 +42,17 @@ export function EventChip({
         clickEvent.stopPropagation();
         onOpen(event);
       }}
+      // The tooltip carries what a narrow chip cannot: the time and the full title.
+      title={event.allDay ? title : `${time.format(event.start)} ${title}`}
       style={{ "--chip": eventColor(event, colors) } as CSSProperties}
-      className={cn("event-chip glow flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden rounded-md ps-2.5 pe-1.5 py-0.5 text-start text-xs leading-4 text-text", className)}
+      className={cn("event-chip glow flex w-full min-w-0 cursor-pointer items-center gap-1 overflow-hidden rounded-md ps-2.5 pe-1.5 py-0.5 text-start text-xs leading-4 text-text", quiet && "opacity-60", className)}
     >
       <span aria-hidden className="absolute inset-y-0.5 start-0.5 w-[3px] rounded-full bg-(--chip)" />
       {/* dir="auto": an English title in the Hebrew page is cut at its own end ("Wake u…"). */}
       <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
-        {event.title || "—"}
+        {title}
       </span>
-      {showTime && !event.allDay && <span className={cn("shrink-0 font-mono text-muted tabular-nums", timeClassName)}>{time.format(event.start)}</span>}
+      {showTime && !event.allDay && <span className="shrink-0 font-mono text-muted tabular-nums">{time.format(event.start)}</span>}
     </button>
   );
 }

@@ -27,6 +27,7 @@
     "./apps/types": "./src/apps/types.ts",
     "./google-calendar": "./src/google-calendar.ts",
     "./calendar-store": "./src/calendar-store.ts",
+    "./calendar-display": "./src/calendar-display.ts",
     "./google-oauth": "./src/google-oauth.ts",
     "./google-login": "./src/google-login.ts",
     "./google-tasks": "./src/google-tasks.ts",
