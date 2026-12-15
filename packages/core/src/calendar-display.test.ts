@@ -1,23 +1,27 @@
+import type { BirthdayFormat } from "./calendar-display";
+// The same wording as the message files (calendar.birthdayOf / calendar.birthdayLeading).
+const he: BirthdayFormat = (name) => `יום הולדת ל${name}`;
+const en: BirthdayFormat = (name, hebrew) => (hebrew ? `Birthday: ${name}` : `${name}'s birthday`);
 import { describe, expect, it } from "vitest";
 import { displayEventTitle, findRoutineIds, isBirthdayTitle } from "./calendar-display";
 
 describe("displayEventTitle", () => {
   it("leaves ordinary titles alone", () => {
-    expect(displayEventTitle("Dentist", "he")).toBe("Dentist");
-    expect(displayEventTitle("פגישה", "en")).toBe("פגישה");
+    expect(displayEventTitle("Dentist", he)).toBe("Dentist");
+    expect(displayEventTitle("פגישה", en)).toBe("פגישה");
   });
   it("drops the English suffix when the name already says birthday", () => {
-    expect(displayEventTitle("יומהולדת לאריטוטו's birthday", "he")).toBe("יומהולדת לאריטוטו");
-    expect(displayEventTitle("יום הולדת לדנה’s birthday", "en")).toBe("יום הולדת לדנה");
-    expect(displayEventTitle("Birthday party for Sam's birthday", "en")).toBe("Birthday party for Sam");
+    expect(displayEventTitle("יומהולדת לאריטוטו's birthday", he)).toBe("יומהולדת לאריטוטו");
+    expect(displayEventTitle("יום הולדת לדנה’s birthday", en)).toBe("יום הולדת לדנה");
+    expect(displayEventTitle("Birthday party for Sam's birthday", en)).toBe("Birthday party for Sam");
   });
   it("builds a Hebrew title with ל glued to the name", () => {
-    expect(displayEventTitle("דנה's birthday", "he")).toBe("יום הולדת לדנה");
-    expect(displayEventTitle("Dana's birthday", "he")).toBe("יום הולדת לDana");
+    expect(displayEventTitle("דנה's birthday", he)).toBe("יום הולדת לדנה");
+    expect(displayEventTitle("Dana's birthday", he)).toBe("יום הולדת לDana");
   });
   it("builds an English title", () => {
-    expect(displayEventTitle("דנה's birthday", "en")).toBe("\u2068דנה\u2069's birthday");
-    expect(displayEventTitle("Dana’s birthday", "en")).toBe("Dana's birthday");
+    expect(displayEventTitle("דנה's birthday", en)).toBe("Birthday: דנה");
+    expect(displayEventTitle("Dana’s birthday", en)).toBe("Dana's birthday");
   });
   it("detects birthdays", () => {
     expect(isBirthdayTitle("Dana's birthday")).toBe(true);

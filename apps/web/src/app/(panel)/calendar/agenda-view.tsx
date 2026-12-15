@@ -3,7 +3,7 @@
 import type { TaskView } from "@panel/core/google-tasks";
 import { CircleCheckBig, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { displayEventTitle } from "@panel/core/calendar-display";
+import { useEventTitle } from "@/lib/event-title";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { addDays, AGENDA_DAYS, overlapsDay, sameDay, toDateString } from "./date-utils";
@@ -24,6 +24,7 @@ interface AgendaViewProps {
 export function AgendaView({ from, events, colors, onOpenEvent, tasks = [] }: AgendaViewProps) {
   const t = useTranslations("calendar");
   const locale = useLocale();
+  const eventTitle = useEventTitle();
   const time = useTimeFormat();
   const dayFormat = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
   const today = new Date();
@@ -61,7 +62,7 @@ export function AgendaView({ from, events, colors, onOpenEvent, tasks = [] }: Ag
                   {event.allDay ? t("allDay") : `${time.format(event.start)}–${time.format(event.end)}`}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span dir="auto" className="block truncate text-start font-medium">{displayEventTitle(event.title, locale) || "—"}</span>
+                  <span dir="auto" className="block truncate text-start font-medium">{eventTitle(event.title) || "—"}</span>
                   {event.location && (
                     <span className="flex items-center gap-1 truncate text-xs text-muted">
                       <MapPin aria-hidden className="size-3 shrink-0" />

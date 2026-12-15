@@ -3,7 +3,6 @@
 import { useTimeFormat } from "@/components/display-prefs";
 import type { Brief, BriefFigure, BriefItem } from "@panel/core/briefs/types";
 import { RESOURCE_HIGH_PCT } from "@panel/core/briefs/types";
-import { displayEventTitle } from "@panel/core/calendar-display";
 import type { EventView } from "@panel/core/calendar-store";
 import { getModule } from "@panel/core/modules";
 import { Check, ChevronRight, CircleAlert, Eye, EyeOff, RotateCw } from "lucide-react";
@@ -11,6 +10,7 @@ import Link from "next/link";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { ModuleIcon } from "@/components/module-icon";
+import { useEventTitle } from "@/lib/event-title";
 import { Button, Led, type LedTone } from "@/components/ui";
 import { ProgressBar } from "./progress-bar";
 import { cn } from "@/lib/cn";
@@ -297,7 +297,7 @@ function Items({ items, more, empty }: { items: BriefItem[]; more: number; empty
 
 function CalendarBody({ brief, t }: { brief: Brief; t: T }) {
   const time = useTimeFormat();
-  const locale = useLocale();
+  const eventTitle = useEventTitle();
   const detail = (brief.detail ?? {}) as { today?: EventView[]; tomorrow?: EventView[] };
   const groups = [
     { label: t("calendar.today"), events: detail.today ?? [] },
@@ -320,7 +320,7 @@ function CalendarBody({ brief, t }: { brief: Brief; t: T }) {
               <li key={event.id} className="flex gap-3 text-sm">
                 <span className={cn("w-14 shrink-0 text-muted", !event.allDay && "font-mono tabular-nums")}>{event.allDay ? t("calendar.allDay") : time.format(new Date(event.start))}</span>
                 <span dir="auto" className="min-w-0 truncate font-medium">
-                  {event.title ? displayEventTitle(event.title, locale) : "—"}
+                  {event.title ? eventTitle(event.title) : "—"}
                 </span>
               </li>
             ))}

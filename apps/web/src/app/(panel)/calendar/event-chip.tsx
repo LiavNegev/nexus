@@ -1,7 +1,6 @@
 "use client";
 
-import { displayEventTitle } from "@panel/core/calendar-display";
-import { useLocale } from "next-intl";
+import { useEventTitle } from "@/lib/event-title";
 import type { CSSProperties } from "react";
 import { useTimeFormat } from "@/components/display-prefs";
 import { cn } from "@/lib/cn";
@@ -34,7 +33,7 @@ export function EventChip({
   quiet?: boolean;
 }) {
   const time = useTimeFormat();
-  const title = displayEventTitle(event.title, useLocale()) || "—";
+  const title = useEventTitle()(event.title) || "—";
   return (
     <button
       type="button"

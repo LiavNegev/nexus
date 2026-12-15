@@ -534,7 +534,9 @@
       "grape": "ענבים",
       "graphite": "גרפיט"
     },
-    "repeats": "אירוע חוזר"
+    "repeats": "אירוע חוזר",
+    "birthdayOf": "יום הולדת ל{name}",
+    "birthdayLeading": "יום הולדת ל{name}"
   },
   "finance": {
     "tabs": {

@@ -534,7 +534,9 @@
       "grape": "Grape",
       "graphite": "Graphite"
     },
-    "repeats": "Repeating event"
+    "repeats": "Repeating event",
+    "birthdayOf": "{name}'s birthday",
+    "birthdayLeading": "Birthday: {name}"
   },
   "finance": {
     "tabs": {

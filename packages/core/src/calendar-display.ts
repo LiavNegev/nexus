@@ -10,21 +10,24 @@ export function isBirthdayTitle(title: string): boolean {
 }
 
 /**
+ * How a birthday is written in the UI language: `name` is the contact's name, `hebrewName` says
+ * whether it is written in Hebrew (an English line must not start with it, or bidi scrambles it).
+ * The words come from the message files; see apps/web/src/lib/event-title.ts.
+ */
+export type BirthdayFormat = (name: string, hebrewName: boolean) => string;
+
+/**
  * Fixes the mixed-language birthday titles Google generates ("<Hebrew name>'s birthday").
  * Titles without the suffix are returned untouched.
  */
-export function displayEventTitle(title: string, locale: string): string {
+export function displayEventTitle(title: string, birthday: BirthdayFormat): string {
   const match = BIRTHDAY_SUFFIX.exec(title);
   if (!match) return title;
   const name = match[1]!.trim();
   if (!name) return title;
   // The name already says it is a birthday (a hand-made contact name): the suffix is just noise.
   if (ALREADY_BIRTHDAY.test(name)) return name;
-  // No space after the Hebrew "ל": it is a prefix of the name.
-  if (locale === "he") return `יום הולדת ל${name}`;
-  // A Hebrew name inside an English title: isolate the name (FSI ... PDI) so the bidi algorithm
-  // and dir="auto" see an English line, instead of drawing it as "s birthday'<name>".
-  return HEBREW.test(name) ? `\u2068${name}\u2069's birthday` : `${name}'s birthday`;
+  return birthday(name, HEBREW.test(name));
 }
 
 export interface RoutineCandidate {
