@@ -15,7 +15,7 @@ export function AdminApp({ currentUserId }: { currentUserId: string }) {
   const [tab, setTab] = useState<Tab>("users");
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <h1 className="type-page-title">{t("title")}</h1>
       <div className="flex self-start rounded-full border border-border bg-surface p-0.5" role="tablist">
         {TABS.map((value) => (
           <button

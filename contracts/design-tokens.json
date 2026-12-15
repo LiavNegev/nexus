@@ -9,11 +9,13 @@
       "border": "#D4D4D8",
       "text": "#1A1A1A",
       "muted": "#5D5D63",
-      "accent": "#C2410C",
-      "accent-fg": "#FFFFFF",
+      "accent": "#FF6B1A",
+      "accent-fg": "#0D0D0D",
+      "accent-ink": "#C2410C",
       "accent-soft": "#FFE8D9",
       "accent-soft-fg": "#9A3412",
-      "accent-hover": "#9A3412",
+      "accent-hover": "#FF9A4D",
+      "accent-pressed": "#C2410C",
       "success": "#15803D",
       "success-soft": "#DCFCE7",
       "warning": "#A16207",
@@ -45,9 +47,11 @@
       "muted": "#8E8E93",
       "accent": "#FF6B1A",
       "accent-fg": "#0D0D0D",
+      "accent-ink": "#FF6B1A",
       "accent-soft": "#2A1A10",
       "accent-soft-fg": "#FF6B1A",
       "accent-hover": "#FF9A4D",
+      "accent-pressed": "#C2410C",
       "success": "#4ADE80",
       "success-soft": "#10291A",
       "warning": "#FACC15",
@@ -89,6 +93,7 @@
   "font": {
     "family": {
       "sans": "Heebo",
+      "display": "Space Grotesk",
       "mono": "JetBrains Mono"
     },
     "size": {

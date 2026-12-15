@@ -44,7 +44,7 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-bold">{tModule("name")}</h1>
+        <h1 className="type-page-title">{tModule("name")}</h1>
         {/* Relative times differ by a second between server and browser render. */}
         <p className="mt-1 text-sm text-muted" suppressHydrationWarning>
           {sampledAt ? t("updated", { time: relativeTime(format, sampledAt, now) }) : t("waiting")}
@@ -279,7 +279,7 @@ function ContainerRow({ container: c, onChanged }: { container: ContainerView; o
           </Link>
           <div className="truncate text-start text-xs text-muted">{c.image}</div>
           {c.updateAvailable && (
-            <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-accent" dir="auto">
+            <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-accent-ink" dir="auto">
               <ArrowUpCircle aria-hidden className="size-3.5" />
               {t("updateAvailable")}
             </div>
@@ -309,7 +309,7 @@ function StatTile({ label, value, detail, meter, scale }: { label: string; value
   return (
     <Card className="flex flex-col gap-1">
       <div className="text-sm font-medium text-muted">{label}</div>
-      <div className="font-mono text-2xl font-bold tabular-nums">{value}</div>
+      <div className="type-kpi">{value}</div>
       {detail && <div className="text-xs text-muted">{detail}</div>}
       {meter !== undefined && meter !== null && (
         <div className="mt-auto pt-2">

@@ -25,9 +25,11 @@ there are checked again when tokens change. One colour, one meaning:
 
 | Token | Means | Examples |
 |---|---|---|
-| `accent` (Lab Orange dark, Ember light) | **"Orange is the spark":** only the current selection, the main action on a screen, and things that are live or need attention | current menu item (soft orange row + 3px bar on the start edge), primary buttons, unread count, focus ring, a print in progress, "update available" |
+| `accent` (Lab Orange `#FF6B1A` in both themes) | **"Orange is the spark":** only the current selection, the main action on a screen, and things that are live or need attention | current menu item (soft orange row + 3px bar on the start edge), primary buttons, unread count, focus ring, a print in progress, "update available" |
 | `accent-soft` + `accent-soft-fg` | selected chips and rows | chosen category, current version |
-| `accent-hover` | hover of orange things | primary button hover |
+| `accent-hover` | hover of orange things | primary button hover (spark `#FF9A4D`) |
+| `accent-pressed` | orange while pressed | primary button `:active` (ember `#C2410C`) |
+| `accent-ink` | orange used as **text, icon or thin line** on a non-orange background | "live" labels, active nav icon, update-available icon. Ember on light, lab orange on dark |
 | `text` / `muted` / `border` / `surface-2` | everything else | links (text colour, underline on hover, chevron), segmented controls (gray thumb), chart lines (text colour, 8% area), meters (gray) |
 | `success` | OK, running, income | LED of a running container, income bars, gains |
 | `warning` | needs a look | meters from 80%, temperature from 75 °C |
@@ -44,8 +46,9 @@ Rules that go with it:
 - **Status LEDs:** `<Led>` in `components/ui.tsx`: glowing dot for OK/live/warning/danger, hollow
   ring for stopped. Only things that are working right now pulse, and never with reduced motion.
 - **Server meters:** `<SegmentedMeter>` (20 blocks).
-- The wordmark (NEX + orange US) appears once, at the top of the side menu (and on the Android
-  setup screen).
+- The brand lockup (`components/brand-lockup.tsx`: tile + live `NEXUS` text, plus `BY LIAV LAB` in
+  the hero size) appears in the side menu, the phone top bar and above the auth forms. It is
+  always `dir="ltr"`.
 - With `prefers-reduced-motion: reduce`, `globals.css` turns off every transition and animation.
 
 ### Round 2 additions (ADR-019a, [design/redesign-brief-2.md](design/redesign-brief-2.md))
@@ -94,3 +97,31 @@ Rules that go with it:
   Genuinely physical things (a chart's left-to-right time axis) get an
   `eslint-disable-next-line` with the reason. Mirror directional icons with `rtl:-scale-x-100`.
 - Dates and numbers use `Intl` with the active locale, never a fixed `he-IL`/`en-US`.
+
+
+## Brand pass: buttons, orange text, type scale
+
+**Orange buttons are solid in both themes:** `accent` `#FF6B1A` with `accent-fg` `#0D0D0D`
+(6.82:1), hover `accent-hover` `#FF9A4D` (9.24:1), pressed `accent-pressed` `#C2410C` (3.75:1 with
+the dark text; accepted because it is a momentary state, same as the brief's 3:1 for large UI
+state changes). Use `Button` or the `btn-primary` class (`globals.css`) for anything that looks
+like a primary button, including links. Disabled is a real state: `surface-2` background, `muted`
+text, 1px border, no glow, `cursor-not-allowed`. Never fade the orange with opacity.
+
+**Orange as text:** `#FF6B1A` on white is only 2.85:1, so text, icons and thin lines use
+`text-accent-ink` / `stroke-accent-ink` / `border-accent-ink`: ember `#C2410C` on light (5.18:1 on
+white, 4.71:1 on `bg`, 4.39:1 on `accent-soft`), lab orange on dark (6.82:1 on `bg`, 6.11:1 on
+`surface`, 5.44:1 on `surface-2`). Fills, focus rings and chart strokes stay `accent`.
+
+**Type scale** (utility classes in `globals.css`; display face = Space Grotesk 700 for Latin with
+Heebo as the Hebrew fallback, numbers JetBrains Mono):
+
+| Class | Use |
+|---|---|
+| `type-page-title` | the page `<h1>`: 1.5rem on phones, 1.75rem/2rem from 48rem, display 700 |
+| `type-card-title` | a card heading: 1rem display 700 |
+| `type-kpi` | a big number: 2rem mono, tabular, 700 |
+| `type-label` | small caption: 0.75rem, medium, `muted` (no uppercase, Hebrew has no case) |
+
+**Charts:** the main series is `accent` (lab orange) in both themes, grid lines `border`, axis
+labels `muted`, secondary series `muted` gray.

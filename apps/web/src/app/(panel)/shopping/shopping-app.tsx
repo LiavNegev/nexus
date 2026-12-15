@@ -57,7 +57,7 @@ export function ShoppingApp({ initial, view }: { initial: ShoppingData; view: In
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{storeMode ? t("storeMode") : tModule("name")}</h1>
+        <h1 className="type-page-title">{storeMode ? t("storeMode") : tModule("name")}</h1>
         <div className="flex flex-wrap gap-2">
           {isOwner(view) && <ShareButton module="shopping" />}
           <Button variant={storeMode ? "outline" : "primary"} onClick={() => setStoreMode((on) => !on)}>

@@ -20,7 +20,7 @@ export async function ModulePlaceholder({ id }: { id: string }) {
         </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold">{t(`modules.${id}.name`)}</h1>
+            <h1 className="type-page-title">{t(`modules.${id}.name`)}</h1>
             <StatusBadge status={panelModule.status} label={t(`status.${panelModule.status}`)} />
           </div>
           <p className="mt-1 text-muted">{t(`modules.${id}.description`)}</p>

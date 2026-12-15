@@ -31,7 +31,7 @@ export default async function MobileReturnPage({ searchParams }: { searchParams:
       <p className="text-sm">{denied ? t("returnDeniedBody") : t("returnBody")}</p>
       <a
         href={mobileIntentUrl(params)}
-        className="glow primary-glow mt-5 inline-flex h-10 w-full items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover"
+        className="glow btn-primary mt-5 inline-flex h-10 w-full items-center justify-center rounded-lg px-4 text-sm font-medium"
       >
         {t("returnButton")}
       </a>

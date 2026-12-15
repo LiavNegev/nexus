@@ -67,18 +67,16 @@ const CHAR_PX = 7.3;
 const LABEL_GAP = 14;
 
 /**
- * "accent" is the main series. On straight-line charts (server history) it is drawn in the text
- * colour, with orange only for the hovered point and the crosshair. Smooth charts (finances) are
- * the owner's signature look (round 2 §4): an orange line with a soft glow over an orange fade.
+ * "accent" is the main series: lab orange in both themes (server history and finances alike).
+ * Smooth charts (finances) add a soft glow over an orange fade (round 2 §4). Secondary series
+ * use muted gray; grid lines use the border token and axis labels the muted token.
  */
 export const TONE: Record<ChartTone, { stroke: string; fill: string; dot: string; text: string }> = {
-  accent: { stroke: "stroke-text", fill: "fill-text", dot: "bg-text", text: "text-text" },
+  accent: { stroke: "stroke-accent", fill: "fill-accent", dot: "bg-accent", text: "text-accent" },
   success: { stroke: "stroke-success", fill: "fill-success", dot: "bg-success", text: "text-success" },
   danger: { stroke: "stroke-danger", fill: "fill-danger", dot: "bg-danger", text: "text-danger" },
   muted: { stroke: "stroke-muted", fill: "fill-muted", dot: "bg-muted", text: "text-muted" },
 };
-
-const SMOOTH_ACCENT = { stroke: "stroke-accent", fill: "fill-accent", dot: "bg-accent", text: "text-accent" };
 
 /** Rounds up to 1, 2 or 5 times a power of ten, so axis labels are round numbers. */
 export function niceMax(value: number): number {
@@ -139,7 +137,7 @@ export function LineChart({
   // Gradient ids must be unique on the page, which can hold several charts.
   const gradientId = useId().replace(/:/g, "");
   const smooth = curve === "smooth";
-  const tone = (line: ChartSeries) => (smooth && (line.tone ?? "accent") === "accent" ? SMOOTH_ACCENT : TONE[line.tone ?? "accent"]);
+  const tone = (line: ChartSeries) => TONE[line.tone ?? "accent"];
 
   const lines = useMemo<ChartSeries[]>(() => series ?? [{ id: "main", label, points: points ?? [], tone: "accent", area: true }], [series, points, label]);
 
@@ -342,7 +340,7 @@ export function LineChart({
           ))}
           {active && (
             <g pointerEvents="none">
-              <line x1={model.x(active.t)} x2={model.x(active.t)} y1={MARGIN.top} y2={model.baseline} className="stroke-accent" strokeWidth={1} strokeDasharray="3 3" />
+              <line x1={model.x(active.t)} x2={model.x(active.t)} y1={MARGIN.top} y2={model.baseline} className="stroke-muted" strokeWidth={1} strokeDasharray="3 3" />
               {smooth && <circle cx={model.x(active.t)} cy={model.y(active.v)} r={9} className="fill-accent" fillOpacity={0.2} />}
               <circle cx={model.x(active.t)} cy={model.y(active.v)} r={4.5} className={cn("fill-accent stroke-surface", smooth && "chart-glow text-accent")} strokeWidth={2} />
             </g>

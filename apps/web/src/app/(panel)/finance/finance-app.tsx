@@ -25,7 +25,7 @@ export function FinanceApp({ initial, providers, initialTab, instance }: { initi
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{tModule("name")}</h1>
+        <h1 className="type-page-title">{tModule("name")}</h1>
       </div>
       <SharedBanner view={instance} />
       <div className="flex self-start rounded-full border border-border bg-surface p-0.5" role="tablist">

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTran
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { themes, type Theme } from "@/lib/theme";
+import { BrandLockup } from "./brand-lockup";
 import { ModuleIcon } from "./module-icon";
 
 interface AppShellProps {
@@ -37,19 +38,6 @@ function byGroup(modules: readonly PanelModule[]) {
   return { groups, rest: modules.filter((m) => !listed.has(m.id)) };
 }
 
-/** The wordmark, used once: the name in capitals, split after three letters (NEX | US), the end in orange. */
-function Wordmark({ name }: { name: string }) {
-  const caps = name.toUpperCase();
-  return (
-    <span dir="ltr" aria-label={name} className="font-mono text-lg font-bold tracking-[0.2em]">
-      <span aria-hidden>{caps.slice(0, 3)}</span>
-      <span aria-hidden className="text-accent">
-        {caps.slice(3)}
-      </span>
-    </span>
-  );
-}
-
 export function AppShell({ modules, userName, unreadCount, isAdmin = false, children }: AppShellProps) {
   const t = useTranslations();
   const pathname = usePathname();
@@ -70,7 +58,9 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-e border-border bg-surface desk:flex">
         <div className="px-5 py-5">
-          <Wordmark name={t("app.name")} />
+          <Link href="/" aria-label={t("brand.home")} className="inline-flex rounded-lg">
+            <BrandLockup size="sidebar" />
+          </Link>
         </div>
         <nav aria-label={t("nav.main")} className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3">
           <NavLink href="/" active={isActive("/")} label={t("nav.home")}>
@@ -103,7 +93,11 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-1 border-b border-border bg-surface/90 px-4 backdrop-blur">
-          <div className="flex-1 font-bold desk:hidden">{t("app.name")}</div>
+          <div className="flex-1 desk:hidden">
+            <Link href="/" aria-label={t("brand.home")} className="inline-flex rounded-lg">
+              <BrandLockup size="bar" />
+            </Link>
+          </div>
           <div className="hidden flex-1 desk:block" />
           <Toolbar unreadCount={unreadCount} notificationsActive={isActive("/notifications")} userName={userName} />
         </header>
@@ -231,7 +225,7 @@ function TabLink({ href, active, label, children }: { href: string; active: bool
         // (a phone turned sideways) they all fit side by side.
         "glow flex w-1/5 shrink-0 snap-start flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium sm:w-auto sm:min-w-20 sm:flex-1 sm:shrink",
         // The current tab: orange, with a short bar on its top edge.
-        active ? "text-accent" : "text-muted",
+        active ? "text-accent-ink" : "text-muted",
       )}
     >
       {active && <span aria-hidden className="absolute inset-x-1/4 top-0 h-[3px] rounded-b-full bg-accent" />}
@@ -292,7 +286,7 @@ function Toolbar({ unreadCount, notificationsActive, userName }: { unreadCount: 
       <Link
         href="/notifications"
         aria-current={notificationsActive ? "page" : undefined}
-        className={cn(iconButton, notificationsActive && "text-accent")}
+        className={cn(iconButton, notificationsActive && "text-accent-ink")}
         aria-label={unreadCount > 0 ? `${t("notifications")} (${unreadCount})` : t("notifications")}
         title={t("notifications")}
       >
@@ -352,7 +346,7 @@ function AccountMenu({ userName }: { userName: string }) {
       <button
         ref={button}
         type="button"
-        className={cn(iconButton, (open || pathname === "/settings") && "text-accent")}
+        className={cn(iconButton, (open || pathname === "/settings") && "text-accent-ink")}
         aria-label={t("accountMenu")}
         title={t("accountMenu")}
         aria-expanded={open}

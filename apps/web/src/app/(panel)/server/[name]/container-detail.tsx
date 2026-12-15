@@ -32,7 +32,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
     return (
       <div className="flex flex-col gap-5">
         {back}
-        <h1 className="text-2xl font-bold" dir="ltr">
+        <h1 className="type-page-title" dir="ltr">
           {name}
         </h1>
         <Card className="text-muted">{overview.dockerOk ? t("logsEmpty") : t("dockerDown")}</Card>
@@ -55,7 +55,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
           <div className="flex min-w-0 items-center gap-3">
             <AppIconView icon={container.icon} size={44} className="text-3xl" />
             <div className="min-w-0">
-              <h1 className="truncate text-start text-2xl font-bold" dir="ltr">
+              <h1 className="truncate text-start type-page-title" dir="ltr">
                 {container.name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -74,7 +74,7 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
 
       {container.updateAvailable && (
         <Card className="flex flex-wrap items-center gap-3 border-accent/40 bg-accent/5">
-          <ArrowUpCircle aria-hidden className="size-5 shrink-0 text-accent" />
+          <ArrowUpCircle aria-hidden className="size-5 shrink-0 text-accent-ink" />
           <div className="min-w-0 flex-1">
             <div className="font-medium">{t("updateAvailableTitle")}</div>
             <div className="text-sm text-muted">{container.storeApp

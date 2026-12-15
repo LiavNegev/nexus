@@ -166,7 +166,7 @@ export function EntityTile({ entity, run }: { entity: Entity; run: Run }) {
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0 break-words text-sm font-medium">{entity.name}</span>
         {(showsValueInHeader || !["scene", "script", "button"].includes(entity.domain)) && (
-          <span className={cn("shrink-0 text-sm", on ? "font-semibold text-accent" : "text-muted")} dir="auto">
+          <span className={cn("shrink-0 text-sm", on ? "font-semibold text-accent-ink" : "text-muted")} dir="auto">
             {entity.domain === "sensor" && !t.has(`state.${entity.state}`) ? `${entity.state}${unit ? ` ${unit}` : ""}` : stateLabel}
           </span>
         )}

@@ -77,12 +77,12 @@ export function SmartHomeApp({ instance, access, initialConnection }: { instance
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{tModule("name")}</h1>
+          <h1 className="type-page-title">{tModule("name")}</h1>
           {home.connection.configured && (
             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
               <span dir="ltr">{home.connection.url}</span>
               {home.connection.haVersion && <span>{t("version", { version: home.connection.haVersion })}</span>}
-              {home.live && <span className="font-medium text-accent">{t("live")}</span>}
+              {home.live && <span className="font-medium text-accent-ink">{t("live")}</span>}
               {!canEdit && <span>{t("viewOnly")}</span>}
             </p>
           )}

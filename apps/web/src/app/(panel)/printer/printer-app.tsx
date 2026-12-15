@@ -190,7 +190,7 @@ function StatusCard({ status, instance, canControl, onStatus }: { status: Printe
                   <div className="min-w-0 text-xs">
                     <p className="truncate font-medium">{tray.material ?? t("unknownMaterial")}</p>
                     <p className="text-muted">{t("slot", { slot: tray.slot })}{tray.remainingPct !== null && ` · ${Math.round(tray.remainingPct)}%`}</p>
-                    {tray.active && <p className="text-accent">{t("active")}</p>}
+                    {tray.active && <p className="text-accent-ink">{t("active")}</p>}
                   </div>
                 </li>
               ))}
@@ -286,7 +286,7 @@ export function PrinterApp({ instance, access, initial }: { instance: string | n
       <div className="flex items-center gap-4">
         <span className="rounded-xl bg-surface-2 p-3 text-muted"><Box className="size-7" /></span>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">{tModule("name")}</h1>
+          <h1 className="type-page-title">{tModule("name")}</h1>
           <p className="mt-1 text-muted">{tModule("description")}</p>
         </div>
       </div>

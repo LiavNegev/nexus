@@ -9,9 +9,9 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 type ButtonVariant = "primary" | "ghost" | "outline";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "primary-glow bg-accent text-accent-fg hover:bg-accent-hover",
-  outline: "border border-border bg-surface hover:bg-surface-2",
-  ghost: "hover:bg-surface-2",
+  primary: "btn-primary",
+  outline: "border border-border bg-surface hover:bg-surface-2 disabled:text-muted disabled:hover:bg-surface",
+  ghost: "hover:bg-surface-2 disabled:text-muted disabled:hover:bg-transparent",
 };
 
 export function Button({
@@ -22,7 +22,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "glow inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60",
+        "glow inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed",
         buttonVariants[variant],
         className,
       )}
@@ -62,7 +62,7 @@ export type LedTone = "ok" | "live" | "warning" | "danger" | "off";
 const ledTones: Record<LedTone, string> = {
   ok: "bg-success text-success led-glow",
   // Live: something happening right now that deserves attention (a print in progress).
-  live: "bg-accent text-accent led-glow",
+  live: "bg-accent text-accent-ink led-glow",
   warning: "bg-warning text-warning led-glow",
   danger: "bg-danger text-danger led-glow",
   // Stopped: a hollow ring, no glow.

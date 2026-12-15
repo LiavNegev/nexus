@@ -34,7 +34,7 @@ export function AppDetail({ appId, initial }: { appId: string; initial: StoreOve
       <div className="flex flex-wrap items-center gap-4">
         <AppIconView icon={{ kind: "icon", slug: app.icon }} size={56} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold">{app.name}</h1>
+          <h1 className="type-page-title">{app.name}</h1>
           <p className="text-muted">{app.tagline[locale]}</p>
         </div>
         <StateBadge app={app} />
@@ -202,7 +202,7 @@ function Manage({ app, busy, send }: { app: StoreApp; busy: boolean; send: Send 
     <Card className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">{t("manage")}</h2>
       {url && install.status === "running" && (
-        <a href={url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
+        <a href={url} target="_blank" rel="noreferrer" className="glow btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium">
           {t("openApp")}
           <ExternalLink aria-hidden className="size-4" />
         </a>

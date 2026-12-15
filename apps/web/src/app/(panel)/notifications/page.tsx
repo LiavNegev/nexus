@@ -31,7 +31,7 @@ export default async function NotificationsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="type-page-title">{t("title")}</h1>
         {hasUnread && <MarkAllReadButton label={t("markAllRead")} />}
       </div>
 
