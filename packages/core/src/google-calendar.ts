@@ -42,6 +42,19 @@ export class GoogleError extends Error {
   }
 }
 
+/** A stuck Google request must not hang a route (and the page behind it) forever. */
+export const GOOGLE_TIMEOUT_MS = 10_000;
+
+/** fetch with a deadline; a timeout or network failure becomes a GoogleError (504, code "timeout"/"network"), never needsReauth. */
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS) });
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    throw new GoogleError(timedOut ? "Google did not answer in time" : "Could not reach Google", 504, timedOut ? "timeout" : "network");
+  }
+}
+
 export interface OAuthClient {
   clientId: string;
   clientSecret: string;
@@ -72,7 +85,7 @@ export interface TokenResponse {
 }
 
 async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
-  const response = await fetch(oauthTokenUrl(), {
+  const response = await fetchWithTimeout(oauthTokenUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(body),
@@ -116,7 +129,7 @@ export function refreshAccessToken(client: OAuthClient, refreshToken: string): P
 }
 
 export async function revokeToken(token: string): Promise<void> {
-  await fetch(oauthRevokeUrl(), {
+  await fetchWithTimeout(oauthRevokeUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token }),
@@ -135,7 +148,7 @@ export function errorReasons(body: GoogleErrorBody): string[] {
 
 /** One authenticated JSON call to a Google REST API. Errors become GoogleError; bodies are never passed on. */
 export async function googleApi<T>(base: string, accessToken: string, path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const response = await fetch(base + path, {
+  const response = await fetchWithTimeout(base + path, {
     method: init?.method ?? "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,

@@ -6,6 +6,8 @@ import { withInstance } from "@/lib/instance";
 
 // Until the first answer says how often to ask again.
 const FIRST_REFRESH_SECONDS = 60;
+// A request that never answers must end as `failed`, not as a skeleton forever.
+const REQUEST_TIMEOUT_MS = 15_000;
 
 /**
  * Loads one module's brief by itself (so one slow integration never holds up the page) and asks
@@ -20,7 +22,7 @@ export function useBrief(module: string, instanceId: string | null) {
   const load = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const response = await fetch(withInstance(`/api/v1/briefs/${module}`, instanceId), { signal });
+        const response = await fetch(withInstance(`/api/v1/briefs/${module}`, instanceId), { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
         if (!response.ok) throw new Error(String(response.status));
         const next = (await response.json()) as Brief;
         refresh.current = next.refreshSeconds;

@@ -122,23 +122,36 @@ export async function disconnect(db: Database, userId: string): Promise<void> {
   await db.delete(accounts).where(eq(accounts.id, account.id));
 }
 
+// One refresh per account at a time: a burst of requests with an expired token would
+// otherwise each call Google's token endpoint. One web process, so an in-process Map is enough.
+const refreshing = new Map<string, Promise<string>>();
+
 /** A valid access token, refreshed when it is about to expire (or always, with `force`). */
 async function accessToken(db: Database, account: Account, force = false): Promise<string> {
   if (!force && account.accessTokenEnc && account.accessTokenExpiresAt && account.accessTokenExpiresAt.getTime() > Date.now() + 60_000) {
     return decryptSecret(account.accessTokenEnc);
   }
   if (!account.refreshTokenEnc) throw new GoogleError("Not connected to Google", 401, "not_connected");
-  try {
-    const tokens = await refreshAccessToken(oauthClient(account), decryptSecret(account.refreshTokenEnc));
-    await db
-      .update(accounts)
-      .set({ accessTokenEnc: encryptSecret(tokens.accessToken), accessTokenExpiresAt: tokens.expiresAt, status: "connected", lastError: null })
-      .where(eq(accounts.id, account.id));
-    return tokens.accessToken;
-  } catch (error) {
-    await recordFailure(db, account, error);
-    throw error;
-  }
+  const refreshToken = account.refreshTokenEnc;
+  const running = refreshing.get(account.id);
+  if (running) return running;
+  const promise = (async () => {
+    try {
+      const tokens = await refreshAccessToken(oauthClient(account), decryptSecret(refreshToken));
+      await db
+        .update(accounts)
+        .set({ accessTokenEnc: encryptSecret(tokens.accessToken), accessTokenExpiresAt: tokens.expiresAt, status: "connected", lastError: null })
+        .where(eq(accounts.id, account.id));
+      return tokens.accessToken;
+    } catch (error) {
+      await recordFailure(db, account, error);
+      throw error;
+    } finally {
+      refreshing.delete(account.id);
+    }
+  })();
+  refreshing.set(account.id, promise);
+  return promise;
 }
 
 /**

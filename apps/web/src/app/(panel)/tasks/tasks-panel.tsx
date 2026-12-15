@@ -124,7 +124,29 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
     await mutate(() => callTasks(instance.instanceId, "DELETE", base(current.id)), "lists");
   };
 
-  if (lists === null) return <Card className={cn("text-muted", className)}>{t("loading")}</Card>;
+  const errorBanner = error && (
+    // An icon and a way out, not only red text: "Try again" clears the message and asks Google again.
+    <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm text-text">
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+      <p className="min-w-0 flex-1">{t(`errors.${error}`)}</p>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-8 shrink-0 px-3 text-xs"
+        disabled={busy}
+        onClick={() => {
+          setError(null);
+          void state.loadLists().then(() => state.loadTasks());
+        }}
+      >
+        <RotateCw aria-hidden className="size-3.5" />
+        {t("retry")}
+      </Button>
+    </div>
+  );
+
+  // Nothing loaded yet: "loading" only until the first try has failed; then the error with a way out.
+  if (lists === null) return <Card className={cn("flex flex-col gap-3", className)}>{errorBanner ?? <p className="text-muted">{t("loading")}</p>}</Card>;
 
   if (!connected) {
     return (
@@ -133,7 +155,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
           <>
             <p className="text-sm">{t(connectHref === START_PATH ? "reconnect.owner" : "reconnect.ownerConnect")}</p>
             {/* An API route that redirects to Google: a full page navigation, not the client router. */}
-            <a href={connectHref} className="glow primary-glow inline-flex h-10 items-center self-start rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover">
+            <a href={connectHref} className="glow btn-primary inline-flex h-10 items-center self-start rounded-lg px-4 text-sm font-medium">
               {t(connectHref === START_PATH ? "reconnect.button" : "reconnect.connect")}
             </a>
           </>
@@ -212,26 +234,7 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
         </form>
       )}
 
-      {error && (
-        // An icon and a way out, not only red text: "Try again" clears the message and asks Google again.
-        <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm text-text">
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
-          <p className="min-w-0 flex-1">{t(`errors.${error}`)}</p>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-8 shrink-0 px-3 text-xs"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              void state.loadLists().then(() => state.loadTasks());
-            }}
-          >
-            <RotateCw aria-hidden className="size-3.5" />
-            {t("retry")}
-          </Button>
-        </div>
-      )}
+      {errorBanner}
 
       {lists.length === 0 ? (
         <p className="text-sm text-muted">{t("noLists")}</p>
@@ -247,7 +250,8 @@ export function TasksPanel({ instance, connectHref = START_PATH, initialListId, 
           )}
 
           {rows === null ? (
-            <p className="text-sm text-muted">{t("loading")}</p>
+            // A failed load already shows the error and "Try again" above; never an endless "loading".
+            error ? null : <p className="text-sm text-muted">{t("loading")}</p>
           ) : rows.length === 0 ? (
             <p className="text-sm text-muted">{t("noTasks")}</p>
           ) : (

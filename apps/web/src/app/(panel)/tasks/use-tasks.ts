@@ -4,9 +4,11 @@ import type { TaskListView, TaskView } from "@panel/core/google-tasks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withInstance } from "@/lib/instance";
 
-export type TasksError = "not_connected" | "scope_missing" | "not_found" | "google_error" | "invalid_body" | "failed" | "network";
+export type TasksError = "not_connected" | "scope_missing" | "not_found" | "google_error" | "invalid_body" | "failed" | "network" | "timeout";
 
 type Reply<T> = { ok: true; data: T } | { ok: false; error: TasksError };
+
+const REQUEST_TIMEOUT_MS = 15_000;
 
 /** One call to /api/v1/tasks. `instanceId` null = the viewer's own tasks. */
 export async function callTasks<T = unknown>(instanceId: string | null, method: string, path: string, body?: unknown): Promise<Reply<T>> {
@@ -16,21 +18,48 @@ export async function callTasks<T = unknown>(instanceId: string | null, method: 
       cache: "no-store",
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      // Without a deadline a stuck request leaves the panel on "loading" for good.
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
       const json = (await response.json().catch(() => ({}))) as { error?: TasksError };
       return { ok: false, error: json.error ?? "failed" };
     }
     return { ok: true, data: (response.status === 204 ? null : await response.json()) as T };
-  } catch {
-    return { ok: false, error: "network" };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network" };
   }
 }
 
-// Shared lists change under other people's hands, so the open page asks again every 10 s while the tab is visible (ADR-022).
-const REFRESH_MS = 10_000;
+// Shared lists change under other people's hands (ADR-022), so the open page asks again while the
+// tab is visible. The server caches Google's answer for ~30 s, so asking faster would not show more
+// and every call that misses the cache is one of Google's quota-limited requests.
+const REFRESH_MS = 30_000;
+// The calendar's due-date chips read every list; that is the most expensive poll, so it is the slowest.
+const DUE_REFRESH_MS = 60_000;
 
-/** Task lists and the tasks of the selected list, refreshed every minute while the tab is visible. */
+/** Runs `run` now, every `ms` while the tab is visible, and again when the tab becomes visible. */
+function usePolling(run: () => void, ms: number, enabled: boolean, restartKey = "") {
+  useEffect(() => {
+    if (!enabled) return;
+    const first = setTimeout(run, 0);
+    const timer = setInterval(() => {
+      if (!document.hidden) run();
+    }, ms);
+    const onVisible = () => {
+      if (!document.hidden) run();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    // restartKey: a different list or filter starts a fresh load at once.
+  }, [run, ms, enabled, restartKey]);
+}
+
+/** Task lists and the tasks of the selected list, refreshed while the tab is visible. */
 export function useTasks(instanceId: string | null, showCompleted: boolean, initialListId?: string) {
   const [lists, setLists] = useState<TaskListView[] | null>(null);
   const [connected, setConnected] = useState(true);
@@ -41,18 +70,28 @@ export function useTasks(instanceId: string | null, showCompleted: boolean, init
   useEffect(() => {
     latest.current = { listId, showCompleted };
   });
+  // True while the last load failed, so a later good load can clear that error (but never a failed edit's).
+  const loadFailed = useRef(false);
+  const loadOk = useCallback(() => {
+    if (loadFailed.current) {
+      loadFailed.current = false;
+      setError(null);
+    }
+  }, []);
 
   const loadLists = useCallback(async () => {
     const reply = await callTasks<{ connected: boolean; lists: TaskListView[] }>(instanceId, "GET", "/lists");
     if (!reply.ok) {
+      // lists stays null when nothing was ever loaded: that is "failed", not "no lists".
+      loadFailed.current = true;
       setError(reply.error);
-      setLists((previous) => previous ?? []);
       return;
     }
+    loadOk();
     setConnected(reply.data.connected);
     setLists(reply.data.lists);
     setListId((current) => (current && reply.data.lists.some((list) => list.id === current) ? current : (reply.data.lists.find((list) => list.id === initialListId)?.id ?? reply.data.lists[0]?.id ?? null)));
-  }, [instanceId, initialListId]);
+  }, [instanceId, initialListId, loadOk]);
 
   const loadTasks = useCallback(async () => {
     const { listId: id, showCompleted: completed } = latest.current;
@@ -60,32 +99,18 @@ export function useTasks(instanceId: string | null, showCompleted: boolean, init
     const reply = await callTasks<{ tasks: TaskView[] }>(instanceId, "GET", `/lists/${encodeURIComponent(id)}/tasks?showCompleted=${completed}`);
     // An answer for a list or filter the user has already left is dropped.
     if (latest.current.listId !== id || latest.current.showCompleted !== completed) return;
-    if (reply.ok) setTasks({ listId: id, showCompleted: completed, items: reply.data.tasks });
-    else setError(reply.error);
-  }, [instanceId]);
+    if (reply.ok) {
+      loadOk();
+      setTasks({ listId: id, showCompleted: completed, items: reply.data.tasks });
+    } else {
+      loadFailed.current = true;
+      setError(reply.error);
+    }
+  }, [instanceId, loadOk]);
 
-  useEffect(() => {
-    const first = setTimeout(() => void loadLists(), 0);
-    const timer = setInterval(() => {
-      if (!document.hidden) void loadLists();
-    }, REFRESH_MS);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
-  }, [loadLists]);
-
-  useEffect(() => {
-    if (!listId || !connected) return;
-    const first = setTimeout(() => void loadTasks(), 0);
-    const timer = setInterval(() => {
-      if (!document.hidden) void loadTasks();
-    }, REFRESH_MS);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
-  }, [listId, showCompleted, connected, loadTasks]);
+  usePolling(() => void loadLists(), REFRESH_MS, true);
+  const pollTasks = useCallback(() => void loadTasks(), [loadTasks]);
+  usePolling(pollTasks, REFRESH_MS, Boolean(listId) && connected, `${listId}:${showCompleted}`);
 
   return {
     lists,
@@ -105,25 +130,21 @@ export function useTasks(instanceId: string | null, showCompleted: boolean, init
 /** Open tasks with a due date from every list, for the calendar (the viewer's own tasks only). */
 export function useDueTasks(enabled: boolean): TaskView[] {
   const [due, setDue] = useState<TaskView[]>([]);
+  const cancelled = useRef(false);
   useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    const load = async () => {
-      const lists = await callTasks<{ connected: boolean; lists: TaskListView[] }>(null, "GET", "/lists");
-      if (!lists.ok || !lists.data.connected) return;
-      const all = await Promise.all(lists.data.lists.map((list) => callTasks<{ tasks: TaskView[] }>(null, "GET", `/lists/${encodeURIComponent(list.id)}/tasks?showCompleted=false`)));
-      if (cancelled) return;
-      setDue(all.flatMap((reply) => (reply.ok ? reply.data.tasks : [])).filter((task) => task.due !== null && task.status === "needsAction"));
-    };
-    const first = setTimeout(() => void load(), 0);
-    const timer = setInterval(() => {
-      if (!document.hidden) void load();
-    }, REFRESH_MS);
+    cancelled.current = false;
     return () => {
-      cancelled = true;
-      clearTimeout(first);
-      clearInterval(timer);
+      cancelled.current = true;
     };
   }, [enabled]);
+  const load = useCallback(async () => {
+    const lists = await callTasks<{ connected: boolean; lists: TaskListView[] }>(null, "GET", "/lists");
+    if (!lists.ok || !lists.data.connected) return;
+    const all = await Promise.all(lists.data.lists.map((list) => callTasks<{ tasks: TaskView[] }>(null, "GET", `/lists/${encodeURIComponent(list.id)}/tasks?showCompleted=false`)));
+    // A list that failed to load must not wipe the chips it showed before: keep the old ones then.
+    if (cancelled.current || all.some((reply) => !reply.ok)) return;
+    setDue(all.flatMap((reply) => (reply.ok ? reply.data.tasks : [])).filter((task) => task.due !== null && task.status === "needsAction"));
+  }, []);
+  usePolling(() => void load(), DUE_REFRESH_MS, enabled);
   return enabled ? due : [];
 }

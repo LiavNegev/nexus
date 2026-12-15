@@ -1,4 +1,5 @@
 import { disconnect, getCalendarState, saveOAuthClient } from "@panel/core/calendar-store";
+import { invalidateTasksCache } from "@panel/core/tasks-store";
 import { getDb } from "@panel/db";
 import { NextResponse } from "next/server";
 import { oauthClientSchema } from "@/lib/calendar-api";
@@ -20,6 +21,8 @@ export function PUT(request: Request) {
 export function DELETE(request: Request) {
   return withModule(request, "calendar", "owner", async ({ access, user }) => {
     await disconnect(getDb(), access.ownerId);
+    // Tasks ride on this Google connection: drop cached lists so they disappear now, not in 30 s.
+    invalidateTasksCache(access.ownerId);
     await audit(request, user.id, "calendar.account_disconnect", `calendar:${access.instanceId}`);
     return NextResponse.json(await getCalendarState(getDb(), access.ownerId));
   });
