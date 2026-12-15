@@ -35,7 +35,7 @@ function useStoredFlag(key: string, fallback: boolean): [boolean, (next: boolean
   return [value, set];
 }
 
-/** "Hide routines": off by default. */
-export const useHideRoutines = () => useStoredFlag("panel.calendar.hideRoutines", false);
+/** "Hide routines": on by default, so real events are what the month shows first (the review's main complaint). */
+export const useHideRoutines = () => useStoredFlag("panel.calendar.hideRoutines", true);
 /** "Show tasks": on by default. */
 export const useShowTasks = () => useStoredFlag("panel.calendar.showTasks", true);

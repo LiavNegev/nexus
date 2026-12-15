@@ -1,6 +1,7 @@
 // Display-only helpers for calendar events. Nothing here touches storage or the API.
 
 const BIRTHDAY_SUFFIX = /^(.*?)\s*['’]s birthday\s*$/i;
+const HEBREW = /[\u0590-\u05FF]/;
 const ALREADY_BIRTHDAY = /יום\s?הולדת|יומהולדת|birthday/i;
 
 /** Google appends "'s birthday" to the contact's name, whatever language the name is in. */
@@ -20,7 +21,10 @@ export function displayEventTitle(title: string, locale: string): string {
   // The name already says it is a birthday (a hand-made contact name): the suffix is just noise.
   if (ALREADY_BIRTHDAY.test(name)) return name;
   // No space after the Hebrew "ל": it is a prefix of the name.
-  return locale === "he" ? `יום הולדת ל${name}` : `${name}'s birthday`;
+  if (locale === "he") return `יום הולדת ל${name}`;
+  // A Hebrew name inside an English title: isolate the name (FSI ... PDI) so the bidi algorithm
+  // and dir="auto" see an English line, instead of drawing it as "s birthday'<name>".
+  return HEBREW.test(name) ? `\u2068${name}\u2069's birthday` : `${name}'s birthday`;
 }
 
 export interface RoutineCandidate {

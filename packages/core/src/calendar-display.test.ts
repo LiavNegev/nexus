@@ -16,7 +16,7 @@ describe("displayEventTitle", () => {
     expect(displayEventTitle("Dana's birthday", "he")).toBe("יום הולדת לDana");
   });
   it("builds an English title", () => {
-    expect(displayEventTitle("דנה's birthday", "en")).toBe("דנה's birthday");
+    expect(displayEventTitle("דנה's birthday", "en")).toBe("\u2068דנה\u2069's birthday");
     expect(displayEventTitle("Dana’s birthday", "en")).toBe("Dana's birthday");
   });
   it("detects birthdays", () => {
