@@ -53,14 +53,22 @@ export function BriefView({ module, title, sharedBy, brief, failed, onRetry, cla
     <section aria-label={name} aria-busy={!brief && !failed} className={cn("glow card flex h-full min-w-0 flex-col gap-3", main ? "p-5" : "p-4", className)}>
       <header className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="shrink-0 rounded-lg bg-surface-2 p-1.5 text-muted">{info && <ModuleIcon name={info.icon} className="size-4" />}</span>
+          {/* The status dot sits on the icon's corner, so narrow cards keep their width for the title. */}
+          <span className="relative shrink-0 rounded-lg bg-surface-2 p-1.5 text-muted">
+            {info && <ModuleIcon name={info.icon} className="size-4" />}
+            {brief && brief.status !== "not_configured" && <StatusDot brief={brief} failed={failed} t={t} />}
+          </span>
           <div className="min-w-0">
-            <h3 className="type-card-title truncate">{name}</h3>
+            {/* The title is a link too: on phones the small cards drop the chevron to give the title room. */}
+            <h3 title={name} className="type-card-title truncate">
+              <Link href={href} className="hover:underline">
+                {name}
+              </Link>
+            </h3>
             {sharedBy && <p className="truncate text-xs text-muted">{t("sharedBy", { name: sharedBy.name })}</p>}
           </div>
-          {brief && brief.status !== "not_configured" && <StatusDot brief={brief} failed={failed} t={t} />}
         </div>
-        <Link href={href} className="glow -me-1 inline-flex shrink-0 items-center rounded-md p-1 text-muted hover:text-text" title={t("open")}>
+        <Link href={href} className={cn("glow -me-1 shrink-0 items-center rounded-md p-1 text-muted hover:text-text", main ? "inline-flex" : "hidden sm:inline-flex")} title={t("open")}>
           <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
           <span className="sr-only">{t("openModule", { module: name })}</span>
         </Link>
@@ -80,7 +88,7 @@ function StatusDot({ brief, failed, t }: { brief: Brief; failed: boolean; t: T }
   const format = useFormatter();
   const text = brief.updatedAt ? t("updated", { time: relativeTime(format, new Date(brief.updatedAt), new Date()) }) : t("neverUpdated");
   return (
-    <span title={text} className="inline-flex shrink-0 items-center">
+    <span title={text} className="absolute -end-0.5 -top-0.5 inline-flex rounded-full ring-2 ring-surface">
       <Led tone={failed ? "warning" : LED[brief.status]} />
       <span className="sr-only">{text}</span>
     </span>
