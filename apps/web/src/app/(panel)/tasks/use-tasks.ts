@@ -43,14 +43,22 @@ const DUE_REFRESH_MS = 60_000;
 
 /** Runs `run` now, every `ms` while the tab is visible, and again when the tab becomes visible. */
 function usePolling(run: () => void, ms: number, enabled: boolean, restartKey = "") {
+  // The latest `run` is read through a ref: callers pass inline functions, and restarting the
+  // effect on every render would start a new load on every render (each load renders again),
+  // which floods the API until the rate limiter answers 429.
+  const latestRun = useRef(run);
+  useEffect(() => {
+    latestRun.current = run;
+  });
   useEffect(() => {
     if (!enabled) return;
-    const first = setTimeout(run, 0);
+    const tick = () => latestRun.current();
+    const first = setTimeout(tick, 0);
     const timer = setInterval(() => {
-      if (!document.hidden) run();
+      if (!document.hidden) tick();
     }, ms);
     const onVisible = () => {
-      if (!document.hidden) run();
+      if (!document.hidden) tick();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -59,7 +67,7 @@ function usePolling(run: () => void, ms: number, enabled: boolean, restartKey = 
       document.removeEventListener("visibilitychange", onVisible);
     };
     // restartKey: a different list or filter starts a fresh load at once.
-  }, [run, ms, enabled, restartKey]);
+  }, [ms, enabled, restartKey]);
 }
 
 /** Task lists and the tasks of the selected list, refreshed while the tab is visible. */
@@ -111,9 +119,9 @@ export function useTasks(instanceId: string | null, showCompleted: boolean, init
     }
   }, [instanceId, loadOk]);
 
-  usePolling(() => void loadLists(), REFRESH_MS, true);
+  usePolling(() => void loadLists(), REFRESH_MS, true, `${instanceId}:${initialListId}`);
   const pollTasks = useCallback(() => void loadTasks(), [loadTasks]);
-  usePolling(pollTasks, REFRESH_MS, Boolean(listId) && connected, `${listId}:${showCompleted}`);
+  usePolling(pollTasks, REFRESH_MS, Boolean(listId) && connected, `${instanceId}:${listId}:${showCompleted}`);
 
   return {
     lists,
