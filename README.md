@@ -2,6 +2,8 @@
 
 Nexus is a self-hosted control panel for your homelab and your daily life. One website (and one Android app) shows your server and containers, shopping list, Google Calendar and Tasks, finances, nutrition, Home Assistant devices and a Bambu 3D printer. It runs in Docker on your own machine, keeps all data in your own PostgreSQL database, and is meant for one household or a small group of trusted people.
 
+Logo files, colours and usage rules: [brand/README.md](brand/README.md).
+
 > **Screenshots:** none are included yet. Add them to `docs/images/` and link them here when you have them.
 
 > **LAN / VPN only. Never expose Nexus to the internet.**
