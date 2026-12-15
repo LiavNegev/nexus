@@ -1,6 +1,17 @@
 package io.github.liavnegev.nexus.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.em
 import io.github.liavnegev.nexus.theme.NexusRadius
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -154,16 +165,45 @@ fun Led(tone: LedTone, modifier: Modifier = Modifier) {
     }
 }
 
-/** The wordmark, used once (on the first screen): NEX in the text colour, US in orange. */
+/**
+ * The Nexus lockup, used once (on the first screen): the app tile drawn in Compose (the shared
+ * module cannot read the Android drawables) and the word NEXUS with wide tracking. Laid out
+ * left-to-right in every language so the brand never mirrors in Hebrew. The tile colours are
+ * fixed brand art (brand/svg/nexus-icon.svg), not theme tokens.
+ */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
-    val accent = MaterialTheme.colorScheme.primary
-    Text(
-        buildAnnotatedString {
-            append("NEX")
-            withStyle(SpanStyle(color = accent)) { append("US") }
-        },
-        style = MaterialTheme.typography.titleLarge.merge(NexusNumbers).copy(letterSpacing = 4.sp),
-        modifier = modifier,
-    )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BrandTile(Modifier.size(36.dp))
+            Text(
+                "NEXUS",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.2.em),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+    }
+}
+
+private val LabBlack = Color(0xFF0D0D0D)
+private val Silver = Color(0xFFD4D4D8)
+private val LabOrange = Color(0xFFFF6B1A)
+
+/** brand/svg/nexus-icon.svg: the N of four nodes on a Lab Black rounded tile (100-unit grid). */
+@Composable
+fun BrandTile(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val u = size.minDimension / 100f
+        drawRoundRect(LabBlack, cornerRadius = CornerRadius(22f * u))
+        // The mark sits at translate(17 17) scale(0.66) inside the tile.
+        fun p(x: Float, y: Float) = Offset((17f + x * 0.66f) * u, (17f + y * 0.66f) * u)
+        val k = 0.66f * u
+        drawLine(Silver, p(26f, 70f), p(26f, 24f), strokeWidth = 7f * k)
+        drawLine(Silver, p(74f, 76f), p(74f, 30f), strokeWidth = 7f * k)
+        drawLine(LabOrange, p(26f, 24f), p(74f, 76f), strokeWidth = 7f * k, cap = StrokeCap.Round)
+        drawCircle(LabOrange, 9f * k, p(26f, 24f))
+        drawCircle(LabOrange, 9f * k, p(74f, 76f))
+        drawCircle(Silver, 7.5f * k, p(26f, 76f), style = Stroke(5f * k))
+        drawCircle(Silver, 7.5f * k, p(74f, 24f), style = Stroke(5f * k))
+    }
 }
