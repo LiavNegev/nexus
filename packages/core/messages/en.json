@@ -1291,7 +1291,8 @@
       "invalid_body": "That value is not valid.",
       "failed": "That did not work.",
       "network": "The panel is not reachable. Check the network and try again.",
-      "timeout": "Google is taking too long to answer. Try again in a moment."
+      "timeout": "Google is taking too long to answer. Try again in a moment.",
+      "rate_limited": "Too many requests right now. Wait a moment and try again."
     },
     "retry": "Try again"
   },

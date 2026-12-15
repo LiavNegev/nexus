@@ -4,7 +4,10 @@ import type { TaskListView, TaskView } from "@panel/core/google-tasks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withInstance } from "@/lib/instance";
 
-export type TasksError = "not_connected" | "scope_missing" | "not_found" | "google_error" | "invalid_body" | "failed" | "network" | "timeout";
+export type TasksError = "not_connected" | "scope_missing" | "not_found" | "google_error" | "invalid_body" | "failed" | "network" | "timeout" | "rate_limited";
+
+// Codes the panel has a message for; anything else the server sends shows the generic "failed".
+const KNOWN: ReadonlySet<string> = new Set<TasksError>(["not_connected", "scope_missing", "not_found", "google_error", "invalid_body", "failed", "network", "timeout", "rate_limited"]);
 
 type Reply<T> = { ok: true; data: T } | { ok: false; error: TasksError };
 
@@ -23,7 +26,7 @@ export async function callTasks<T = unknown>(instanceId: string | null, method: 
     });
     if (!response.ok) {
       const json = (await response.json().catch(() => ({}))) as { error?: TasksError };
-      return { ok: false, error: json.error ?? "failed" };
+      return { ok: false, error: json.error && KNOWN.has(json.error) ? json.error : "failed" };
     }
     return { ok: true, data: (response.status === 204 ? null : await response.json()) as T };
   } catch (error) {
