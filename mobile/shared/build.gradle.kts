@@ -252,3 +252,23 @@ compose.resources {
 
 // The release variant packages an ART profile from the generated-sources folder; make the order explicit.
 tasks.matching { it.name.endsWith("ArtProfile") }.configureEach { dependsOn("openApiGenerate") }
+
+// Compose resources accept the same string name in two files at build time, then crash the app with
+// "has more than one file" the first time that text is drawn (it took down Calendar and Tasks once).
+// Each module keeps its own strings_<module>.xml, so fail the build on a repeated name instead.
+val checkDuplicateStrings = tasks.register("checkDuplicateStrings") {
+    val resDir = layout.projectDirectory.dir("src/commonMain/composeResources")
+    inputs.dir(resDir)
+    doLast {
+        val nameRe = Regex("""<(string|plurals|string-array)\s+name="([^"]+)"""")
+        val problems = resDir.asFile.listFiles { f -> f.isDirectory && f.name.startsWith("values") }.orEmpty().flatMap { dir ->
+            dir.listFiles { f -> f.extension == "xml" }.orEmpty()
+                .flatMap { f -> nameRe.findAll(f.readText()).map { it.groupValues[2] to f.name } }
+                .groupBy({ it.first }, { it.second })
+                .filterValues { it.size > 1 }
+                .map { (name, files) -> "${dir.name}: '$name' in ${files.joinToString()}" }
+        }
+        if (problems.isNotEmpty()) throw GradleException("Duplicate string names (the app would crash on them):\n" + problems.joinToString("\n"))
+    }
+}
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach { dependsOn(checkDuplicateStrings) }

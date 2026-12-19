@@ -42,9 +42,7 @@
     <string name="shopping_uncategorized">אחר</string>
     <string name="shopping_in_cart">בעגלה</string>
     <string name="calendar_empty">אין אירועים קרובים.</string>
-    <string name="calendar_all_day">כל היום</string>
     <string name="tasks_empty">אין משימות פתוחות.</string>
-    <string name="tasks_due">יעד %1$s</string>
     <string name="entity_state_on">פעיל</string>
     <string name="entity_state_off">כבוי</string>
     <string name="entity_toggle">החלפה</string>

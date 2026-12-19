@@ -42,9 +42,7 @@
     <string name="shopping_uncategorized">Other</string>
     <string name="shopping_in_cart">in cart</string>
     <string name="calendar_empty">No upcoming events.</string>
-    <string name="calendar_all_day">All day</string>
     <string name="tasks_empty">No open tasks.</string>
-    <string name="tasks_due">Due %1$s</string>
     <string name="entity_state_on">On</string>
     <string name="entity_state_off">Off</string>
     <string name="entity_toggle">Toggle</string>
