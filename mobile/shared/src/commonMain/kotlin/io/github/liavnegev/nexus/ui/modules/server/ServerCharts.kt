@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -59,13 +58,18 @@ import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxDivider
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
 import io.github.liavnegev.nexus.ui.RemoteState
 import io.github.liavnegev.nexus.ui.formatInstant
 import io.github.liavnegev.nexus.ui.formatTimeOnly
-import io.github.liavnegev.nexus.ui.modules.shared.ChipChoice
-import io.github.liavnegev.nexus.ui.modules.shared.MutedText
-import io.github.liavnegev.nexus.ui.modules.shared.SectionTitle
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -194,19 +198,21 @@ fun HistoryCharts(server: ServerRepository, container: String? = null, cpuMax: D
     val hasData = points != null && hasChartData(points)
 
     Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        SectionTitle(stringResource(Res.string.server_history))
-        ChipChoice(ranges, range, { rangeLabel(it) }) { range = it; selected = null }
+        SectionHeader(stringResource(Res.string.server_history))
+        NxSegmented(ranges.map { it to rangeLabel(it) }, range, onSelect = { range = it; selected = null })
         if (points != null && !hasData) {
-            NexusCard { MutedText(stringResource(Res.string.server_no_history)) }
+            NxCard { MutedText(stringResource(Res.string.server_no_history)) }
         } else {
             val pts = points.orEmpty()
             val times = pts.map { it.t }
             val onSelect: ((Long) -> Unit)? = if (container == null) { t -> selected = if (selected == t) null else t } else null
-            NexusCard(title = stringResource(Res.string.server_cpu)) {
+            NxCard {
+                ServerCardTitle(stringResource(Res.string.server_cpu))
                 LineChart(times, pts.map { it.cpu }, { formatPercent(it, if (it < 10 && it > 0) 1 else 0) }, fixedMax = cpuMax, selected = selected, onSelect = onSelect, longTimes = range == "7d")
             }
-            NexusCard(title = stringResource(Res.string.server_memory)) {
-                LineChart(times, pts.map { it.mem }, { formatBytes(it) }, selected = selected, onSelect = onSelect, longTimes = range == "7d")
+            NxCard {
+                ServerCardTitle(stringResource(Res.string.server_memory))
+                LineChart(times, pts.map { it.mem }, { ltrBytes(it) }, selected = selected, onSelect = onSelect, longTimes = range == "7d")
             }
         }
         if (container == null && hasData) {
@@ -227,10 +233,10 @@ private fun BreakdownCard(server: ServerRepository, range: String, from: Long, o
     }
     val start = formatInstant(Instant.fromEpochMilliseconds(from))
     val end = formatTimeOnly(Instant.fromEpochMilliseconds(from + bucketMs(range)))
-    NexusCard {
+    NxCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.server_breakdown_title, "$start – $end"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text(stringResource(Res.string.server_breakdown_close)) }
+            Text(stringResource(Res.string.server_breakdown_title, "$start – $end"), style = MaterialTheme.typography.titleSmall.merge(NexusNumbers), modifier = Modifier.weight(1f))
+            NxIconButton(Lucide.X, stringResource(Res.string.server_breakdown_close), onClose)
         }
         val d = data
         when {
@@ -239,7 +245,7 @@ private fun BreakdownCard(server: ServerRepository, range: String, from: Long, o
             d.containers.isEmpty() -> MutedText(stringResource(Res.string.server_breakdown_empty))
             else -> {
                 UsageBlock(stringResource(Res.string.server_cpu), d.host.cpuPct, usageRows(d.containers.map { it.name to it.cpuPct }, d.outside.cpuPct), d.containers.count { (it.cpuPct ?: 0.0) > 0 }) { formatPercent(it, if (it < 10 && it > 0) 1 else 0) }
-                UsageBlock(stringResource(Res.string.server_memory), d.host.memUsed, usageRows(d.containers.map { it.name to it.memUsed }, d.outside.memUsed), d.containers.count { (it.memUsed ?: 0.0) > 0 }) { formatBytes(it) }
+                UsageBlock(stringResource(Res.string.server_memory), d.host.memUsed, usageRows(d.containers.map { it.name to it.memUsed }, d.outside.memUsed), d.containers.count { (it.memUsed ?: 0.0) > 0 }) { ltrBytes(it) }
             }
         }
     }
@@ -273,3 +279,13 @@ private fun UsageBlock(title: String, total: Double?, rows: List<UsageRow>, item
         }
     }
 }
+
+/** The web's type-card-title inside a card. */
+@Composable
+internal fun ServerCardTitle(text: String) = Text(text, style = io.github.liavnegev.nexus.theme.NexusType.cardTitle(text))
+
+/**
+ * A size such as "15.3 GB" kept left-to-right inside Hebrew text; without the isolate the bidi
+ * algorithm shows it as "GB 15.3". The web does the same with a `dir="ltr"` span.
+ */
+internal fun ltrBytes(bytes: Double?): String = "\u2066${formatBytes(bytes)}\u2069"

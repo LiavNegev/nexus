@@ -1,5 +1,11 @@
 package io.github.liavnegev.nexus.ui.modules.shared
 
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.ui.icons.Lucide
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +35,6 @@ import io.github.liavnegev.nexus.data.repo.destinationOf
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.RemoteState
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
@@ -107,34 +112,34 @@ fun SharedScreen(ctx: ModuleContext) {
             MutedText(stringResource(Res.string.shared_intro))
             if (failed) ErrorLine(stringResource(Res.string.shared_error))
 
-            SectionTitle(stringResource(Res.string.shared_with_me))
+            SectionHeader(stringResource(Res.string.shared_with_me))
             if (data.sharedWithMe.isEmpty()) MutedText(stringResource(Res.string.shared_with_me_empty))
             SHARE_GROUPS.forEach { group ->
                 val items = data.sharedWithMe.filter { it.module == group }
                 if (items.isEmpty()) return@forEach
-                Text(groupLabel(group), style = MaterialTheme.typography.labelLarge, color = nexusPalette().muted)
+                MutedText(groupLabel(group))
                 items.forEach { s ->
                     val (dest, instance) = destinationOf(s.module, s.href, s.instanceId)
-                    NexusCard(Modifier.clickable { ctx.app.navigate(Screen.Module(dest, instance)) }) {
-                        Text(shareLabel(s.module, s.itemKey, s.itemName), style = MaterialTheme.typography.titleSmall)
+                    NxCard(onClick = { ctx.app.navigate(Screen.Module(dest, instance)) }) {
+                        val label = shareLabel(s.module, s.itemKey, s.itemName)
+                        Text(label, style = NexusType.cardTitle(label), color = nexusPalette().text)
                         MutedText(stringResource(Res.string.shared_by, s.owner.name))
-                        Text(permissionLabel(s.permission), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
+                        MutedText(permissionLabel(s.permission))
                     }
                 }
             }
 
-            SectionTitle(stringResource(Res.string.shared_by_me))
+            SectionHeader(stringResource(Res.string.shared_by_me))
             if (data.sharedByMe.isEmpty()) MutedText(stringResource(Res.string.shared_by_me_empty))
             data.sharedByMe.forEach { s ->
-                NexusCard {
-                    Text(shareLabel(s.module, s.itemKey, s.itemName) + " · " + moduleName(s.module), style = MaterialTheme.typography.titleSmall)
+                NxCard {
+                    val label = shareLabel(s.module, s.itemKey, s.itemName) + " · " + moduleName(s.module)
+                    Text(label, style = NexusType.cardTitle(label), color = nexusPalette().text)
                     MutedText(stringResource(Res.string.shared_for) + " " + s.grantee.name + " (" + s.grantee.email + ")")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        ChipChoice(Permission.entries, s.permission, { permissionLabel(it) }) { p ->
-                            if (p != s.permission && !busy) change { sharing.setPermission(s.instanceId, s.shareId, p) }
-                        }
+                    ChipChoice(Permission.entries, s.permission, { permissionLabel(it) }) { p ->
+                        if (p != s.permission && !busy) change { sharing.setPermission(s.instanceId, s.shareId, p) }
                     }
-                    TextButton(onClick = { revoking = s }, enabled = !busy) { Text(stringResource(Res.string.shared_revoke), color = nexusPalette().danger) }
+                    NxButton(stringResource(Res.string.shared_revoke), onClick = { revoking = s }, variant = NxButtonVariant.Ghost, enabled = !busy, icon = Lucide.Trash2)
                 }
             }
         }

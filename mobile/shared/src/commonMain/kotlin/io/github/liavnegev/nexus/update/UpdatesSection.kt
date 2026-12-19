@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,7 +15,11 @@ import androidx.compose.ui.Modifier
 import io.github.liavnegev.nexus.resources.Res
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.SettingsCard
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
 import org.jetbrains.compose.resources.stringResource
 
 /** The "Updates" card for Settings: installed version, check, download + install, automatic-check switch. */
@@ -28,8 +31,9 @@ fun UpdatesSection(
     onToggleAuto: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NexusCard(modifier = modifier, title = stringResource(Res.string.update_title)) {
-        Text(stringResource(Res.string.update_installed, state.installedVersion), style = MaterialTheme.typography.bodyMedium)
+    SettingsCard(title = stringResource(Res.string.update_title)) {
+        val p = nexusPalette()
+        MutedText(stringResource(Res.string.update_installed, state.installedVersion))
         val latest = state.latest
         when {
             state.downloadProgress != null -> {
@@ -42,7 +46,7 @@ fun UpdatesSection(
             latest != null -> {
                 Text(stringResource(Res.string.update_available, latest.versionName), style = MaterialTheme.typography.titleSmall)
                 latest.notes?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.update_install)) }
+                NxButton(stringResource(Res.string.update_install), onClick = onInstall, fullWidth = true)
             }
             state.upToDate -> Text(stringResource(Res.string.update_up_to_date), style = MaterialTheme.typography.bodyMedium)
         }
@@ -60,13 +64,14 @@ fun UpdatesSection(
                     },
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = p.danger,
             )
         }
         val busy = state.checking || state.downloadProgress != null || state.installing
-        OutlinedButton(onClick = onCheck, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (state.checking) Res.string.update_checking else Res.string.update_check))
-        }
+        NxButton(
+            stringResource(if (state.checking) Res.string.update_checking else Res.string.update_check),
+            onClick = onCheck, variant = NxButtonVariant.Outline, enabled = !busy, fullWidth = true,
+        )
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(NexusSpace.md),
@@ -77,10 +82,13 @@ fun UpdatesSection(
                 Text(
                     stringResource(Res.string.update_auto_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = p.muted,
                 )
             }
-            Switch(checked = state.autoCheck, onCheckedChange = onToggleAuto)
+            Switch(
+                checked = state.autoCheck, onCheckedChange = onToggleAuto,
+                colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.accentFg, uncheckedTrackColor = p.surface2, uncheckedThumbColor = p.muted, uncheckedBorderColor = p.border),
+            )
         }
     }
 }

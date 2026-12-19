@@ -1,7 +1,10 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.theme.NexusType
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +21,6 @@ import io.github.liavnegev.nexus.data.repo.AuditEntry
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.formatInstant
 import io.github.liavnegev.nexus.ui.modules.shared.ErrorLine
 import io.github.liavnegev.nexus.ui.modules.shared.MutedText
@@ -57,22 +59,23 @@ internal fun AuditTab(admin: AdminRepository) {
     PageColumn {
         if (failed) ErrorLine(stringResource(Res.string.admin_audit_error))
         val list = entries
-        if (list != null && list.isEmpty()) NexusCard { MutedText(stringResource(Res.string.admin_audit_empty)) }
+        if (list != null && list.isEmpty()) NxCard { MutedText(stringResource(Res.string.admin_audit_empty)) }
         if (list == null && !failed) MutedText(stringResource(Res.string.loading))
         list?.forEach { e ->
             val p = nexusPalette()
-            NexusCard {
+            NxCard {
                 val label = auditLabel(e.action)?.let { stringResource(it) } ?: e.action
-                Text(label, style = MaterialTheme.typography.titleSmall)
+                Text(label, style = NexusType.cardTitle(label), color = p.text)
                 val time = runCatching { Instant.parse(e.at) }.getOrNull()?.let { formatInstant(it) }.orEmpty()
-                Text(time + " · " + (e.actor?.name ?: "—"), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                Text(time + " · " + (e.actor?.name ?: "—"), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = p.muted)
                 if (e.target != null || e.ip != null) {
                     Text(listOfNotNull(e.target, e.ip).joinToString(" · "), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = p.muted)
                 }
             }
         }
-        if (more && list != null) OutlinedButton(onClick = { load(list.last().id) }, enabled = !loading, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(Res.string.admin_audit_load_more))
-        }
+        if (more && list != null) NxButton(
+            stringResource(Res.string.admin_audit_load_more), onClick = { load(list.last().id) },
+            variant = NxButtonVariant.Outline, enabled = !loading, modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
     }
 }

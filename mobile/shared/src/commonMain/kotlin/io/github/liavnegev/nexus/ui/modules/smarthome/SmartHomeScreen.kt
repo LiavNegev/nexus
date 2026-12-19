@@ -1,6 +1,16 @@
 package io.github.liavnegev.nexus.ui.modules.smarthome
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.liavnegev.nexus.theme.NexusRadius
+import io.github.liavnegev.nexus.ui.Led
+import io.github.liavnegev.nexus.ui.LedTone
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,9 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +45,15 @@ import io.github.liavnegev.nexus.data.repo.problemOf
 import io.github.liavnegev.nexus.data.repo.reorderRooms
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.theme.NexusNumbers
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
 import kotlinx.coroutines.CancellationException
@@ -120,8 +136,8 @@ fun SmartHomeScreen(ctx: ModuleContext) {
         ctx, title = title, offlineSinceMs = offlineSince,
         actions = {
             if (connection?.configured == true && phase == Phase.Ready) {
-                if (canEdit && rooms.isNotEmpty()) TextButton(onClick = { showRooms = true }) { Text(stringResource(Res.string.smarthome_rooms_settings)) }
-                if (isOwner) TextButton(onClick = { confirmDisconnect = true }) { Text(stringResource(Res.string.smarthome_disconnect)) }
+                if (canEdit && rooms.isNotEmpty()) NxIconButton(Lucide.Settings2, stringResource(Res.string.smarthome_rooms_settings), { showRooms = true })
+                if (isOwner) NxIconButton(Lucide.Unplug, stringResource(Res.string.smarthome_disconnect), { confirmDisconnect = true })
             }
         },
     ) {
@@ -129,16 +145,20 @@ fun SmartHomeScreen(ctx: ModuleContext) {
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             item {
                 access.sharedBy?.let {
-                    Text(
-                        stringResource(if (access.access == HomeAccess.Edit) Res.string.smarthome_banner_edit else Res.string.smarthome_banner_view, it),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    MutedText(stringResource(if (access.access == HomeAccess.Edit) Res.string.smarthome_banner_edit else Res.string.smarthome_banner_view, it))
                 }
                 if (conn != null && conn.configured) ConnectionLine(conn, live, !canEdit)
-                if (actionError) Text(stringResource(Res.string.smarthome_action_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                if (actionError) {
+                    // The web shows this as a soft warning strip, not red: the tile just did not change.
+                    val p = nexusPalette()
+                    Text(
+                        stringResource(Res.string.smarthome_action_failed), color = p.warning, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(NexusRadius.lg)).background(p.warningSoft).padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                }
             }
             when {
-                phase == Phase.Loading -> item { Text(stringResource(Res.string.smarthome_loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                phase == Phase.Loading -> item { MutedText(stringResource(Res.string.smarthome_loading)) }
                 phase == Phase.Problem -> item { ProblemCard(problem, isOwner && problem == HaProblem.Unauthorized, { reload++ }) { scope.launch { try { home.disconnect(); connection = null; rooms = emptyList(); reload++ } catch (e: CancellationException) { throw e } catch (e: Exception) { actionError = true } } } }
                 conn == null || !conn.configured -> item {
                     if (isOwner) ConnectForm { url, token ->
@@ -150,14 +170,17 @@ fun SmartHomeScreen(ctx: ModuleContext) {
                         catch (e: ApiException) { e.code ?: "generic" }
                         catch (e: UnauthorizedException) { "generic" }
                         catch (e: Exception) { "ha_unreachable" }
-                    } else NexusCard { Text(stringResource(Res.string.smarthome_not_connected_viewer)) }
+                    } else NxCard { Text(stringResource(Res.string.smarthome_not_connected_viewer), fontWeight = FontWeight.SemiBold) }
                 }
                 rooms.isEmpty() -> item {
-                    NexusCard(title = stringResource(Res.string.smarthome_empty)) { Text(stringResource(Res.string.smarthome_empty_hint), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    NxCard {
+                        Text(stringResource(Res.string.smarthome_empty), fontWeight = FontWeight.SemiBold)
+                        MutedText(stringResource(Res.string.smarthome_empty_hint))
+                    }
                 }
                 else -> {
                     for (room in rooms.filter { !it.hidden }) {
-                        item(key = "h-${room.id}") { Text(roomLabel(room), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = NexusSpace.sm)) }
+                        item(key = "h-${room.id}") { SectionHeader(roomLabel(room), Modifier.padding(top = NexusSpace.sm)) }
                         items(room.entities, key = { "${room.id}/${it.entityId}" }) { entity ->
                             EntityTile(entity, canEdit) { action, v, t -> run(entity, action, v, t) }
                         }
@@ -176,31 +199,35 @@ fun SmartHomeScreen(ctx: ModuleContext) {
         title = { Text(stringResource(Res.string.smarthome_disconnect_title)) },
         text = { Text(stringResource(Res.string.smarthome_disconnect_confirm)) },
         confirmButton = {
-            TextButton(onClick = {
+            NxButton(stringResource(Res.string.smarthome_disconnect), {
                 confirmDisconnect = false
                 scope.launch {
                     try { home.disconnect(); connection = null; rooms = emptyList(); phase = Phase.Ready }
                     catch (e: CancellationException) { throw e } catch (e: Exception) { actionError = true }
                 }
-            }) { Text(stringResource(Res.string.smarthome_disconnect)) }
+            }, variant = NxButtonVariant.Danger)
         },
-        dismissButton = { TextButton(onClick = { confirmDisconnect = false }) { Text(stringResource(Res.string.smarthome_cancel)) } },
+        dismissButton = { NxButton(stringResource(Res.string.smarthome_cancel), { confirmDisconnect = false }, variant = NxButtonVariant.Ghost) },
     )
 }
 
 @Composable
 internal fun roomLabel(room: Room): String = if (room.isUnassigned()) stringResource(Res.string.smarthome_unassigned) else room.name
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConnectionLine(c: HaConnection, live: Boolean, viewOnly: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
-        c.url?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        c.haVersion?.let { Text(stringResource(Res.string.smarthome_version, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    val p = nexusPalette()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        c.url?.let { Text(it, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = p.muted) }
+        c.haVersion?.let { Text(stringResource(Res.string.smarthome_version, it), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = p.muted) }
         if (live) {
-            io.github.liavnegev.nexus.ui.Led(io.github.liavnegev.nexus.ui.LedTone.Live)
-            Text(stringResource(Res.string.smarthome_live), style = MaterialTheme.typography.labelMedium, color = io.github.liavnegev.nexus.theme.nexusPalette().accentInk)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Led(LedTone.Live)
+                Text(stringResource(Res.string.smarthome_live), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = p.accentInk)
+            }
         }
-        if (viewOnly) Text(stringResource(Res.string.smarthome_view_only), style = MaterialTheme.typography.labelMedium)
+        if (viewOnly) Text(stringResource(Res.string.smarthome_view_only), style = MaterialTheme.typography.labelMedium, color = p.muted)
     }
 }
 
@@ -211,11 +238,12 @@ private fun ProblemCard(problem: HaProblem, canDisconnect: Boolean, onRetry: () 
         HaProblem.Unauthorized -> stringResource(Res.string.smarthome_unauthorized) to stringResource(Res.string.smarthome_unauthorized_hint)
         HaProblem.Failed -> stringResource(Res.string.smarthome_failed) to null
     }
-    NexusCard(title = t) {
-        hint?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    NxCard(spacing = 8.dp) {
+        Text(t, fontWeight = FontWeight.SemiBold)
+        hint?.let { MutedText(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-            OutlinedButton(onClick = onRetry) { Text(stringResource(Res.string.smarthome_retry)) }
-            if (canDisconnect) TextButton(onClick = onDisconnect) { Text(stringResource(Res.string.smarthome_disconnect)) }
+            NxButton(stringResource(Res.string.smarthome_retry), onRetry, variant = NxButtonVariant.Outline, icon = Lucide.RotateCw)
+            if (canDisconnect) NxButton(stringResource(Res.string.smarthome_disconnect), onDisconnect, variant = NxButtonVariant.Ghost)
         }
     }
 }

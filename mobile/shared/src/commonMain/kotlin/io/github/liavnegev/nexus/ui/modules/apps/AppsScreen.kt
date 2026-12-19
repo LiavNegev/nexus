@@ -1,7 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.apps
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,17 +31,22 @@ import io.github.liavnegev.nexus.data.repo.filterApps
 import io.github.liavnegev.nexus.data.repo.isJobActive
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LocalUiLanguage
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
 import io.github.liavnegev.nexus.ui.RemoteState
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
-import io.github.liavnegev.nexus.ui.modules.shared.ChipChoice
 import io.github.liavnegev.nexus.ui.modules.shared.FailedBlock
-import io.github.liavnegev.nexus.ui.modules.shared.MutedText
 import io.github.liavnegev.nexus.ui.modules.shared.PageColumn
-import io.github.liavnegev.nexus.ui.modules.shared.SectionTitle
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -86,32 +89,35 @@ private fun Catalog(all: List<StoreApp>, dockerOk: Boolean, onOpen: (String) -> 
 
     PageColumn {
         MutedText(stringResource(Res.string.apps_subtitle))
-        ChipChoice(StoreTab.entries, tab, { if (it == StoreTab.Store) stringResource(Res.string.apps_tab_store) else stringResource(Res.string.apps_tab_installed, installed.size) }) { tab = it }
+        NxSegmented(StoreTab.entries.map { it to if (it == StoreTab.Store) stringResource(Res.string.apps_tab_store) else stringResource(Res.string.apps_tab_installed, installed.size) }, tab, onSelect = { tab = it })
         if (!dockerOk) MutedText(stringResource(Res.string.apps_docker_down))
         if (tab == StoreTab.Store) {
             if (suggested.isNotEmpty() && needle.isEmpty() && category == null) {
-                SectionTitle(stringResource(Res.string.apps_suggested))
+                SectionHeader(stringResource(Res.string.apps_suggested))
                 suggested.forEach { a ->
-                    NexusCard(Modifier.clickable { onOpen(a.id) }) {
+                    NxCard(onClick = { onOpen(a.id) }) {
                         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.Top) {
                             AppAvatar(a)
                             Column(Modifier.weight(1f)) {
-                                Text(a.name, style = MaterialTheme.typography.titleSmall)
+                                Text(a.name, style = NexusType.cardTitle(a.name))
                                 MutedText(a.suggestion?.pick(lang).orEmpty())
                             }
                         }
                     }
                 }
             }
-            OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, label = { Text(stringResource(Res.string.apps_search)) }, modifier = Modifier.fillMaxWidth())
-            ChipChoice(listOf<String?>(null) + APP_CATEGORIES, category, { categoryLabel(it) }) { category = it }
-            if (visible.isEmpty()) NexusCard { MutedText(stringResource(Res.string.apps_no_matches)) }
+            NxTextField(
+                value = query, onValueChange = { query = it }, singleLine = true, placeholder = stringResource(Res.string.apps_search), modifier = Modifier.fillMaxWidth(),
+                leadingIcon = { androidx.compose.material3.Icon(Lucide.Search, null, tint = nexusPalette().muted, modifier = Modifier.size(18.dp)) },
+            )
+            NxSegmented((listOf<String?>(null) + APP_CATEGORIES).map { it to categoryLabel(it) }, category, onSelect = { category = it })
+            if (visible.isEmpty()) NxCard { MutedText(stringResource(Res.string.apps_no_matches)) }
             visible.forEach { a ->
-                NexusCard(Modifier.clickable { onOpen(a.id) }) {
+                NxCard(onClick = { onOpen(a.id) }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
                         AppAvatar(a)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(a.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(a.name, style = NexusType.cardTitle(a.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             MutedText(a.tagline.pick(lang))
                             Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                                 MutedText(categoryLabel(a.category))
@@ -123,13 +129,13 @@ private fun Catalog(all: List<StoreApp>, dockerOk: Boolean, onOpen: (String) -> 
                 }
             }
         } else {
-            if (installed.isEmpty()) NexusCard { MutedText(stringResource(Res.string.apps_none_installed)) }
+            if (installed.isEmpty()) NxCard { MutedText(stringResource(Res.string.apps_none_installed)) }
             installed.forEach { a ->
-                NexusCard(Modifier.clickable { onOpen(a.id) }) {
+                NxCard(onClick = { onOpen(a.id) }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
                         AppAvatar(a)
                         Column(Modifier.weight(1f)) {
-                            Text(a.name, style = MaterialTheme.typography.titleSmall)
+                            Text(a.name, style = NexusType.cardTitle(a.name))
                             a.install?.ports?.get("web")?.let { Text(":$it", style = MaterialTheme.typography.bodySmall.merge(io.github.liavnegev.nexus.theme.NexusNumbers), color = nexusPalette().muted) }
                         }
                         StateBadge(a)
@@ -155,7 +161,7 @@ internal fun categoryLabel(c: String?) = stringResource(
 @Composable
 internal fun AppAvatar(a: StoreApp, size: Int = 40) {
     Box(Modifier.size(size.dp).background(nexusPalette().surface2, CircleShape), contentAlignment = Alignment.Center) {
-        Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
+        Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
 
@@ -191,3 +197,6 @@ internal fun workingLabel(action: String) = stringResource(
         else -> Res.string.apps_working_uninstall
     },
 )
+
+@Composable
+internal fun AppsCardTitle(text: String) = Text(text, style = NexusType.cardTitle(text))

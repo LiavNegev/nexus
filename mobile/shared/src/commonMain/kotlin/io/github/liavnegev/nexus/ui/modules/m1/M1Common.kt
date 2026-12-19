@@ -2,22 +2,29 @@
 
 package io.github.liavnegev.nexus.ui.modules.m1
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -41,7 +48,11 @@ import io.github.liavnegev.nexus.resources.m1_shared_view
 import io.github.liavnegev.nexus.resources.retry
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.theme.NexusRadius
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -76,28 +87,38 @@ fun rememberM1Access(ctx: ModuleContext): M1Access {
     return access
 }
 
-/** "Shared by X · view only" above a page that shows someone else's instance. */
+/** "Shared by X · view only" above a page that shows someone else's instance (web `SharedBanner`: a soft pill row). */
 @Composable
 fun SharedBanner(access: M1Access) {
     val owner = access.ownerName ?: return
     if (access.isOwner) return
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+    val p = nexusPalette()
+    Row(
+        Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.xs).fillMaxWidth()
+            .clip(RoundedCornerShape(NexusRadius.lg)).background(p.surface2).padding(horizontal = NexusSpace.md, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm),
+    ) {
+        Icon(Lucide.Users, contentDescription = null, tint = p.muted, modifier = Modifier.size(16.dp))
         Text(
             stringResource(if (access.canEdit) Res.string.m1_shared_edit else Res.string.m1_shared_view, owner),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm),
+            style = MaterialTheme.typography.labelLarge, color = p.muted,
         )
     }
 }
 
-/** A red message with a way out: "Retry" asks again. */
+/** The soft danger row with an icon; "Retry" is an Outline button (same look as `LoadError`). */
 @Composable
 fun M1ErrorBanner(message: String, onRetry: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    Surface(color = nexusPalette().dangerSoft, shape = MaterialTheme.shapes.medium, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.padding(NexusSpace.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
-        }
+    val p = nexusPalette()
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(NexusRadius.lg)).background(p.dangerSoft).padding(NexusSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm),
+    ) {
+        Icon(Lucide.CircleAlert, contentDescription = null, tint = p.danger, modifier = Modifier.size(18.dp))
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = p.danger, modifier = Modifier.weight(1f))
+        if (onRetry != null) NxButton(stringResource(Res.string.retry), onRetry, variant = NxButtonVariant.Outline)
     }
 }
 
@@ -143,10 +164,10 @@ fun rememberGoogleLinker(ctx: ModuleContext, onError: (String?) -> Unit = {}): (
  */
 @Composable
 fun GoogleLinkCard(ctx: ModuleContext, message: String, canLink: Boolean, extra: (@Composable () -> Unit)? = null) {
-    NexusCard {
+    NxCard {
         Text(message, style = MaterialTheme.typography.bodyLarge)
         if (canLink) {
-            Button(onClick = rememberGoogleLinker(ctx)) { Text(stringResource(Res.string.m1_link_google)) }
+            NxButton(stringResource(Res.string.m1_link_google), rememberGoogleLinker(ctx))
         }
         extra?.invoke()
     }
@@ -159,12 +180,12 @@ fun M1Confirm(title: String, text: String, confirm: String, onConfirm: () -> Uni
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.m1_cancel)) } },
+        confirmButton = { NxButton(confirm, onConfirm, variant = NxButtonVariant.Danger) },
+        dismissButton = { NxButton(stringResource(Res.string.m1_cancel), onDismiss, variant = NxButtonVariant.Ghost) },
     )
 }
 
-/** A picker button: shows [selectedLabel] and opens a menu of [options] (id to label). */
+/** A picker styled like the web's select: bordered surface field, value then a chevron; opens a menu of [options] (id to label). */
 @Composable
 fun M1Dropdown(
     selectedLabel: String,
@@ -174,10 +195,19 @@ fun M1Dropdown(
     enabled: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
+    val p = nexusPalette()
+    val shape = RoundedCornerShape(NexusRadius.lg)
     Column(modifier) {
-        OutlinedButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Text(selectedLabel, maxLines = 1, modifier = Modifier.weight(1f))
-            Text("▾")
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
+                .background(if (enabled) p.surface else p.surface2).border(1.dp, p.border, shape)
+                .clickable(enabled = enabled) { open = true }
+                .padding(horizontal = NexusSpace.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm),
+        ) {
+            Text(selectedLabel, style = MaterialTheme.typography.bodyLarge, color = if (enabled) p.text else p.muted, maxLines = 1, modifier = Modifier.weight(1f))
+            Icon(Lucide.ChevronDown, contentDescription = null, tint = p.muted, modifier = Modifier.size(18.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for ((id, label) in options) DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onSelect(id) })
@@ -191,12 +221,12 @@ fun M1DatePickerDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismis
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
+            NxButton(stringResource(Res.string.m1_ok), {
                 state.selectedDateMillis?.let { onPick(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date) }
                 onDismiss()
-            }) { Text(stringResource(Res.string.m1_ok)) }
+            }, variant = NxButtonVariant.Ghost)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.m1_cancel)) } },
+        dismissButton = { NxButton(stringResource(Res.string.m1_cancel), onDismiss, variant = NxButtonVariant.Ghost) },
     ) { DatePicker(state) }
 }
 
@@ -206,7 +236,23 @@ fun M1TimePickerDialog(initial: LocalTime, is24Hour: Boolean, onPick: (LocalTime
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { TimePicker(state) } },
-        confirmButton = { TextButton(onClick = { onPick(LocalTime(state.hour, state.minute)); onDismiss() }) { Text(stringResource(Res.string.m1_ok)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.m1_cancel)) } },
+        confirmButton = { NxButton(stringResource(Res.string.m1_ok), { onPick(LocalTime(state.hour, state.minute)); onDismiss() }, variant = NxButtonVariant.Ghost) },
+        dismissButton = { NxButton(stringResource(Res.string.m1_cancel), onDismiss, variant = NxButtonVariant.Ghost) },
     )
+}
+
+/**
+ * The web's round checkbox (shopping rows, tasks): a 2dp ring in muted, filled with the text colour
+ * when checked (orange stays reserved for the main action). The tap is handled by the whole row.
+ */
+@Composable
+fun M1RoundCheck(checked: Boolean, enabled: Boolean = true, size: Dp = 24.dp) {
+    val p = nexusPalette()
+    Box(
+        Modifier.size(size).clip(CircleShape)
+            .then(if (checked) Modifier.background(p.text) else Modifier.border(2.dp, if (enabled) p.muted else p.muted.copy(alpha = 0.5f), CircleShape)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) Icon(Lucide.Check, contentDescription = null, tint = p.surface, modifier = Modifier.size(size - 8.dp))
+    }
 }

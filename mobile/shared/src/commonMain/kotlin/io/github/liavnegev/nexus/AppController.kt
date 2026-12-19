@@ -168,6 +168,16 @@ class AppController(
     }
 
     fun navigate(s: Screen) { backStack.add(s) }
+
+    /**
+     * A bottom-bar tab: the tab's page sits right on top of Home, so system back from any tab
+     * returns to Home first and then leaves the app, as tab bars do on Android.
+     */
+    fun openTab(s: Screen) {
+        backStack.clear()
+        backStack.add(Screen.Home)
+        if (s != Screen.Home) backStack.add(s)
+    }
     fun back() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
 
     private fun resetTo(s: Screen) { backStack.clear(); backStack.add(s) }

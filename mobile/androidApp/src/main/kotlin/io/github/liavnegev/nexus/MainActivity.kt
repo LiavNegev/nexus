@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import io.github.liavnegev.nexus.update.PushRegistration
 import io.github.liavnegev.nexus.update.UpdateNotifier
@@ -26,6 +28,15 @@ class MainActivity : ComponentActivity() {
         // which is forbidden inside snapshotFlow's read-only snapshot (that crashed the app on start).
         val app = controller
         setContent {
+            // The status and navigation bar icons follow the app's theme (light icons on the dark
+            // theme), not only the phone's, since the theme can be chosen in the app.
+            val dark = io.github.liavnegev.nexus.theme.isDark(app.themeChoice)
+            LaunchedEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
             NexusApp(app, version, nexus.updates, onAutoUpdatesOn = { UpdateNotifier.requestPermission(this) })
         }
         // Register this phone for update pushes now and after every sign-in (registration needs the token).

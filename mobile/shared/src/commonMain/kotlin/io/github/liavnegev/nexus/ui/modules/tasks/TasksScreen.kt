@@ -3,6 +3,8 @@
 package io.github.liavnegev.nexus.ui.modules.tasks
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,21 +20,15 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,8 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -99,6 +93,15 @@ import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxDivider
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.ui.modules.m1.M1RoundCheck
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
 import io.github.liavnegev.nexus.ui.modules.m1.GoogleLinkCard
@@ -153,7 +156,7 @@ fun TasksScreen(ctx: ModuleContext) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                 model.error?.let { code -> item { M1ErrorBanner(errorMessage(code), onRetry = { model.error = null; model.refresh() }) } }
                 when {
-                    lists == null -> if (model.error == null) item { Text(stringResource(Res.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    lists == null -> if (model.error == null) item { MutedText(stringResource(Res.string.loading)) }
                     !model.connected -> item {
                         val message = when {
                             !access.isOwner -> stringResource(Res.string.tasks_grantee_not_enabled)
@@ -170,24 +173,32 @@ fun TasksScreen(ctx: ModuleContext) {
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.tasksContent(model: TasksModel, lists: List<TaskList>, canEdit: Boolean) {
-    item { ListBar(model, lists, canEdit) }
-    if (lists.isEmpty()) {
-        item { Text(stringResource(Res.string.tasks_no_lists), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        return
-    }
-    if (canEdit && model.listId != null) item { AddTask(model) }
-    val tasks = model.tasks
-    if (tasks == null) {
-        if (model.error == null) item { Text(stringResource(Res.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    } else {
-        val rows = TasksLogic.rows(tasks)
-        if (rows.isEmpty()) item { Text(stringResource(Res.string.tasks_no_tasks), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(rows, key = { it.task.id }) { row -> TaskRowItem(model, row, rows, lists, canEdit) }
-    }
+    // One card holds the whole panel, like the web: list picker, add row, tasks, "show completed".
     item {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(Res.string.tasks_show_completed), modifier = Modifier.weight(1f))
-            Switch(checked = model.showCompleted, onCheckedChange = { model.changeShowCompleted(it) })
+        NxCard(padding = PaddingValues(NexusSpace.lg)) {
+            ListBar(model, lists, canEdit)
+            if (lists.isEmpty()) {
+                MutedText(stringResource(Res.string.tasks_no_lists))
+                return@NxCard
+            }
+            if (canEdit && model.listId != null) AddTask(model)
+            val tasks = model.tasks
+            if (tasks == null) {
+                if (model.error == null) MutedText(stringResource(Res.string.loading))
+            } else {
+                val rows = TasksLogic.rows(tasks)
+                if (rows.isEmpty()) MutedText(stringResource(Res.string.tasks_no_tasks))
+                Column {
+                    rows.forEachIndexed { i, row ->
+                        if (i > 0) NxDivider()
+                        key(row.task.id) { TaskRowItem(model, row, rows, lists, canEdit) }
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.tasks_show_completed), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = model.showCompleted, onCheckedChange = { model.changeShowCompleted(it) })
+            }
         }
     }
 }
@@ -212,7 +223,7 @@ private fun ListBar(model: TasksModel, lists: List<TaskList>, canEdit: Boolean) 
             } else Box(Modifier.weight(1f))
             if (canEdit) {
                 Box {
-                    TextButton(onClick = { menu = true }) { Text("⋮", modifier = Modifier.semanticsLabel(stringResource(Res.string.tasks_list_menu))) }
+                    NxIconButton(Lucide.MoreVertical, stringResource(Res.string.tasks_list_menu), onClick = { menu = true })
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_new_list)) }, onClick = { menu = false; form = "new" })
                         if (current != null) {
@@ -236,12 +247,12 @@ private fun ListBar(model: TasksModel, lists: List<TaskList>, canEdit: Boolean) 
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    title, { if (it.length <= 200) title = it }, placeholder = { Text(stringResource(Res.string.tasks_list_name)) }, singleLine = true,
+                NxTextField(
+                    title, { if (it.length <= 200) title = it }, placeholder = stringResource(Res.string.tasks_list_name),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }), modifier = Modifier.weight(1f),
                 )
-                Button(onClick = { submit() }, enabled = title.isNotBlank() && !model.busy) { Text(stringResource(if (mode == "new") Res.string.tasks_create_list else Res.string.m1_save)) }
-                TextButton(onClick = { form = null }) { Text(stringResource(Res.string.m1_cancel)) }
+                NxButton(stringResource(if (mode == "new") Res.string.tasks_create_list else Res.string.m1_save), { submit() }, enabled = title.isNotBlank() && !model.busy)
+                NxIconButton(Lucide.X, stringResource(Res.string.m1_cancel), onClick = { form = null })
             }
         }
     }
@@ -263,18 +274,15 @@ private fun AddTask(model: TasksModel) {
         if (t.isNotEmpty() && id != null && !model.busy) model.mutate(onDone = { ok -> if (ok) title = "" }) { createTask(id, t) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            title, { if (it.length <= 1024) title = it }, placeholder = { Text(stringResource(Res.string.tasks_add_placeholder)) }, singleLine = true,
+        NxTextField(
+            title, { if (it.length <= 1024) title = it }, placeholder = stringResource(Res.string.tasks_add_placeholder),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }), modifier = Modifier.weight(1f),
         )
-        Button(onClick = { submit() }, enabled = title.isNotBlank() && !model.busy) { Text(stringResource(Res.string.tasks_add)) }
+        NxButton(stringResource(Res.string.tasks_add), { submit() }, enabled = title.isNotBlank() && !model.busy, icon = Lucide.Plus)
     }
 }
 
 // ---------------------------------------------------------------- tasks
-
-private fun Modifier.semanticsLabel(label: String): Modifier =
-    this.then(Modifier.semantics { contentDescription = label })
 
 private fun today(): String = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
 
@@ -294,48 +302,39 @@ private fun TaskRowItem(model: TasksModel, row: TaskRow, rows: List<TaskRow>, li
     var confirmDelete by remember { mutableStateOf(false) }
     val up = TasksLogic.moveTarget(rows, task, -1)
     val down = TasksLogic.moveTarget(rows, task, 1)
-    Column {
-        Row(Modifier.fillMaxWidth().padding(start = (row.depth * 28).dp), verticalAlignment = Alignment.Top) {
-            // Done is drawn in the text colour, not orange: orange is kept for the main action.
-            Checkbox(
-                checked = done,
-                onCheckedChange = { model.setCompleted(task, it) },
-                enabled = canEdit && !model.busy,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = MaterialTheme.colorScheme.onSurface,
-                    checkmarkColor = MaterialTheme.colorScheme.surface,
-                    uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
+    val p = nexusPalette()
+    Row(Modifier.fillMaxWidth().padding(start = (row.depth * 28).dp), verticalAlignment = Alignment.Top) {
+        // Done is drawn in the text colour, not orange: orange is kept for the main action.
+        Box(
+            Modifier.clickable(enabled = canEdit && !model.busy) { model.setCompleted(task, !done) }.padding(start = 2.dp, end = NexusSpace.md, top = 12.dp, bottom = 12.dp),
+        ) { M1RoundCheck(done, enabled = canEdit && !model.busy, size = 22.dp) }
+        Column(Modifier.weight(1f).clickable(enabled = canEdit) { editing = true }.padding(vertical = NexusSpace.sm)) {
+            Text(
+                task.title.ifEmpty { "—" },
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (done) p.muted else p.text,
+                textDecoration = if (done) TextDecoration.LineThrough else null,
             )
-            Column(Modifier.weight(1f).clickable(enabled = canEdit) { editing = true }.padding(vertical = NexusSpace.sm)) {
+            task.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2) }
+            task.due?.let {
                 Text(
-                    task.title.ifEmpty { "—" },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    textDecoration = if (done) TextDecoration.LineThrough else null,
+                    (if (overdue) stringResource(Res.string.tasks_overdue) + " · " else "") + dueText(it),
+                    style = MaterialTheme.typography.bodySmall.merge(NexusNumbers),
+                    color = if (overdue) p.danger else p.muted,
                 )
-                task.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
-                task.due?.let {
-                    Text(
-                        (if (overdue) stringResource(Res.string.tasks_overdue) + " · " else "") + dueText(it),
-                        style = MaterialTheme.typography.bodySmall.merge(NexusNumbers),
-                        color = if (overdue) nexusPalette().danger else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
-            if (canEdit) {
-                Box {
-                    TextButton(onClick = { menu = true }) { Text("⋮", modifier = Modifier.semanticsLabel(stringResource(Res.string.tasks_row_menu))) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_edit)) }, onClick = { menu = false; editing = true })
-                        if (up != null) DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_move_up)) }, onClick = { menu = false; model.mutate { moveAfter(task, up.previousTaskId) } })
-                        if (down != null) DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_move_down)) }, onClick = { menu = false; model.mutate { moveAfter(task, down.previousTaskId) } })
-                        DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_delete), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; confirmDelete = true })
-                    }
+        }
+        if (canEdit) {
+            Box {
+                NxIconButton(Lucide.MoreVertical, stringResource(Res.string.tasks_row_menu), onClick = { menu = true }, tint = p.muted)
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_edit)) }, onClick = { menu = false; editing = true })
+                    if (up != null) DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_move_up)) }, onClick = { menu = false; model.mutate { moveAfter(task, up.previousTaskId) } })
+                    if (down != null) DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_move_down)) }, onClick = { menu = false; model.mutate { moveAfter(task, down.previousTaskId) } })
+                    DropdownMenuItem(text = { Text(stringResource(Res.string.tasks_delete), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; confirmDelete = true })
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
     if (editing) EditTaskDialog(model, task, lists) { editing = false }
     if (confirmDelete) {
@@ -360,12 +359,12 @@ private fun EditTaskDialog(model: TasksModel, task: Task, lists: List<TaskList>,
         title = { Text(stringResource(Res.string.tasks_edit_task)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                OutlinedTextField(title, { if (it.length <= 1024) title = it }, label = { Text(stringResource(Res.string.tasks_title)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(notes, { if (it.length <= 8192) notes = it }, label = { Text(stringResource(Res.string.tasks_notes)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                NxTextField(title, { if (it.length <= 1024) title = it }, label = stringResource(Res.string.tasks_title), singleLine = false)
+                NxTextField(notes, { if (it.length <= 8192) notes = it }, label = stringResource(Res.string.tasks_notes), singleLine = false, minLines = 3)
                 Text(stringResource(Res.string.tasks_due), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.weight(1f)) { Text(due?.let { dueText(it) } ?: stringResource(Res.string.tasks_no_due), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers)) }
-                    if (due != null) TextButton(onClick = { due = null }) { Text(stringResource(Res.string.tasks_clear_due)) }
+                    NxButton(due?.let { dueText(it) } ?: stringResource(Res.string.tasks_no_due), { pickDate = true }, variant = NxButtonVariant.Outline, icon = Lucide.CalendarDays, modifier = Modifier.weight(1f))
+                    if (due != null) NxIconButton(Lucide.X, stringResource(Res.string.tasks_clear_due), onClick = { due = null })
                 }
                 if (canMove) {
                     Text(stringResource(Res.string.tasks_move_to_list), style = MaterialTheme.typography.labelLarge)
@@ -375,16 +374,16 @@ private fun EditTaskDialog(model: TasksModel, task: Task, lists: List<TaskList>,
                         options = lists.map { it.id to (if (it.id == task.listId) stay else it.title) },
                         onSelect = { targetList = it },
                     )
-                    Text(stringResource(Res.string.tasks_move_to_list_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MutedText(stringResource(Res.string.tasks_move_to_list_hint))
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = title.isNotBlank() && !model.busy, onClick = {
+            NxButton(stringResource(Res.string.m1_save), {
                 model.mutate(onDone = { ok -> if (ok) onClose() }) { edit(task, title.trim(), notes.trim().ifEmpty { null }, due, targetList) }
-            }) { Text(stringResource(Res.string.m1_save)) }
+            }, enabled = title.isNotBlank() && !model.busy)
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.m1_cancel)) } },
+        dismissButton = { NxButton(stringResource(Res.string.m1_cancel), onClose, variant = NxButtonVariant.Ghost) },
     )
     if (pickDate) {
         val initial = try { due?.let { LocalDate.parse(it) } } catch (_: Exception) { null } ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date

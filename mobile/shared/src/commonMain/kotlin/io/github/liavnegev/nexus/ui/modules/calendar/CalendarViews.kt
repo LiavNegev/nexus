@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,7 +68,9 @@ import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.eventColor
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxDivider
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.StringResource
@@ -126,12 +127,12 @@ fun EventRow(span: CalSpan, calendars: List<CalCalendar>, title: (String) -> Str
         Text(
             if (e.allDay) stringResource(Res.string.calendar_all_day) else timeText(span.start) + "–" + timeText(span.end),
             style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = nexusPalette().muted,
             modifier = Modifier.width(96.dp),
         )
         Column(Modifier.weight(1f)) {
             Text(title(e.title).ifEmpty { "—" }, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            e.location?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            e.location?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -140,11 +141,11 @@ fun EventRow(span: CalSpan, calendars: List<CalCalendar>, title: (String) -> Str
 @Composable
 fun DueTaskRow(task: Task) {
     Row(Modifier.fillMaxWidth().padding(vertical = NexusSpace.sm), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(4.dp).height(20.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
-        Text(stringResource(Res.string.calendar_all_day), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(96.dp))
+        Box(Modifier.width(4.dp).height(20.dp).clip(CircleShape).border(1.dp, nexusPalette().border, CircleShape))
+        Text(stringResource(Res.string.calendar_all_day), style = MaterialTheme.typography.bodyMedium, color = nexusPalette().muted, modifier = Modifier.width(96.dp))
         Text(
             stringResource(Res.string.calendar_due_chip, task.title.ifEmpty { "—" }),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodyMedium, color = nexusPalette().muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
     }
@@ -165,7 +166,7 @@ fun AgendaView(
         .map { day -> Triple(day, CalendarLogic.eventsOn(spans, day), tasks.filter { it.due == day.toString() }) }
         .filter { it.second.isNotEmpty() || it.third.isNotEmpty() }
     if (days.isEmpty()) {
-        NexusCard { Text(stringResource(Res.string.calendar_no_events), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        NxCard { MutedText(stringResource(Res.string.calendar_no_events)) }
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
@@ -174,15 +175,15 @@ fun AgendaView(
                 Text(
                     (if (day == today) stringResource(Res.string.calendar_today) + " · " else "") + dayHeading(day),
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (day == today) nexusPalette().accentInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (day == today) nexusPalette().accentInk else nexusPalette().muted,
                 )
-                NexusCard {
+                NxCard {
                     events.forEachIndexed { i, s ->
-                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (i > 0) NxDivider()
                         EventRow(s, calendars, title) { onOpen(s) }
                     }
                     due.forEachIndexed { i, t ->
-                        if (i > 0 || events.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (i > 0 || events.isNotEmpty()) NxDivider()
                         DueTaskRow(t)
                     }
                 }
@@ -213,7 +214,7 @@ fun MonthView(
             for (i in 0 until 7) {
                 Text(
                     stringResource(WEEKDAY_SHORT[(first + i) % 7]),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted,
                     modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
@@ -228,7 +229,7 @@ fun MonthView(
                     val weekend = CalendarLogic.sundayBased(day) >= 5
                     Column(
                         Modifier.weight(1f).height(52.dp).clip(MaterialTheme.shapes.small)
-                            .background(if (weekend) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else Color.Transparent)
+                            .background(if (weekend) nexusPalette().surface2.copy(alpha = 0.5f) else Color.Transparent)
                             .then(if (day == selected) Modifier.border(1.5.dp, palette.accent, MaterialTheme.shapes.small) else Modifier)
                             .clickable { onSelect(day) }.padding(top = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -239,12 +240,12 @@ fun MonthView(
                             color = when {
                                 day == today -> palette.accentInk
                                 inMonth -> MaterialTheme.colorScheme.onSurface
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                else -> nexusPalette().muted.copy(alpha = 0.5f)
                             },
                         )
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             events.take(3).forEach { s -> Box(Modifier.size(6.dp).clip(CircleShape).background(eventColorOf(s, calendars))) }
-                            if (events.isEmpty() && hasTask) Box(Modifier.size(6.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+                            if (events.isEmpty() && hasTask) Box(Modifier.size(6.dp).clip(CircleShape).border(1.dp, nexusPalette().muted, CircleShape))
                         }
                     }
                 }
@@ -257,16 +258,16 @@ fun MonthView(
         )
         val dayEvents = CalendarLogic.eventsOn(spans, selected)
         val dayTasks = tasks.filter { it.due == selected.toString() }
-        NexusCard {
+        NxCard {
             if (dayEvents.isEmpty() && dayTasks.isEmpty()) {
-                Text(stringResource(Res.string.calendar_no_events_day), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MutedText(stringResource(Res.string.calendar_no_events_day))
             }
             dayEvents.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (i > 0) NxDivider()
                 EventRow(s, calendars, title) { onOpen(s) }
             }
             dayTasks.forEachIndexed { i, t ->
-                if (i > 0 || dayEvents.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (i > 0 || dayEvents.isNotEmpty()) NxDivider()
                 DueTaskRow(t)
             }
         }

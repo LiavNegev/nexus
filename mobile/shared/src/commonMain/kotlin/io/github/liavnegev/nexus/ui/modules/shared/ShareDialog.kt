@@ -1,5 +1,11 @@
 package io.github.liavnegev.nexus.ui.modules.shared
 
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.theme.NexusRadius
+import androidx.compose.foundation.shape.RoundedCornerShape
+import io.github.liavnegev.nexus.ui.icons.Lucide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.unit.dp
@@ -9,14 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,7 +91,9 @@ fun ShareDialog(ctx: ModuleContext, instanceId: String, itemKey: String? = null,
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.shared_dialog_title)) },
+        containerColor = nexusPalette().surface,
+        shape = RoundedCornerShape(NexusRadius.xl),
+        title = { val t = stringResource(Res.string.shared_dialog_title); Text(t, style = NexusType.cardTitle(t), color = nexusPalette().text) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                 MutedText(stringResource(Res.string.shared_dialog_hint))
@@ -97,7 +102,7 @@ fun ShareDialog(ctx: ModuleContext, instanceId: String, itemKey: String? = null,
                 else if (shares.isEmpty()) MutedText(stringResource(Res.string.shared_dialog_none))
                 shares.forEach { s ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(s.grantee.name, style = MaterialTheme.typography.titleSmall)
+                        Text(s.grantee.name, style = NexusType.cardTitle(s.grantee.name), color = nexusPalette().text)
                         if (s.itemKey != null || items.isNotEmpty()) {
                             MutedText(if (s.itemKey == null) stringResource(Res.string.shared_everything) else s.itemName ?: stringResource(Res.string.shared_item_gone))
                         }
@@ -105,18 +110,17 @@ fun ShareDialog(ctx: ModuleContext, instanceId: String, itemKey: String? = null,
                         ChipChoice(Permission.entries, Permission.decode(s.permission) ?: Permission.VIEW, { permissionLabel(it) }) { p ->
                             if (!busy) call { sharing.setPermission(instanceId, s.id, p) }
                         }
-                        TextButton(onClick = { call { sharing.revoke(instanceId, s.id) } }, enabled = !busy) {
-                            Text(stringResource(Res.string.shared_remove), color = nexusPalette().danger)
-                        }
+                        NxButton(stringResource(Res.string.shared_remove), onClick = { call { sharing.revoke(instanceId, s.id) } }, variant = NxButtonVariant.Ghost, enabled = !busy, icon = Lucide.Trash2)
                     }
                     HorizontalDivider()
                 }
 
                 // Add a person: one share per person and item, so the same person can get several items.
                 Box { 
-                    OutlinedButton(onClick = { userMenu = true }, modifier = Modifier.fillMaxWidth(), enabled = directory.isNotEmpty()) {
-                        Text(pickUser?.let { it.name } ?: stringResource(if (directory.isEmpty() && loaded) Res.string.shared_no_one else Res.string.shared_add_person))
-                    }
+                    NxButton(
+                        pickUser?.let { it.name } ?: stringResource(if (directory.isEmpty() && loaded) Res.string.shared_no_one else Res.string.shared_add_person),
+                        onClick = { userMenu = true }, variant = NxButtonVariant.Outline, enabled = directory.isNotEmpty(), fullWidth = true, icon = Lucide.ChevronDown,
+                    )
                     DropdownMenu(expanded = userMenu, onDismissRequest = { userMenu = false }) {
                         directory.forEach { u ->
                             DropdownMenuItem(text = { Text(u.name + " (" + u.email + ")") }, onClick = { pickUser = u; userMenu = false })
@@ -125,9 +129,10 @@ fun ShareDialog(ctx: ModuleContext, instanceId: String, itemKey: String? = null,
                 }
                 if (itemKey == null && items.isNotEmpty()) {
                     Box {
-                        OutlinedButton(onClick = { itemMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(items.firstOrNull { it.key == pickItem }?.name ?: stringResource(Res.string.shared_everything))
-                        }
+                        NxButton(
+                            items.firstOrNull { it.key == pickItem }?.name ?: stringResource(Res.string.shared_everything),
+                            onClick = { itemMenu = true }, variant = NxButtonVariant.Outline, fullWidth = true, icon = Lucide.ChevronDown,
+                        )
                         DropdownMenu(expanded = itemMenu, onDismissRequest = { itemMenu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(Res.string.shared_everything)) }, onClick = { pickItem = null; itemMenu = false })
                             items.forEach { i -> DropdownMenuItem(text = { Text(i.name) }, onClick = { pickItem = i.key; itemMenu = false }) }
@@ -136,13 +141,14 @@ fun ShareDialog(ctx: ModuleContext, instanceId: String, itemKey: String? = null,
                 }
                 ChipChoice(Permission.entries, pickPermission, { permissionLabel(it) }) { pickPermission = it }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Button(
+                    NxButton(
+                        stringResource(Res.string.shared_add),
                         enabled = pickUser != null && !busy,
-                        onClick = { val u = pickUser ?: return@Button; call { sharing.create(instanceId, u.id, pickPermission, pickItem); pickUser = null } },
-                    ) { Text(stringResource(Res.string.shared_add)) }
+                        onClick = { val u = pickUser ?: return@NxButton; call { sharing.create(instanceId, u.id, pickPermission, pickItem); pickUser = null } },
+                    )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.shared_close)) } },
+        confirmButton = { NxButton(stringResource(Res.string.shared_close), onDismiss, variant = NxButtonVariant.Outline) },
     )
 }

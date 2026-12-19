@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.SettingsCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,7 +15,6 @@ import io.github.liavnegev.nexus.data.UnauthorizedException
 import io.github.liavnegev.nexus.data.repo.AdminRepository
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.modules.shared.ChipChoice
 import io.github.liavnegev.nexus.ui.modules.shared.ErrorLine
 import io.github.liavnegev.nexus.ui.modules.shared.MutedText
@@ -35,7 +35,7 @@ internal fun RegistrationTab(admin: AdminRepository) {
         catch (e: CancellationException) { throw e } catch (e: Exception) { status = false }
     }
     PageColumn {
-        NexusCard(title = stringResource(Res.string.settings_section_registration)) {
+        SettingsCard(title = stringResource(Res.string.settings_section_registration)) {
             MutedText(stringResource(Res.string.settings_registration_intro))
             val cur = mode
             if (cur != null) {
@@ -61,7 +61,7 @@ internal fun RegistrationTab(admin: AdminRepository) {
                         RegistrationMode.INVITE_ONLY -> Res.string.admin_reg_invite_only_desc
                         RegistrationMode.CLOSED -> Res.string.settings_registration_closed_desc
                     }),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium, color = nexusPalette().text,
                 )
                 if (cur == RegistrationMode.OPEN) Text(stringResource(Res.string.settings_registration_open_warning), color = nexusPalette().warning, style = MaterialTheme.typography.bodyMedium)
             } else if (status == null) MutedText(stringResource(Res.string.loading))

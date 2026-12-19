@@ -1,11 +1,16 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
 import androidx.compose.foundation.layout.Arrangement
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.ui.icons.Lucide
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +24,6 @@ import io.github.liavnegev.nexus.data.repo.AdminRepository
 import io.github.liavnegev.nexus.data.repo.AdminUser
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.RemoteState
 import io.github.liavnegev.nexus.ui.formatInstant
 import io.github.liavnegev.nexus.ui.modules.shared.ChipChoice
@@ -55,10 +59,9 @@ internal fun UsersTab(admin: AdminRepository, myId: String?) {
         if (list == null) {
             if (users.failed) FailedBlock({ users.refresh() }) else MutedText(stringResource(Res.string.loading))
         } else list.forEach { u ->
-            NexusCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(u.name + if (u.id == myId) " " + stringResource(Res.string.admin_you) else "", style = MaterialTheme.typography.titleSmall)
-                }
+            NxCard {
+                val heading = u.name + if (u.id == myId) " " + stringResource(Res.string.admin_you) else ""
+                Text(heading, style = NexusType.cardTitle(heading), color = nexusPalette().text)
                 Text(u.email, style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
                 ChipChoice(listOf("admin", "member"), u.role, { roleLabel(it) }) { role ->
                     if (role != u.role) scope.launch {
@@ -75,9 +78,9 @@ internal fun UsersTab(admin: AdminRepository, myId: String?) {
                     stringResource(Res.string.admin_two_factor) + ": " + stringResource(if (u.twoFactorEnabled) Res.string.admin_on else Res.string.admin_off) +
                         (joined?.let { " · " + stringResource(Res.string.admin_joined) + " " + it } ?: ""),
                 )
-                if (u.id != myId) Row {
-                    if (u.twoFactorEnabled) TextButton({ dialogError = null; pending = u to UserStep.ResetTwoFactor }) { Text(stringResource(Res.string.admin_reset_two_factor)) }
-                    TextButton({ dialogError = null; pending = u to UserStep.Delete }) { Text(stringResource(Res.string.admin_delete), color = nexusPalette().danger) }
+                if (u.id != myId) Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                    if (u.twoFactorEnabled) NxButton(stringResource(Res.string.admin_reset_two_factor), { dialogError = null; pending = u to UserStep.ResetTwoFactor }, variant = NxButtonVariant.Outline, icon = Lucide.KeyRound)
+                    NxButton(stringResource(Res.string.admin_delete), { dialogError = null; pending = u to UserStep.Delete }, variant = NxButtonVariant.Ghost, icon = Lucide.Trash2)
                 }
             }
         }

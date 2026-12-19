@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +30,11 @@ import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,7 +80,7 @@ internal fun EntityTile(entity: Entity, canControl: Boolean, run: RunEntity) {
     val unit = entity.text("unit_of_measurement").orEmpty()
     val valueText = if (domain == "sensor" && stateRes(entity.state) == null) entity.state + (if (unit.isNotEmpty()) " $unit" else "") else stateText(entity.state)
 
-    NexusCard(modifier = Modifier.alpha(if (entity.state == "unavailable") 0.6f else 1f)) {
+    NxCard(modifier = Modifier.alpha(if (entity.state == "unavailable") 0.6f else 1f)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
             Text(entity.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             if (showsValue) Text(
@@ -88,12 +90,11 @@ internal fun EntityTile(entity: Entity, canControl: Boolean, run: RunEntity) {
                 color = if (on) palette.accentInk else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (!canControl) return@NexusCard
+        if (!canControl) return@NxCard
 
         @Composable fun act(action: Action, label: StringResource, primary: Boolean = false) {
             if (!entity.can(action.value)) return
-            if (primary) Button(onClick = { run(action, null, null) }) { Text(stringResource(label)) }
-            else OutlinedButton(onClick = { run(action, null, null) }) { Text(stringResource(label)) }
+            NxButton(stringResource(label), { run(action, null, null) }, variant = if (primary) NxButtonVariant.Primary else NxButtonVariant.Outline)
         }
 
         when (domain) {
@@ -101,8 +102,11 @@ internal fun EntityTile(entity: Entity, canControl: Boolean, run: RunEntity) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                     val toggle = if (on) Action.TURN_OFF else Action.TURN_ON
                     if (entity.can(toggle.value)) {
-                        if (on) Button(onClick = { run(toggle, null, null) }) { Text(stringResource(Res.string.smarthome_tile_on)) }
-                        else OutlinedButton(onClick = { run(toggle, null, null) }) { Text(stringResource(Res.string.smarthome_tile_off)) }
+                        // Orange only while the thing is on, like the web tile.
+                        NxButton(
+                            stringResource(if (on) Res.string.smarthome_tile_on else Res.string.smarthome_tile_off), { run(toggle, null, null) },
+                            variant = if (on) NxButtonVariant.Primary else NxButtonVariant.Outline,
+                        )
                     }
                     if (domain == "media_player") act(Action.MEDIA_PLAY_PAUSE, Res.string.smarthome_tile_play_pause)
                 }
@@ -131,16 +135,16 @@ internal fun EntityTile(entity: Entity, canControl: Boolean, run: RunEntity) {
                 }
                 if (entity.can(Action.SET_TEMPERATURE.value) && target != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                        OutlinedButton(onClick = { run(Action.SET_TEMPERATURE, target - 0.5, null) }) { Text("−") }
+                        NxIconButton(Lucide.Minus, "−", { run(Action.SET_TEMPERATURE, target - 0.5, null) })
                         Text(fmt1(target) + "°", style = MaterialTheme.typography.titleLarge.merge(NexusNumbers))
-                        OutlinedButton(onClick = { run(Action.SET_TEMPERATURE, target + 0.5, null) }) { Text("+") }
+                        NxIconButton(Lucide.Plus, "+", { run(Action.SET_TEMPERATURE, target + 0.5, null) })
                     }
                 }
                 val modes = entity.strings("hvac_modes")
                 if (entity.can(Action.SET_HVAC_MODE.value) && modes.isNotEmpty()) {
                     var open by remember { mutableStateOf(false) }
                     Text(stringResource(Res.string.smarthome_tile_mode), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { open = true }) { Text(stateText(entity.state)) }
+                    NxButton(stateText(entity.state), { open = true }, variant = NxButtonVariant.Outline, icon = Lucide.ChevronDown)
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                         modes.forEach { m -> DropdownMenuItem(text = { Text(stateText(m)) }, onClick = { open = false; run(Action.SET_HVAC_MODE, null, m) }) }
                     }

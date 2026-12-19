@@ -17,12 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.api.models.DiscoverPrinters200ResponsePrintersInner
 import io.github.liavnegev.nexus.api.models.PrinterStatus
@@ -52,7 +50,12 @@ import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.Led
 import io.github.liavnegev.nexus.ui.LedTone
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
 import io.github.liavnegev.nexus.ui.formatTimestamp
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
@@ -97,10 +100,10 @@ fun PrinterScreen(ctx: ModuleContext) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding16(), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             val s = status
             when {
-                loading -> Text(stringResource(Res.string.printer_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                loading -> MutedText(stringResource(Res.string.printer_loading))
                 s == null -> ProblemCard(problem ?: HaProblem.Failed) { loading = true; reload++ }
                 !s.configured -> if (ctx.instanceId == null) Setup(printer) { status = it; problem = null; reload++ }
-                    else NexusCard { Text(stringResource(Res.string.printer_not_set_up_viewer)) }
+                    else NxCard { Text(stringResource(Res.string.printer_not_set_up_viewer), fontWeight = FontWeight.SemiBold) }
                 else -> {
                     problem?.let { ProblemCard(it, null) }
                     StatusCard(s, printer, scope) { status = it }
@@ -119,9 +122,10 @@ private fun ProblemCard(p: HaProblem, onRetry: (() -> Unit)?) {
         HaProblem.Unauthorized -> stringResource(Res.string.printer_unauthorized) to stringResource(Res.string.printer_unauthorized_hint)
         HaProblem.Failed -> stringResource(Res.string.printer_failed) to null
     }
-    NexusCard(title = t) {
-        hint?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        onRetry?.let { OutlinedButton(onClick = it) { Text(stringResource(Res.string.printer_retry)) } }
+    NxCard(spacing = 8.dp) {
+        Text(t, fontWeight = FontWeight.SemiBold)
+        hint?.let { MutedText(it) }
+        onRetry?.let { NxButton(stringResource(Res.string.printer_retry), it, variant = NxButtonVariant.Outline, icon = Lucide.RotateCw) }
     }
 }
 
@@ -132,11 +136,12 @@ private fun Setup(printer: PrinterRepository, onSaved: (PrinterStatus) -> Unit) 
     var found by remember { mutableStateOf<List<DiscoverPrinters200ResponsePrintersInner>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    NexusCard(title = stringResource(Res.string.printer_setup_title)) {
-        Text(stringResource(Res.string.printer_setup_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(Res.string.printer_setup_guide_title), style = MaterialTheme.typography.titleSmall)
+    NxCard {
+        PrinterCardTitle(stringResource(Res.string.printer_setup_title))
+        MutedText(stringResource(Res.string.printer_setup_intro))
+        Text(stringResource(Res.string.printer_setup_guide_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         listOf(Res.string.printer_setup_guide_1, Res.string.printer_setup_guide_2, Res.string.printer_setup_guide_3).forEachIndexed { i, r ->
-            Text("${i + 1}. " + stringResource(r), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${i + 1}. " + stringResource(r), style = MaterialTheme.typography.bodyMedium, color = nexusPalette().muted)
         }
         message?.let {
             Text(
@@ -145,18 +150,18 @@ private fun Setup(printer: PrinterRepository, onSaved: (PrinterStatus) -> Unit) 
                     "notConnected" -> stringResource(Res.string.printer_setup_not_connected)
                     else -> stringResource(Res.string.printer_setup_save_failed)
                 },
-                color = MaterialTheme.colorScheme.error,
+                color = nexusPalette().danger, style = MaterialTheme.typography.bodyMedium,
             )
         }
         found?.takeIf { it.isNotEmpty() }?.let { list ->
-            Text(stringResource(Res.string.printer_setup_pick), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.printer_setup_pick), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             list.forEach { p ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(p.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(p.entityPrefix, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(p.entityPrefix, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = nexusPalette().muted)
                     }
-                    Button(enabled = !busy, onClick = {
+                    NxButton(stringResource(if (busy) Res.string.printer_setup_saving else Res.string.printer_setup_use), enabled = !busy, onClick = {
                         busy = true
                         scope.launch {
                             try { onSaved(printer.saveSettings(p.entityPrefix)); message = null }
@@ -165,7 +170,7 @@ private fun Setup(printer: PrinterRepository, onSaved: (PrinterStatus) -> Unit) 
                             catch (e: Exception) { message = "saveFailed" }
                             busy = false
                         }
-                    }) { Text(stringResource(if (busy) Res.string.printer_setup_saving else Res.string.printer_setup_use)) }
+                    })
                 }
             }
         }
@@ -179,8 +184,8 @@ private fun Setup(printer: PrinterRepository, onSaved: (PrinterStatus) -> Unit) 
                 busy = false
             }
         }
-        if (found != null) OutlinedButton(enabled = !busy, onClick = find) { Text(stringResource(Res.string.printer_setup_find)) }
-        else Button(enabled = !busy, onClick = find) { Text(stringResource(if (busy) Res.string.printer_setup_finding else Res.string.printer_setup_find)) }
+        if (found != null) NxButton(stringResource(Res.string.printer_setup_find), find, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Search)
+        else NxButton(stringResource(if (busy) Res.string.printer_setup_finding else Res.string.printer_setup_find), find, enabled = !busy, icon = Lucide.Search)
     }
 }
 
@@ -226,20 +231,21 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
     val caps = s.capabilities
     val anyCap = caps.pause || caps.resume || caps.stop
 
-    NexusCard {
+    NxCard {
         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
             Led(ledOf(s.state))
             Text(stateLabel(s.state), style = MaterialTheme.typography.titleSmall)
         }
-        Text(s.jobName ?: stringResource(Res.string.printer_no_job), style = MaterialTheme.typography.titleMedium)
-        if (!s.online) Text(stringResource(Res.string.printer_offline_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val jobTitle = s.jobName ?: stringResource(Res.string.printer_no_job)
+        Text(jobTitle, style = NexusType.cardTitle(jobTitle))
+        if (!s.online) MutedText(stringResource(Res.string.printer_offline_note))
 
         val pct = s.progress
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(Res.string.printer_progress_label), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.printer_progress_label), color = nexusPalette().muted, style = MaterialTheme.typography.bodyMedium)
             Text(if (pct == null) "–" else "${kotlin.math.round(pct).toInt()}%", style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
         }
-        LinearProgressIndicator(progress = { ((pct ?: 0.0) / 100.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurfaceVariant, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+        LinearProgressIndicator(progress = { ((pct ?: 0.0) / 100.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = if (s.state == PrinterStatus.State.PRINTING) nexusPalette().accent else nexusPalette().muted, trackColor = nexusPalette().surface2, drawStopIndicator = {})
 
         val mins = s.remainingMinutes
         val timeLeft = when {
@@ -253,7 +259,7 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
         Stat(stringResource(Res.string.printer_bed), "${fmt1(s.temperatures.bed?.current)}° / ${fmt1(s.temperatures.bed?.target)}°")
 
         if (s.ams.isNotEmpty()) {
-            Text(stringResource(Res.string.printer_ams), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.printer_ams), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val palette = nexusPalette()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                 s.ams.forEach { tray ->
@@ -266,7 +272,7 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
                             Text(tray.material ?: stringResource(Res.string.printer_unknown_material), style = MaterialTheme.typography.labelLarge)
                             Text(
                                 stringResource(Res.string.printer_slot, tray.slot) + (tray.remainingPct?.let { " · ${kotlin.math.round(it).toInt()}%" } ?: ""),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = nexusPalette().muted,
                             )
                             if (tray.active) Text(stringResource(Res.string.printer_active), style = MaterialTheme.typography.labelSmall, color = palette.accentInk)
                         }
@@ -277,15 +283,15 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
 
         if (anyCap) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                if (caps.pause) OutlinedButton(enabled = !busy, onClick = { act(RunPrinterActionRequest.Action.PAUSE) }) { Text(stringResource(Res.string.printer_pause)) }
-                if (caps.resume) OutlinedButton(enabled = !busy, onClick = { act(RunPrinterActionRequest.Action.RESUME) }) { Text(stringResource(Res.string.printer_resume)) }
-                if (caps.stop) OutlinedButton(enabled = !busy, onClick = { confirmStop = true }) { Text(stringResource(Res.string.printer_stop)) }
+                if (caps.pause) NxButton(stringResource(Res.string.printer_pause), { act(RunPrinterActionRequest.Action.PAUSE) }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Pause)
+                if (caps.resume) NxButton(stringResource(Res.string.printer_resume), { act(RunPrinterActionRequest.Action.RESUME) }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Play)
+                if (caps.stop) NxButton(stringResource(Res.string.printer_stop), { confirmStop = true }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Square)
             }
         } else if (s.state != PrinterStatus.State.OFFLINE) {
-            Text(stringResource(Res.string.printer_no_control), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MutedText(stringResource(Res.string.printer_no_control))
         }
-        error?.let { Text(stringResource(if (it == "unavailable") Res.string.printer_control_unavailable else Res.string.printer_control_failed), color = MaterialTheme.colorScheme.error) }
-        s.updatedAt?.let { u -> io.github.liavnegev.nexus.ui.parseInstantOrNull(u)?.let { Text(stringResource(Res.string.printer_updated, io.github.liavnegev.nexus.ui.formatInstant(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        error?.let { Text(stringResource(if (it == "unavailable") Res.string.printer_control_unavailable else Res.string.printer_control_failed), color = nexusPalette().danger, style = MaterialTheme.typography.bodyMedium) }
+        s.updatedAt?.let { u -> io.github.liavnegev.nexus.ui.parseInstantOrNull(u)?.let { Text(stringResource(Res.string.printer_updated, io.github.liavnegev.nexus.ui.formatInstant(it)), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = nexusPalette().muted) } }
     }
 
     if (s.camera) CameraCard(printer)
@@ -294,17 +300,20 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
         onDismissRequest = { confirmStop = false },
         title = { Text(stringResource(Res.string.printer_stop_title)) },
         text = { Text(stringResource(Res.string.printer_stop_confirm)) },
-        confirmButton = { TextButton(onClick = { confirmStop = false; act(RunPrinterActionRequest.Action.STOP) }) { Text(stringResource(Res.string.printer_stop_yes), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmStop = false }) { Text(stringResource(Res.string.printer_cancel)) } },
+        confirmButton = { NxButton(stringResource(Res.string.printer_stop_yes), { confirmStop = false; act(RunPrinterActionRequest.Action.STOP) }, variant = NxButtonVariant.Danger) },
+        dismissButton = { NxButton(stringResource(Res.string.printer_cancel), { confirmStop = false }, variant = NxButtonVariant.Ghost) },
     )
 }
+
+@Composable
+private fun PrinterCardTitle(text: String) = Text(text, style = NexusType.cardTitle(text))
 
 private fun Modifier.padding8(): Modifier = this.then(Modifier.padding(NexusSpace.sm))
 
 @Composable
 private fun Stat(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = nexusPalette().muted)
         Text(value, style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
     }
 }
@@ -324,10 +333,11 @@ private fun CameraCard(printer: PrinterRepository) {
             delay(POLL_MS)
         }
     }
-    NexusCard(title = stringResource(Res.string.printer_camera)) {
+    NxCard {
+        PrinterCardTitle(stringResource(Res.string.printer_camera))
         val img = image
         if (img != null) Image(img, stringResource(Res.string.printer_camera_alt), Modifier.fillMaxWidth().aspectRatio(img.width.toFloat() / img.height.toFloat().coerceAtLeast(1f)).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit)
-        else if (failed) Text(stringResource(Res.string.printer_camera_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else if (failed) MutedText(stringResource(Res.string.printer_camera_unavailable))
     }
 }
 

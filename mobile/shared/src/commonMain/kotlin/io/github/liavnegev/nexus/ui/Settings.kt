@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package io.github.liavnegev.nexus.ui
 
 import androidx.compose.foundation.background
@@ -11,6 +9,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,15 +19,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +50,17 @@ import io.github.liavnegev.nexus.data.ThemeChoice
 import io.github.liavnegev.nexus.data.UnauthorizedException
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -88,41 +93,41 @@ fun SettingsScreen(
     LaunchedEffect(me?.data) { me?.data?.let { app.applyMe(it) } }
     val user = me?.data?.user
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.settings_title)) },
-                navigationIcon = { TextButton(onClick = { app.back() }) { Text(stringResource(Res.string.back)) } },
-            )
-        },
-    ) { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
+    Column(Modifier.fillMaxSize()) {
+        PageTopBar(stringResource(Res.string.settings_title), onBack = { app.back() })
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
             if (repo != null && me != null && user != null) {
-                Section(stringResource(Res.string.settings_section_account))
+                SectionHeader(stringResource(Res.string.settings_section_account))
                 ProfileCard(app, user.name, user.username)
                 EmailCard(app, user.email) { me.refresh() }
                 PasswordCard(app)
             }
 
-            Section(stringResource(Res.string.settings_section_display))
-            NexusCard(title = stringResource(Res.string.settings_language)) {
-                Column(Modifier.selectableGroup()) {
-                    ChoiceRow(app.language == LanguageChoice.System, stringResource(Res.string.lang_system)) { app.chooseLanguage(LanguageChoice.System) }
-                    ChoiceRow(app.language == LanguageChoice.Hebrew, stringResource(Res.string.lang_he)) { app.chooseLanguage(LanguageChoice.Hebrew) }
-                    ChoiceRow(app.language == LanguageChoice.English, stringResource(Res.string.lang_en)) { app.chooseLanguage(LanguageChoice.English) }
-                }
+            SectionHeader(stringResource(Res.string.settings_section_display))
+            SettingsCard(title = stringResource(Res.string.settings_language)) {
+                NxSegmented(
+                    listOf(
+                        LanguageChoice.System to stringResource(Res.string.lang_system),
+                        LanguageChoice.Hebrew to stringResource(Res.string.lang_he),
+                        LanguageChoice.English to stringResource(Res.string.lang_en),
+                    ),
+                    app.language, { app.chooseLanguage(it) },
+                )
             }
-            NexusCard(title = stringResource(Res.string.settings_theme)) {
-                Column(Modifier.selectableGroup()) {
-                    ChoiceRow(app.themeChoice == ThemeChoice.System, stringResource(Res.string.theme_system)) { app.chooseTheme(ThemeChoice.System) }
-                    ChoiceRow(app.themeChoice == ThemeChoice.Light, stringResource(Res.string.theme_light)) { app.chooseTheme(ThemeChoice.Light) }
-                    ChoiceRow(app.themeChoice == ThemeChoice.Dark, stringResource(Res.string.theme_dark)) { app.chooseTheme(ThemeChoice.Dark) }
-                }
+            SettingsCard(title = stringResource(Res.string.settings_theme)) {
+                NxSegmented(
+                    listOf(
+                        ThemeChoice.System to stringResource(Res.string.theme_system),
+                        ThemeChoice.Light to stringResource(Res.string.theme_light),
+                        ThemeChoice.Dark to stringResource(Res.string.theme_dark),
+                    ),
+                    app.themeChoice, { app.chooseTheme(it) },
+                )
             }
             if (repo != null && user != null) DisplayCard(app)
 
             if (repo != null && app.isAdmin) {
-                Section(stringResource(Res.string.settings_section_registration))
+                SectionHeader(stringResource(Res.string.settings_section_registration))
                 RegistrationCard(app)
             }
 
@@ -135,13 +140,13 @@ fun SettingsScreen(
                     onToggleAuto = { on -> u.setAutoCheck(on); if (on) onAutoUpdatesOn() },
                 )
             }
-            NexusCard(title = stringResource(Res.string.settings_server)) {
-                app.userName?.let { Text(stringResource(Res.string.settings_signed_in_as, it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                OutlinedButton(onClick = { app.changeServer() }) { Text(stringResource(Res.string.settings_change_server)) }
+            SettingsCard(title = stringResource(Res.string.settings_server)) {
+                app.userName?.let { MutedText(stringResource(Res.string.settings_signed_in_as, it)) }
+                NxButton(stringResource(Res.string.settings_change_server), onClick = { app.changeServer() }, variant = NxButtonVariant.Outline)
             }
             // Not the orange main-action style: signing out is not what this screen is for.
-            OutlinedButton(onClick = { app.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.settings_sign_out)) }
-            Text(stringResource(Res.string.settings_version, versionName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            NxButton(stringResource(Res.string.settings_sign_out), onClick = { app.signOut() }, variant = NxButtonVariant.Outline, fullWidth = true)
+            MutedText(stringResource(Res.string.settings_version, versionName))
         }
     }
 }
@@ -151,23 +156,24 @@ fun SettingsScreen(
 @Composable
 private fun ServersCard(app: AppController) {
     val conn = app.connection
+    val p = nexusPalette()
     var text by remember { mutableStateOf("") }
-    NexusCard(title = stringResource(Res.string.settings_servers_title)) {
-        Text(stringResource(Res.string.settings_servers_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SettingsCard(title = stringResource(Res.string.settings_servers_title)) {
+        MutedText(stringResource(Res.string.settings_servers_hint))
         conn.origins.forEach { origin ->
             val active = origin == conn.activeOrigin && conn.reachable[origin] != false
             val state = conn.reachable[origin]
             // The text carries the meaning; the LED is only a hint, so colour is never the sole signal.
             val led = when {
-                active -> MaterialTheme.colorScheme.primary
-                state == true -> MaterialTheme.colorScheme.onSurfaceVariant
-                state == false -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.outline
+                active -> p.accent
+                state == true -> p.success
+                state == false -> p.danger
+                else -> p.muted
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                 Box(Modifier.size(10.dp).background(led, CircleShape))
                 Column(Modifier.weight(1f)) {
-                    Text(origin)
+                    Text(origin, style = MaterialTheme.typography.bodyMedium)
                     Text(
                         stringResource(
                             when {
@@ -177,29 +183,29 @@ private fun ServersCard(app: AppController) {
                                 else -> Res.string.settings_servers_unknown
                             },
                         ),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall, color = p.muted,
                     )
                 }
-                if (conn.origins.size > 1) TextButton(onClick = { app.removeServer(origin) }) { Text(stringResource(Res.string.settings_servers_remove)) }
+                if (conn.origins.size > 1) NxIconButton(Lucide.Trash2, stringResource(Res.string.settings_servers_remove), onClick = { app.removeServer(origin) }, tint = p.danger)
             }
         }
-        OutlinedTextField(
+        NxTextField(
             text, { text = it; app.clearAddressError() },
-            label = { Text(stringResource(Res.string.settings_servers_add_label)) },
-            singleLine = true,
+            label = stringResource(Res.string.settings_servers_add_label),
             isError = app.addressError != null,
+            supportingText = app.addressError?.let { stringResource(setupErrorText(it)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { if (!app.addressBusy && text.isNotBlank()) { app.addServer(text) } }),
-            modifier = Modifier.fillMaxWidth(),
         )
-        app.addressError?.let { Text(stringResource(setupErrorText(it)), color = MaterialTheme.colorScheme.error) }
         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-            Button(enabled = !app.addressBusy && text.isNotBlank(), onClick = { app.addServer(text); text = "" }) {
-                Text(stringResource(if (app.addressBusy) Res.string.settings_servers_adding else Res.string.settings_servers_add))
-            }
-            OutlinedButton(enabled = !conn.probing, onClick = { app.recheckServers() }) {
-                Text(stringResource(if (conn.probing) Res.string.settings_servers_checking else Res.string.settings_servers_recheck))
-            }
+            NxButton(
+                stringResource(if (app.addressBusy) Res.string.settings_servers_adding else Res.string.settings_servers_add),
+                onClick = { app.addServer(text); text = "" }, enabled = !app.addressBusy && text.isNotBlank(),
+            )
+            NxButton(
+                stringResource(if (conn.probing) Res.string.settings_servers_checking else Res.string.settings_servers_recheck),
+                onClick = { app.recheckServers() }, variant = NxButtonVariant.Outline, enabled = !conn.probing,
+            )
         }
     }
 }
@@ -214,23 +220,21 @@ private fun ProfileCard(app: AppController, currentName: String, currentUsername
     var username by remember(currentUsername) { mutableStateOf(currentUsername.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Note?>(null) }
-    NexusCard(title = stringResource(Res.string.settings_profile_title)) {
-        OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.settings_profile_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(
+    SettingsCard(title = stringResource(Res.string.settings_profile_title)) {
+        NxTextField(name, { name = it }, label = stringResource(Res.string.settings_profile_name))
+        NxTextField(
             username, { username = it.lowercase() },
-            label = { Text(stringResource(Res.string.settings_profile_username)) },
-            placeholder = { Text(stringResource(Res.string.settings_profile_username_placeholder)) },
-            supportingText = { Text(stringResource(Res.string.settings_profile_username_hint)) },
-            singleLine = true,
+            label = stringResource(Res.string.settings_profile_username),
+            placeholder = stringResource(Res.string.settings_profile_username_placeholder),
+            supportingText = stringResource(Res.string.settings_profile_username_hint),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            modifier = Modifier.fillMaxWidth(),
         )
         NoteLine(note)
-        Button(
+        NxButton(
             enabled = !busy && name.isNotBlank(),
             onClick = {
                 val u = username.trim().ifEmpty { null }
-                if (u != null && !USERNAME_PATTERN.matches(u)) { note = Note(Res.string.settings_profile_invalid, true); return@Button }
+                if (u != null && !USERNAME_PATTERN.matches(u)) { note = Note(Res.string.settings_profile_invalid, true); return@NxButton }
                 busy = true; note = null
                 scope.launch {
                     note = try {
@@ -242,7 +246,8 @@ private fun ProfileCard(app: AppController, currentName: String, currentUsername
                     busy = false
                 }
             },
-        ) { Text(stringResource(if (busy) Res.string.settings_saving else Res.string.settings_save)) }
+            text = stringResource(if (busy) Res.string.settings_saving else Res.string.settings_save),
+        )
     }
 }
 
@@ -254,12 +259,12 @@ private fun EmailCard(app: AppController, currentEmail: String, onChanged: () ->
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Note?>(null) }
-    NexusCard(title = stringResource(Res.string.settings_email_title)) {
-        Text(stringResource(Res.string.settings_email_current, currentEmail), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(email, { email = it }, label = { Text(stringResource(Res.string.settings_email_new)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+    SettingsCard(title = stringResource(Res.string.settings_email_title)) {
+        MutedText(stringResource(Res.string.settings_email_current, currentEmail))
+        NxTextField(email, { email = it }, label = stringResource(Res.string.settings_email_new), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
         PasswordField(password, { password = it }, stringResource(Res.string.settings_email_password))
         NoteLine(note)
-        Button(
+        NxButton(
             enabled = !busy && email.isNotBlank() && password.isNotEmpty(),
             onClick = {
                 busy = true; note = null
@@ -283,7 +288,8 @@ private fun EmailCard(app: AppController, currentEmail: String, onChanged: () ->
                     busy = false
                 }
             },
-        ) { Text(stringResource(if (busy) Res.string.settings_working else Res.string.settings_email_submit)) }
+            text = stringResource(if (busy) Res.string.settings_working else Res.string.settings_email_submit),
+        )
     }
 }
 
@@ -296,16 +302,16 @@ private fun PasswordCard(app: AppController) {
     var confirm by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Note?>(null) }
-    NexusCard(title = stringResource(Res.string.settings_password_title)) {
+    SettingsCard(title = stringResource(Res.string.settings_password_title)) {
         PasswordField(current, { current = it }, stringResource(Res.string.settings_password_current))
         PasswordField(next, { next = it }, stringResource(Res.string.settings_password_new), stringResource(Res.string.settings_password_hint))
         PasswordField(confirm, { confirm = it }, stringResource(Res.string.settings_password_confirm))
         Muted(stringResource(Res.string.settings_password_signs_out))
         NoteLine(note)
-        Button(
+        NxButton(
             enabled = !busy && current.isNotEmpty() && next.isNotEmpty() && confirm.isNotEmpty(),
             onClick = {
-                if (next != confirm) { note = Note(Res.string.settings_password_mismatch, true); return@Button }
+                if (next != confirm) { note = Note(Res.string.settings_password_mismatch, true); return@NxButton }
                 busy = true; note = null
                 scope.launch {
                     note = try {
@@ -323,7 +329,8 @@ private fun PasswordCard(app: AppController) {
                     busy = false
                 }
             },
-        ) { Text(stringResource(if (busy) Res.string.settings_working else Res.string.settings_password_submit)) }
+            text = stringResource(if (busy) Res.string.settings_working else Res.string.settings_password_submit),
+        )
     }
 }
 
@@ -354,24 +361,27 @@ private fun DisplayCard(app: AppController) {
             catch (e: Exception) { failed = true }
         }
     }
-    NexusCard(title = stringResource(Res.string.settings_time_format)) {
-        Column(Modifier.selectableGroup()) {
-            ChoiceRow(prefs.timeFormat == TimeFormat._24H, stringResource(Res.string.settings_time_24)) { save(MeUpdate(timeFormat = TimeFormat._24H)) }
-            ChoiceRow(prefs.timeFormat == TimeFormat._12H, stringResource(Res.string.settings_time_12)) { save(MeUpdate(timeFormat = TimeFormat._12H)) }
-        }
+    SettingsCard(title = stringResource(Res.string.settings_time_format)) {
+        NxSegmented(
+            listOf(TimeFormat._24H to stringResource(Res.string.settings_time_24), TimeFormat._12H to stringResource(Res.string.settings_time_12)),
+            prefs.timeFormat, { save(MeUpdate(timeFormat = it)) },
+        )
     }
-    NexusCard(title = stringResource(Res.string.settings_date_format)) {
-        Column(Modifier.selectableGroup()) {
-            ChoiceRow(prefs.dateFormat == DateFormat.DMY, stringResource(Res.string.settings_date_dmy)) { save(MeUpdate(dateFormat = DateFormat.DMY)) }
-            ChoiceRow(prefs.dateFormat == DateFormat.MDY, stringResource(Res.string.settings_date_mdy)) { save(MeUpdate(dateFormat = DateFormat.MDY)) }
-            ChoiceRow(prefs.dateFormat == DateFormat.YMD, stringResource(Res.string.settings_date_ymd)) { save(MeUpdate(dateFormat = DateFormat.YMD)) }
-        }
+    SettingsCard(title = stringResource(Res.string.settings_date_format)) {
+        NxSegmented(
+            listOf(
+                DateFormat.DMY to stringResource(Res.string.settings_date_dmy),
+                DateFormat.MDY to stringResource(Res.string.settings_date_mdy),
+                DateFormat.YMD to stringResource(Res.string.settings_date_ymd),
+            ),
+            prefs.dateFormat, { save(MeUpdate(dateFormat = it)) },
+        )
     }
-    NexusCard(title = stringResource(Res.string.settings_week_start)) {
-        Column(Modifier.selectableGroup()) {
-            ChoiceRow(prefs.weekStart == WeekStart.SUNDAY, stringResource(Res.string.settings_sunday)) { save(MeUpdate(weekStart = WeekStart.SUNDAY)) }
-            ChoiceRow(prefs.weekStart == WeekStart.MONDAY, stringResource(Res.string.settings_monday)) { save(MeUpdate(weekStart = WeekStart.MONDAY)) }
-        }
+    SettingsCard(title = stringResource(Res.string.settings_week_start)) {
+        NxSegmented(
+            listOf(WeekStart.SUNDAY to stringResource(Res.string.settings_sunday), WeekStart.MONDAY to stringResource(Res.string.settings_monday)),
+            prefs.weekStart, { save(MeUpdate(weekStart = it)) },
+        )
     }
     if (failed) NoteLine(Note(Res.string.settings_display_failed, true))
 }
@@ -388,11 +398,11 @@ private fun RegistrationCard(app: AppController) {
     var note by remember { mutableStateOf<Note?>(null) }
     var busy by remember { mutableStateOf(false) }
     val mode = settings.data?.registration?.mode
-    NexusCard {
+    SettingsCard {
         Muted(stringResource(Res.string.settings_registration_intro))
         if (mode == null) {
             if (settings.failed) NoteLine(Note(Res.string.settings_registration_failed, true))
-            return@NexusCard
+            return@SettingsCard
         }
         fun choose(m: RegistrationMode) {
             if (busy || m == mode) return
@@ -410,7 +420,7 @@ private fun RegistrationCard(app: AppController) {
             ChoiceRow(mode == RegistrationMode.INVITE_ONLY, stringResource(Res.string.settings_registration_invite_only), stringResource(Res.string.settings_registration_invite_only_desc)) { choose(RegistrationMode.INVITE_ONLY) }
             ChoiceRow(mode == RegistrationMode.CLOSED, stringResource(Res.string.settings_registration_closed), stringResource(Res.string.settings_registration_closed_desc)) { choose(RegistrationMode.CLOSED) }
         }
-        if (mode == RegistrationMode.OPEN) Text(stringResource(Res.string.settings_registration_open_warning), color = MaterialTheme.colorScheme.tertiary)
+        if (mode == RegistrationMode.OPEN) Text(stringResource(Res.string.settings_registration_open_warning), style = MaterialTheme.typography.bodySmall, color = nexusPalette().warning)
         NoteLine(note)
         Muted(stringResource(Res.string.settings_registration_invites_on_web))
     }
@@ -418,33 +428,35 @@ private fun RegistrationCard(app: AppController) {
 
 // ------------------------------------------------------------------ pieces
 
+/** A settings section card: the web card with its title in the card-title style. */
 @Composable
-private fun Section(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = NexusSpace.sm))
+fun SettingsCard(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    NxCard(Modifier.fillMaxWidth()) {
+        if (title != null) Text(title, style = NexusType.cardTitle(title), color = nexusPalette().text)
+        content()
+    }
 }
 
 @Composable
-private fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Muted(text: String) = MutedText(text)
 
 @Composable
 private fun PasswordField(value: String, onChange: (String) -> Unit, label: String, hint: String? = null) {
-    OutlinedTextField(
+    NxTextField(
         value, onChange,
-        label = { Text(label) },
-        supportingText = hint?.let { { Text(it) } },
-        singleLine = true,
+        label = label,
+        supportingText = hint,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 
 @Composable
 private fun NoteLine(note: Note?) {
     if (note == null) return
-    val color = if (note.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val color = if (note.error) nexusPalette().danger else nexusPalette().text
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        Text(note.arg?.let { stringResource(note.text, it) } ?: stringResource(note.text), color = color)
+        Text(note.arg?.let { stringResource(note.text, it) } ?: stringResource(note.text), color = color, style = MaterialTheme.typography.bodyMedium)
         note.extra.forEach { Text("• " + stringResource(it), color = color, style = MaterialTheme.typography.bodySmall) }
     }
 }
@@ -457,7 +469,7 @@ fun ChoiceRow(selected: Boolean, label: String, description: String? = null, onC
     ) {
         RadioButton(selected = selected, onClick = null)
         Column(Modifier.padding(start = NexusSpace.md)) {
-            Text(label)
+            Text(label, style = MaterialTheme.typography.bodyMedium)
             description?.let { Muted(it) }
         }
     }
