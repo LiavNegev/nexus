@@ -33,3 +33,13 @@ expect fun deviceLanguage(): String
 
 /** Makes the platform resource lookup use [language] (Android: default Locale; iOS later: AppleLanguages). */
 expect fun applyUiLanguage(language: String)
+
+/**
+ * Reports changes of the default network (Wi-Fi <-> mobile data <-> VPN), so the app can pick
+ * the right server address again (ADR-025 point 3). [close] must unregister the platform callback.
+ */
+expect class NetworkMonitor(context: PlatformContext) {
+    /** Calls [onChange] (from any thread) whenever the default network appears, disappears or changes. */
+    fun start(onChange: () -> Unit)
+    fun close()
+}

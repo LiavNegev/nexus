@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_empty">No notifications.</string>
+    <string name="notifications_mark_all_read">Mark all as read</string>
+    <string name="notifications_mark_read">Mark as read</string>
+    <string name="notifications_ago_now">Just now</string>
+    <string name="notifications_ago_minute">A minute ago</string>
+    <string name="notifications_ago_minutes">%1$d minutes ago</string>
+    <string name="notifications_ago_hour">An hour ago</string>
+    <string name="notifications_ago_hours">%1$d hours ago</string>
+    <string name="notifications_ago_day">Yesterday</string>
+    <string name="notifications_ago_days">%1$d days ago</string>
+    <string name="notif_system_welcome">Welcome to Nexus. Notifications from every module will appear here.</string>
+    <string name="notif_server_container_exited">Container %1$s crashed (exit code %2$s)</string>
+    <string name="notif_server_container_oom">Container %1$s was killed because it ran out of memory</string>
+    <string name="notif_server_container_restart_loop">Container %1$s keeps restarting (%2$d times in 10 minutes)</string>
+    <string name="notif_server_container_unhealthy">The health check of %1$s is failing</string>
+    <string name="notif_server_disk_not_mounted">Disk %1$s was not mounted when the panel started, so the panel, and maybe other containers, see an empty folder on the system disk instead. Restart the containers that use it.</string>
+    <string name="notif_server_disk_full">Disk %1$s is %2$s% full</string>
+    <string name="notif_server_image_updates_one">A new version is available for %1$s</string>
+    <string name="notif_server_image_updates_other">New versions for %1$d containers: %2$s</string>
+    <string name="notif_shopping_items_due_one">Worth checking if you are out of: %1$s</string>
+    <string name="notif_shopping_items_due_other">%1$d items worth checking: %2$s</string>
+    <string name="notif_finance_sync_failed">Sync failed for %1$s</string>
+    <string name="notif_apps_install_done">%1$s is installed and running</string>
+    <string name="notif_apps_update_done">%1$s was updated</string>
+    <string name="notif_apps_uninstall_done">%1$s was removed</string>
+    <string name="notif_apps_job_failed_install">Installing %1$s failed</string>
+    <string name="notif_apps_job_failed_update">Updating %1$s failed</string>
+    <string name="notif_apps_job_failed_uninstall">Removing %1$s failed</string>
+    <string name="notif_apps_job_failed_start">Starting %1$s failed</string>
+    <string name="notif_apps_job_failed_stop">Stopping %1$s failed</string>
+    <string name="notif_apps_job_failed_restart">Restarting %1$s failed</string>
+    <string name="notif_apps_job_failed_other">The action on %1$s failed</string>
+</resources>

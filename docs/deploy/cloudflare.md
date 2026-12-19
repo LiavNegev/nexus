@@ -143,9 +143,18 @@ Cloudflare recommends testing first; the checklist below does that.
   only while an admin opened registration; invite-only by default), `me/email/verify` and
   `invites/{token}` plus `invites/{token}/accept` (the single-use token is the credential),
   `auth/mobile/token` (a single-use code that can only be obtained by signing in through the
-  browser, which is behind Access), and `calendar/oauth/callback` (Google's return address; it
-  checks your session and a state cookie).
-- Password guessing happens at `/api/auth/*`, which is behind Access.
+  browser, which is behind Access), `auth/mobile/login` and `auth/mobile/login/two-factor`
+  (the app's own e-mail + password sign-in, ADR-025), `mobile/app` and `mobile/app/apk` (the
+  newest app version and its file; nothing private), and `calendar/oauth/callback` (Google's
+  return address; it checks your session and a state cookie).
+- Password guessing: the web form at `/api/auth/*` is behind Access. **Since ADR-025 the app
+  sign-in `auth/mobile/login` is reachable through the `/api/v1` bypass**, so it is the one
+  password door on the public path. It is held by: 20 tries per 15 minutes per address and per
+  e-mail, the same 10-failure / 15-minute account lockout as the web login, the same answer and
+  timing for an unknown e-mail and a wrong password, two-step sign-in (5 tries per challenge),
+  and an audit row for every failure. If you want it closed from the internet, add a WAF rule
+  that blocks `/api/v1/auth/mobile/login*` unless the request comes over Tailscale or carries a
+  device certificate; the app still signs in at home and over Tailscale.
 - Limits per real visitor address: 600 requests a minute for `/api/v1`, and 120 a minute for
   requests that carry no token and no session cookie, plus the stricter ones for invites and
   the mobile token (see [security-model.md](../security-model.md)).

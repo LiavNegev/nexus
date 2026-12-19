@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tasks_add">הוספה</string>
+    <string name="tasks_add_placeholder">משימה חדשה…</string>
+    <string name="tasks_clear_due">ניקוי תאריך</string>
+    <string name="tasks_create_list">יצירה</string>
+    <string name="tasks_delete">מחיקה</string>
+    <string name="tasks_delete_confirm">למחוק את המשימה? היא תימחק גם מ-Google Tasks.</string>
+    <string name="tasks_delete_list">מחיקת הרשימה</string>
+    <string name="tasks_delete_list_confirm">למחוק את הרשימה \"%1$s\" על כל המשימות שבה? היא תימחק גם מ-Google Tasks.</string>
+    <string name="tasks_due">תאריך יעד</string>
+    <string name="tasks_no_due">ללא תאריך</string>
+    <string name="tasks_edit">עריכה</string>
+    <string name="tasks_edit_task">עריכת משימה</string>
+    <string name="tasks_err_not_connected">אין חיבור ל-Google.</string>
+    <string name="tasks_err_scope_missing">חסרה הרשאת Tasks. צריך לחבר את Google מחדש.</string>
+    <string name="tasks_err_not_found">הפריט לא נמצא. ייתכן שנמחק.</string>
+    <string name="tasks_err_google_error">Google דחה את הבקשה. נסה שוב בעוד רגע.</string>
+    <string name="tasks_err_invalid_body">הערך שהוזן לא תקין.</string>
+    <string name="tasks_err_failed">הפעולה נכשלה.</string>
+    <string name="tasks_err_network">אין חיבור לשרת. בדוק את הרשת ונסה שוב.</string>
+    <string name="tasks_err_timeout">Google מגיב לאט מדי. נסה שוב בעוד רגע.</string>
+    <string name="tasks_err_rate_limited">יותר מדי בקשות כרגע. חכה רגע ונסה שוב.</string>
+    <string name="tasks_grantee_not_enabled">הבעלים עדיין לא הפעיל משימות.</string>
+    <string name="tasks_link_connect">כדי להפעיל משימות צריך לחבר חשבון Google. הפעולה תיפתח פעם אחת בדפדפן, כי Google לא מאפשרת התחברות בתוך אפליקציה.</string>
+    <string name="tasks_link_reconnect">כדי להפעיל משימות צריך לחבר את Google מחדש ולאשר גם גישה ל-Tasks. הפעולה תיפתח פעם אחת בדפדפן.</string>
+    <string name="tasks_list_menu">פעולות על הרשימה</string>
+    <string name="tasks_list_name">שם הרשימה</string>
+    <string name="tasks_move_down">הזזה למטה</string>
+    <string name="tasks_move_up">הזזה למעלה</string>
+    <string name="tasks_move_to_list">העברה לרשימה</string>
+    <string name="tasks_move_to_list_hint">העברה לרשימה אחרת יוצרת את המשימה מחדש ברשימה החדשה, בלי תת-משימות.</string>
+    <string name="tasks_new_list">רשימה חדשה</string>
+    <string name="tasks_no_lists">אין עדיין רשימות משימות.</string>
+    <string name="tasks_no_tasks">אין כאן מה לעשות. אפשר להוסיף משימה למעלה.</string>
+    <string name="tasks_notes">הערות</string>
+    <string name="tasks_overdue">באיחור</string>
+    <string name="tasks_rename_list">שינוי שם הרשימה</string>
+    <string name="tasks_row_menu">פעולות על המשימה</string>
+    <string name="tasks_show_completed">הצג משימות שהושלמו</string>
+    <string name="tasks_stay">להישאר ברשימה הנוכחית</string>
+    <string name="tasks_title">כותרת</string>
+</resources>

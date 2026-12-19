@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_email">E-mail</string>
+    <string name="account_role">Role</string>
+    <string name="account_member_since">Member since</string>
+    <string name="account_two_factor_title">Two-step sign-in</string>
+    <string name="account_two_factor_on">On: signing in needs your password and a code from your phone.</string>
+    <string name="account_two_factor_off">Off: signing in needs only your password.</string>
+    <string name="account_two_factor_unknown">Not shown here yet: the server reports it only to administrators.</string>
+    <string name="account_two_factor_explain">With two-step sign-in, a stolen password is not enough to get in. You need an authenticator app, such as Google Authenticator, Microsoft Authenticator or Aegis.</string>
+    <string name="account_open_settings">Profile, e-mail, password and display</string>
+    <string name="account_settings_hint">Everything you can change about your account is in Settings.</string>
+</resources>

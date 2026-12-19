@@ -1,0 +1,278 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package io.github.liavnegev.nexus.ui.modules.calendar
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.liavnegev.nexus.data.DisplayFormat
+import io.github.liavnegev.nexus.data.repo.CalendarData
+import io.github.liavnegev.nexus.data.repo.CalendarRepository
+import io.github.liavnegev.nexus.data.repo.TasksRepository
+import io.github.liavnegev.nexus.resources.Res
+import io.github.liavnegev.nexus.resources.calendar_err_network
+import io.github.liavnegev.nexus.resources.calendar_calendars
+import io.github.liavnegev.nexus.resources.calendar_disconnect
+import io.github.liavnegev.nexus.resources.calendar_disconnect_confirm
+import io.github.liavnegev.nexus.resources.calendar_hide_routines
+import io.github.liavnegev.nexus.resources.calendar_importing
+import io.github.liavnegev.nexus.resources.calendar_last_sync
+import io.github.liavnegev.nexus.resources.calendar_new_event
+import io.github.liavnegev.nexus.resources.calendar_next
+import io.github.liavnegev.nexus.resources.calendar_not_connected_grantee
+import io.github.liavnegev.nexus.resources.calendar_previous
+import io.github.liavnegev.nexus.resources.calendar_read_only
+import io.github.liavnegev.nexus.resources.calendar_show_tasks
+import io.github.liavnegev.nexus.resources.calendar_sync
+import io.github.liavnegev.nexus.resources.calendar_sync_problem
+import io.github.liavnegev.nexus.resources.calendar_today
+import io.github.liavnegev.nexus.resources.calendar_view_agenda
+import io.github.liavnegev.nexus.resources.calendar_view_month
+import io.github.liavnegev.nexus.resources.loading
+import io.github.liavnegev.nexus.resources.m1_link_google
+import io.github.liavnegev.nexus.resources.module_calendar
+import io.github.liavnegev.nexus.resources.retry
+import io.github.liavnegev.nexus.theme.NexusNumbers
+import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.eventColor
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
+import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.modules.ModuleContext
+import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
+import io.github.liavnegev.nexus.ui.modules.m1.M1Confirm
+import io.github.liavnegev.nexus.ui.modules.m1.M1ErrorBanner
+import io.github.liavnegev.nexus.ui.modules.m1.SharedBanner
+import io.github.liavnegev.nexus.ui.modules.m1.rememberM1Access
+import io.github.liavnegev.nexus.ui.parseInstantOrNull
+import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+
+private const val REFRESH_MS = 10_000L
+private const val IMPORT_POLL_MS = 3_000L
+
+/** Native Calendar page (ADR-025): agenda and month views, events, calendars, Google connection. */
+@Composable
+fun CalendarScreen(ctx: ModuleContext) {
+    val scope = rememberCoroutineScope()
+    val model = remember(ctx.instanceId) {
+        val repo = ctx.repo!!
+        // Due dates are drawn into the calendar only for the viewer's own tasks on their own calendar.
+        CalendarModel(scope, CalendarRepository(repo, ctx.instanceId), if (ctx.instanceId == null) TasksRepository(repo, null) else null)
+    }
+    val access = rememberM1Access(ctx)
+    val prefs = LocalDisplayPrefs.current
+    androidx.compose.runtime.SideEffect { model.weekStart = prefs.weekStart }
+    var hideRoutines by rememberSaveable { mutableStateOf(true) }
+    var showTasks by rememberSaveable { mutableStateOf(true) }
+    var target by remember { mutableStateOf<EventTarget?>(null) }
+
+    LaunchedEffect(model) { model.refresh() }
+    // Shared calendars change under other people's hands: ask again while the page is open (ADR-022).
+    LaunchedEffect(model) {
+        while (true) {
+            delay(REFRESH_MS)
+            model.refresh(withTasks = false)
+        }
+    }
+    LaunchedEffect(model, model.importing) {
+        while (model.importing) {
+            delay(IMPORT_POLL_MS)
+            model.refresh(withTasks = false)
+        }
+    }
+    LaunchedEffect(model, prefs.weekStart) { model.reloadEvents() }
+
+    val data = model.state
+    val calendars = data?.calendars ?: emptyList()
+    val canWrite = access.canEdit && calendars.any { it.writable }
+    ModuleScaffold(
+        ctx,
+        title = stringResource(Res.string.module_calendar),
+        offlineSinceMs = model.offlineSinceMs,
+        actions = {
+            if (access.canEdit && model.connected) {
+                TextButton(onClick = { model.sync() }, enabled = !model.syncing) { Text(stringResource(Res.string.calendar_sync)) }
+            }
+        },
+        floatingActionButton = {
+            if (canWrite && model.connected) {
+                val label = stringResource(Res.string.calendar_new_event)
+                FloatingActionButton(onClick = {
+                    val day = if (model.view == CalView.Month) model.selectedDay else model.today()
+                    val now = Clock.System.now().toLocalDateTime(model.zone)
+                    target = EventTarget.New(LocalDateTime(day, LocalTime(minOf(23, now.hour + 1), 0)), allDay = false)
+                }) { Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semanticsLabel(label)) }
+            }
+        },
+    ) {
+        SharedBanner(access)
+        PullToRefreshBox(isRefreshing = model.loading, onRefresh = { model.refresh() }, modifier = Modifier.weight(1f)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                when {
+                    data == null -> item {
+                        if (model.loadFailed) M1ErrorBanner(stringResource(Res.string.calendar_err_network), onRetry = { model.refresh() })
+                        else Text(stringResource(Res.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    !model.connected && !access.isOwner -> item { NexusCard { Text(stringResource(Res.string.calendar_not_connected_grantee), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                    !model.connected -> item { ConnectPanel(ctx, model, data) }
+                    else -> calendarContent(ctx, model, data, access.isOwner, hideRoutines, showTasks, { hideRoutines = it }, { showTasks = it }, { target = it })
+                }
+            }
+        }
+    }
+    target?.let { t ->
+        EventDialog(t, calendars, access.canEdit, model) { target = null }
+    }
+}
+
+private fun Modifier.semanticsLabel(label: String): Modifier =
+    this.then(Modifier.semantics { contentDescription = label })
+
+private fun androidx.compose.foundation.lazy.LazyListScope.calendarContent(
+    ctx: ModuleContext,
+    model: CalendarModel,
+    data: CalendarData,
+    isOwner: Boolean,
+    hideRoutines: Boolean,
+    showTasks: Boolean,
+    setHideRoutines: (Boolean) -> Unit,
+    setShowTasks: (Boolean) -> Unit,
+    open: (EventTarget) -> Unit,
+) {
+    item { Toolbar(model, hideRoutines, showTasks, setHideRoutines, setShowTasks) }
+    model.error?.let { code -> item { M1ErrorBanner(calendarErrorText(code)) } }
+    if (isOwner && data.account?.status == "error") {
+        item {
+            Surface(color = nexusPalette().warningSoft, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(NexusSpace.md), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                    Text(stringResource(Res.string.calendar_sync_problem, data.account.lastError ?: ""), style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(onClick = io.github.liavnegev.nexus.ui.modules.m1.rememberGoogleLinker(ctx)) { Text(stringResource(Res.string.m1_link_google)) }
+                }
+            }
+        }
+    }
+    item {
+        val all = model.spans
+        when {
+            model.importing -> NexusCard { Text(stringResource(Res.string.calendar_importing), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            all == null -> Text(stringResource(Res.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> {
+                val (from, to) = CalendarLogic.visibleRange(model.view, model.anchor, model.weekStart)
+                val routines = if (hideRoutines) CalendarLogic.findRoutineIds(all, from, to) else emptySet()
+                val spans = all.filter { it.event.id !in routines }
+                val tasks = if (showTasks) model.dueTasks else emptyList()
+                val onOpen = { s: CalSpan -> open(EventTarget.Edit(s)) }
+                if (model.view == CalView.Agenda) AgendaView(from, spans, tasks, model.today(), data.calendars, onOpen)
+                else MonthView(model.anchor, model.weekStart, model.selectedDay, model.today(), spans, tasks, data.calendars, { model.selectedDay = it }, onOpen)
+            }
+        }
+    }
+    item { CalendarsCard(model, data, isOwner) }
+}
+
+@Composable
+private fun Toolbar(model: CalendarModel, hideRoutines: Boolean, showTasks: Boolean, setHideRoutines: (Boolean) -> Unit, setShowTasks: (Boolean) -> Unit) {
+    val prefs = LocalDisplayPrefs.current
+    val (from, to) = CalendarLogic.visibleRange(model.view, model.anchor, model.weekStart)
+    val title = if (model.view == CalView.Month) monthName(model.anchor) + " " + model.anchor.year
+    else DisplayFormat.numericDate(from, prefs.dateFormat) + " – " + DisplayFormat.numericDate(CalendarLogic.addDays(to, -1), prefs.dateFormat)
+    // Arrows point "back" and "forward" in reading direction: the layout mirrors them in Hebrew.
+    val back = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) "›" else "‹"
+    val forward = if (back == "‹") "›" else "‹"
+    Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium.merge(NexusNumbers), modifier = Modifier.weight(1f))
+            TextButton(onClick = { model.shift(-1) }) { Text(back, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semanticsLabel(stringResource(Res.string.calendar_previous))) }
+            OutlinedButton(onClick = { model.goToday() }) { Text(stringResource(Res.string.calendar_today)) }
+            TextButton(onClick = { model.shift(1) }) { Text(forward, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semanticsLabel(stringResource(Res.string.calendar_next))) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
+            FilterChip(model.view == CalView.Agenda, { model.changeView(CalView.Agenda) }, label = { Text(stringResource(Res.string.calendar_view_agenda)) })
+            FilterChip(model.view == CalView.Month, { model.changeView(CalView.Month) }, label = { Text(stringResource(Res.string.calendar_view_month)) })
+            FilterChip(hideRoutines, { setHideRoutines(!hideRoutines) }, label = { Text(stringResource(Res.string.calendar_hide_routines)) })
+            FilterChip(showTasks, { setShowTasks(!showTasks) }, label = { Text(stringResource(Res.string.calendar_show_tasks)) })
+        }
+    }
+}
+
+@Composable
+private fun CalendarsCard(model: CalendarModel, data: CalendarData, isOwner: Boolean) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var confirmDisconnect by remember { mutableStateOf(false) }
+    val palette = nexusPalette()
+    val prefs = LocalDisplayPrefs.current
+    val last = parseInstantOrNull(data.account?.lastSyncAt)?.toLocalDateTime(model.zone)
+    NexusCard {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.calendar_calendars), style = MaterialTheme.typography.titleMedium)
+                if (last != null) {
+                    Text(
+                        stringResource(Res.string.calendar_last_sync, DisplayFormat.numericDate(last.date, prefs.dateFormat) + " " + DisplayFormat.clock(last.hour, last.minute, prefs.timeFormat)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Text(if (expanded) "▴" else "▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (expanded) {
+            data.calendars.forEach { c ->
+                Row(Modifier.fillMaxWidth().clickable(enabled = isOwner) { model.setSelected(c.id, !c.selected) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                    Checkbox(checked = c.selected, onCheckedChange = null, enabled = isOwner)
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(palette.eventColor(c.color?.let { CalendarLogic.nearestColorId(it) } ?: CalendarLogic.FALLBACK_COLOR_ID)))
+                    Text(c.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    if (!c.writable) Text(stringResource(Res.string.calendar_read_only), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (isOwner) TextButton(onClick = { confirmDisconnect = true }) { Text(stringResource(Res.string.calendar_disconnect), color = MaterialTheme.colorScheme.error) }
+        }
+    }
+    if (confirmDisconnect) {
+        M1Confirm(
+            stringResource(Res.string.calendar_disconnect), stringResource(Res.string.calendar_disconnect_confirm), stringResource(Res.string.calendar_disconnect),
+            onConfirm = { confirmDisconnect = false; model.disconnect() },
+            onDismiss = { confirmDisconnect = false },
+        )
+    }
+}

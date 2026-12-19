@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m1_cancel">ביטול</string>
+    <string name="m1_save">שמירה</string>
+    <string name="m1_ok">אישור</string>
+    <string name="m1_delete">מחיקה</string>
+    <string name="m1_close">סגירה</string>
+    <string name="m1_link_google">חיבור חשבון Google</string>
+    <string name="m1_shared_view">משותף על ידי %1$s · צפייה בלבד</string>
+    <string name="m1_shared_edit">משותף על ידי %1$s · אפשר לערוך</string>
+</resources>

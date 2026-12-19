@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_email">אימייל</string>
+    <string name="account_role">תפקיד</string>
+    <string name="account_member_since">חבר מאז</string>
+    <string name="account_two_factor_title">אימות דו־שלבי</string>
+    <string name="account_two_factor_on">פועל: ההתחברות דורשת סיסמה וקוד מהטלפון.</string>
+    <string name="account_two_factor_off">כבוי: ההתחברות דורשת סיסמה בלבד.</string>
+    <string name="account_two_factor_unknown">לא מוצג כאן עדיין: השרת מדווח עליו רק למנהלים.</string>
+    <string name="account_two_factor_explain">עם אימות דו־שלבי, סיסמה גנובה לא מספיקה כדי להיכנס. צריך אפליקציית אימות, כמו Google Authenticator, ‏Microsoft Authenticator או Aegis.</string>
+    <string name="account_open_settings">פרופיל, אימייל, סיסמה ותצוגה</string>
+    <string name="account_settings_hint">כל מה שאפשר לשנות בחשבון נמצא בהגדרות.</string>
+</resources>

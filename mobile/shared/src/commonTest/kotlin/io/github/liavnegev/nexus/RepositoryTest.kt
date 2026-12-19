@@ -3,7 +3,9 @@ package io.github.liavnegev.nexus
 import io.github.liavnegev.nexus.api.models.BriefModule
 import io.github.liavnegev.nexus.api.models.RegistrationMode
 import io.github.liavnegev.nexus.data.ApiException
+import io.github.liavnegev.nexus.data.ConnectionManager
 import io.github.liavnegev.nexus.data.HealthCheck
+import io.github.liavnegev.nexus.data.LoginOutcome
 import io.github.liavnegev.nexus.data.Repository
 import io.github.liavnegev.nexus.data.ResponseCache
 import io.github.liavnegev.nexus.data.UnauthorizedException
@@ -80,23 +82,62 @@ class RepositoryTest {
         assertEquals(1, cleared)
     }
 
-    @Test fun exchangeCodeSendsContractBody() = runTest {
+    private val TOKEN_BODY = """{"two_factor_required":false,"access_token":"abc","token_type":"Bearer","expires_at":"2027-01-01T00:00:00Z","user":{"id":"u","name":"N","email":"n@x.io","role":"member","createdAt":"2026-01-01T00:00:00Z"}}"""
+
+    @Test fun mobileLoginSendsContractBodyAndReturnsToken() = runTest {
         var body = ""
         var path = ""
         val engine = MockEngine { req ->
             path = req.url.encodedPath
-            body = req.body.toString().let { (req.body as io.ktor.http.content.TextContent).text }
-            respond(
-                """{"access_token":"abc","token_type":"Bearer","expires_at":"2027-01-01T00:00:00Z","user":{"id":"u","name":"N","email":"n@x.io","role":"member","createdAt":"2026-01-01T00:00:00Z"}}""",
-                HttpStatusCode.OK, JSON_HEADERS,
-            )
+            body = (req.body as io.ktor.http.content.TextContent).text
+            respond(TOKEN_BODY, HttpStatusCode.OK, JSON_HEADERS)
         }
-        val t = repo(engine, token = null).exchangeCode("c".repeat(30), "v".repeat(43))
-        assertEquals("abc", t.accessToken)
-        assertEquals("/api/v1/auth/mobile/token", path)
-        for (needle in listOf("\"grant_type\":\"authorization_code\"", "\"client_id\":\"nexus-android\"", "\"redirect_uri\":\"nexus://auth\"", "\"code_verifier\":\"" + "v".repeat(43) + "\"")) {
-            assertTrue(body.replace(" ", "").replace("\n", "").contains(needle), "body should contain $needle but was $body")
+        val t = repo(engine, token = null).mobileLogin("n@x.io", "pw")
+        assertEquals(LoginOutcome.Token("abc", "N"), t)
+        assertEquals("/api/v1/auth/mobile/login", path)
+        for (needle in listOf("\"email\":\"n@x.io\"", "\"password\":\"pw\"", "\"client_id\":\"nexus-android\"")) {
+            assertTrue(body.replace(" ", "").contains(needle), "body should contain $needle but was $body")
         }
+    }
+
+    @Test fun mobileLoginReturnsChallengeAndTwoFactorSendsIt() = runTest {
+        var body = ""
+        val engine = MockEngine { req ->
+            if (req.url.encodedPath.endsWith("/two-factor")) {
+                body = (req.body as io.ktor.http.content.TextContent).text
+                respond("""{"access_token":"abc","token_type":"Bearer","expires_at":"2027-01-01T00:00:00Z","user":{"id":"u","name":"N","email":"n@x.io","role":"member","createdAt":"2026-01-01T00:00:00Z"}}""", HttpStatusCode.OK, JSON_HEADERS)
+            } else respond("""{"two_factor_required":true,"challenge":"ch1"}""", HttpStatusCode.OK, JSON_HEADERS)
+        }
+        val r = repo(engine, token = null)
+        assertEquals(LoginOutcome.TwoFactor("ch1"), r.mobileLogin("n@x.io", "pw"))
+        assertEquals("abc", r.mobileLoginTwoFactor("ch1", backupCode = "ABCD-1234").accessToken)
+        assertTrue("\"backup_code\":\"ABCD-1234\"" in body.replace(" ", "") && "\"challenge\":\"ch1\"" in body.replace(" ", ""), body)
+    }
+
+    @Test fun loginErrorsCarryCodeAndRetryAfterWithoutTriggeringSignOut() = runTest {
+        var cleared = 0
+        val r = repo(MockEngine { respond("""{"error":"invalid_credentials"}""", HttpStatusCode.Unauthorized, JSON_HEADERS) }, token = null, onUnauthorized = { cleared++ })
+        val e = assertFailsWith<ApiException> { r.mobileLogin("a", "b") }
+        assertEquals(401, e.status); assertEquals("invalid_credentials", e.code); assertEquals(0, cleared)
+        val r2 = repo(MockEngine { respond("""{"error":"rate_limited"}""", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.RetryAfter to listOf("42"))) }, token = null)
+        assertEquals(42, assertFailsWith<ApiException> { r2.mobileLogin("a", "b") }.retryAfterSeconds)
+    }
+
+    @Test fun requestsFollowTheActiveOriginAndRetryOnceAfterANetworkError() = realTime {
+        val hosts = mutableListOf<String>()
+        val engine = MockEngine { req ->
+            hosts += req.url.host
+            // The LAN address stops answering; the Tailscale one is fine.
+            if (req.url.host == "192.168.1.100") throw IOException("no route") else respond(if (req.url.encodedPath.endsWith("/health")) """{"status":"ok"}""" else ME, HttpStatusCode.OK, JSON_HEADERS)
+        }
+        val conn = ConnectionManager(listOf("http://192.168.1.100:3080", "http://100.64.0.5:3080"), engine)
+        val r = Repository(conn, ResponseCache(FakeStore(), "k") { 1 }, {}, { "tok" }, engine)
+        assertEquals("Liav", r.me().value.user.name)           // first try on the dead LAN address, retried on Tailscale
+        assertEquals("http://100.64.0.5:3080", conn.activeOrigin)
+        assertTrue(r.base.startsWith("http://100.64.0.5:3080/"))
+        hosts.clear()
+        r.me()
+        assertEquals(listOf("100.64.0.5"), hosts)               // later calls go straight to the active address
     }
 
     @Test fun healthCheck() = runTest {

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">עדכונים</string>
+    <string name="update_installed">גרסה מותקנת: %1$s</string>
+    <string name="update_available">גרסה חדשה זמינה: %1$s</string>
+    <string name="update_up_to_date">יש לכם את הגרסה העדכנית ביותר.</string>
+    <string name="update_check">בדיקת עדכונים</string>
+    <string name="update_checking">בודק…</string>
+    <string name="update_install">הורדה והתקנה</string>
+    <string name="update_downloading">מוריד את העדכון…</string>
+    <string name="update_installing">מתקין…</string>
+    <string name="update_auto">בדיקה אוטומטית</string>
+    <string name="update_auto_hint">להודיע לי כשיוצאת גרסה חדשה</string>
+    <string name="update_error_network">אי אפשר להגיע לשרת.</string>
+    <string name="update_error_not_published">לא פורסמה גרסה של האפליקציה בשרת הזה.</string>
+    <string name="update_error_server">השרת החזיר תשובה לא צפויה.</string>
+    <string name="update_error_download">ההורדה נכשלה. נסו שוב.</string>
+    <string name="update_error_verify">הקובץ שהורד לא תאם לקובץ שפורסם, ולכן נמחק.</string>
+    <string name="update_error_permission">אפשרו ל-Nexus להתקין אפליקציות במסך ההגדרות שנפתח, ואז נסו שוב.</string>
+    <string name="update_error_install">ההתקנה נכשלה.</string>
+    <string name="update_notification_channel">עדכונים</string>
+    <string name="update_notification_title">עדכון ל-Nexus זמין: %1$s</string>
+    <string name="update_notification_text">הקישו כדי להוריד ולהתקין.</string>
+</resources>

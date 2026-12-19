@@ -20,11 +20,15 @@ import io.github.liavnegev.nexus.api.models.RegistrationMode
 import io.github.liavnegev.nexus.api.models.ListInstances200Response
 import io.github.liavnegev.nexus.api.models.ListModules200Response
 import io.github.liavnegev.nexus.api.models.MeResponse
-import io.github.liavnegev.nexus.api.models.MobileTokenRequest
+import io.github.liavnegev.nexus.api.models.MobileLoginRequest
+import io.github.liavnegev.nexus.api.models.MobileTwoFactorRequest
 import io.github.liavnegev.nexus.api.models.MobileTokenResponse
 import io.github.liavnegev.nexus.api.models.TaskPatch
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.plugin
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -36,7 +40,9 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
+import kotlinx.io.IOException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -55,7 +61,13 @@ class UnauthorizedException : Exception("unauthorized")
  * screen needs to tell answers apart (e.g. 409 username_taken); [reasons] holds the
  * `{reasons}` list of a weak-password answer.
  */
-class ApiException(val status: Int, val code: String? = null, val reasons: List<String> = emptyList()) : Exception("HTTP $status")
+class ApiException(
+    val status: Int,
+    val code: String? = null,
+    val reasons: List<String> = emptyList(),
+    /** `Retry-After` of a 429, in seconds, when the server sent one. */
+    val retryAfterSeconds: Int? = null,
+) : Exception("HTTP $status")
 
 /** Data plus, when it came from the offline cache, the time it was last fetched successfully. */
 data class Loaded<T>(val value: T, val offlineSinceMs: Long? = null)
@@ -66,7 +78,16 @@ val NexusJson = Json {
     encodeDefaults = false
 }
 
-fun buildHttpClient(engine: HttpClientEngine?, token: () -> String?): HttpClient {
+/** True for "could not talk to the server" (as opposed to the server answering with an error). */
+internal fun isNetworkError(e: Throwable): Boolean =
+    e is IOException || e is HttpRequestTimeoutException || (e.cause?.let { it !== e && isNetworkError(it) } ?: false)
+
+/**
+ * [connection] adds the second half of automatic switching (ADR-025 point 3): when a request
+ * fails with a network error, the addresses are probed again and the request is sent once more
+ * to the newly chosen one. Health checks pass no connection and are never retried.
+ */
+fun buildHttpClient(engine: HttpClientEngine?, connection: ConnectionManager? = null, token: () -> String?): HttpClient {
     val config: io.ktor.client.HttpClientConfig<*>.() -> Unit = {
         install(ContentNegotiation) { json(NexusJson) }
         install(HttpTimeout) {
@@ -77,7 +98,26 @@ fun buildHttpClient(engine: HttpClientEngine?, token: () -> String?): HttpClient
             token()?.let { header(HttpHeaders.Authorization, "Bearer $it") }
         }
     }
-    return if (engine != null) HttpClient(engine, config) else HttpClient(config)
+    val client = if (engine != null) HttpClient(engine, config) else HttpClient(config)
+    if (connection != null) {
+        client.plugin(HttpSend).intercept { request ->
+            val origin = request.url.build().let { "${it.protocol.name}://${it.host}" + (if (it.specifiedPort != 0) ":${it.specifiedPort}" else "") }
+            try {
+                execute(request)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!isNetworkError(e)) throw e
+                val next = connection.reprobeAfterFailure(origin) ?: throw e
+                val u = Url(next)
+                request.url.protocol = u.protocol
+                request.url.host = u.host
+                request.url.port = u.specifiedPort
+                execute(request)
+            }
+        }
+    }
+    return client
 }
 
 /**
@@ -85,24 +125,43 @@ fun buildHttpClient(engine: HttpClientEngine?, token: () -> String?): HttpClient
  * auth, 401 handling, and "serve last good response when the network fails".
  */
 class Repository(
-    serverUrl: String,
+    val connection: ConnectionManager,
     private val cache: ResponseCache,
     private val onUnauthorized: () -> Unit,
     token: () -> String?,
     engine: HttpClientEngine? = null,
 ) {
-    private val client = buildHttpClient(engine, token)
-    private val base = serverUrl.trimEnd('/') + "/api/v1"
-    private val system = SystemApi(base, client)
-    private val sharing = SharingApi(base, client)
-    private val auth = AuthApi(base, client)
-    private val admin = AdminApi(base, client)
+    /** One fixed address; the single-server shape the first version had. */
+    constructor(
+        serverUrl: String,
+        cache: ResponseCache,
+        onUnauthorized: () -> Unit,
+        token: () -> String?,
+        engine: HttpClientEngine? = null,
+    ) : this(ConnectionManager(listOf(serverUrl), engine), cache, onUnauthorized, token, engine)
+
+    internal val client = buildHttpClient(engine, connection, token)
+
+    /** API root of the address in use right now; read per request, so a switch applies at once. */
+    internal val base: String
+        get() = (connection.activeOrigin ?: connection.origins.firstOrNull() ?: "http://invalid.invalid").trimEnd('/') + "/api/v1"
+
+    private val system get() = SystemApi(base, client)
+    private val sharing get() = SharingApi(base, client)
+    private val auth get() = AuthApi(base, client)
+    private val admin get() = AdminApi(base, client)
 
     fun close() = client.close()
 
-    private suspend fun <T : Any> call(block: suspend () -> HttpResponse<T>): T = checked(block()).body()
+    /**
+     * Builds a generated API class (e.g. `api(::ShoppingApi)`) on this repository's client, for
+     * the per-module repositories in `data/repo/` (ADR-025).
+     */
+    internal fun <A> api(factory: (String, HttpClient) -> A): A = factory(base, client) // built per call: `base` follows the active address
 
-    private suspend fun <T : Any> checked(r: HttpResponse<T>): HttpResponse<T> {
+    internal suspend fun <T : Any> call(block: suspend () -> HttpResponse<T>): T = checked(block()).body()
+
+    internal suspend fun <T : Any> checked(r: HttpResponse<T>): HttpResponse<T> {
         if (r.status == 401) { onUnauthorized(); throw UnauthorizedException() }
         if (!r.success) throw errorOf(r.status, r.response)
         return r
@@ -113,10 +172,10 @@ class Repository(
         val body = try { NexusJson.parseToJsonElement(response.bodyAsText()) as? JsonObject } catch (_: Exception) { null }
         val code = (body?.get("error") as? JsonPrimitive)?.contentOrNull
         val reasons = (body?.get("reasons") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
-        return ApiException(status, code, reasons)
+        return ApiException(status, code, reasons, response.headers[HttpHeaders.RetryAfter]?.trim()?.toIntOrNull())
     }
 
-    private suspend fun <T : Any> cached(key: String, serializer: KSerializer<T>, fetch: suspend () -> HttpResponse<T>): Loaded<T> {
+    internal suspend fun <T : Any> cached(key: String, serializer: KSerializer<T>, fetch: suspend () -> HttpResponse<T>): Loaded<T> {
         try {
             val v = call(fetch)
             cache.put(key, NexusJson.encodeToString(serializer, v))
@@ -189,18 +248,24 @@ class Repository(
 
     // ---- auth ----
 
-    suspend fun exchangeCode(code: String, verifier: String): MobileTokenResponse {
-        val r = auth.exchangeMobileCode(
-            MobileTokenRequest(
-                grantType = MobileTokenRequest.GrantType.AUTHORIZATION_CODE,
-                code = code,
-                codeVerifier = verifier,
-                clientId = MobileTokenRequest.ClientId.NEXUS_ANDROID,
-                redirectUri = MobileTokenRequest.RedirectUri.NEXUS_COLON_SLASH_SLASH_AUTH,
-            ),
-        )
-        if (!r.success) throw ApiException(r.status)
-        return r.body()
+    /** Step 1 of in-app sign-in (ADR-025 point 2): a token, or a challenge to answer with a 2FA code. */
+    suspend fun mobileLogin(email: String, password: String): LoginOutcome {
+        val r = auth.mobileLogin(MobileLoginRequest(email = email, password = password, clientId = MobileLoginRequest.ClientId.NEXUS_ANDROID))
+        if (!r.success) throw errorOf(r.status, r.response)
+        val b = r.body()
+        if (b.twoFactorRequired) return LoginOutcome.TwoFactor(b.challenge ?: throw ApiException(r.status, "invalid_response"))
+        val token = b.accessToken
+        val user = b.user
+        if (token == null || user == null) throw ApiException(r.status, "invalid_response")
+        return LoginOutcome.Token(token, user.name)
+    }
+
+    /** Step 2: the TOTP [code] or a [backupCode] (exactly one). */
+    suspend fun mobileLoginTwoFactor(challenge: String, code: String? = null, backupCode: String? = null): LoginOutcome.Token {
+        val r = auth.mobileLoginTwoFactor(MobileTwoFactorRequest(challenge = challenge, code = code, backupCode = backupCode))
+        if (!r.success) throw errorOf(r.status, r.response)
+        val b = r.body()
+        return LoginOutcome.Token(b.accessToken, b.user.name)
     }
 
     suspend fun revoke() {
@@ -217,6 +282,8 @@ class Repository(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    // Goes to logcat: the one clue when an address "cannot be reached" (no personal data).
+                    println("Nexus: health check of $serverUrl failed: ${e::class.simpleName}: ${e.message}")
                     return HealthCheck.Unreachable
                 }
                 if (r.status == 503) return HealthCheck.Unreachable // reachable but its database is down
@@ -230,7 +297,8 @@ class Repository(
                     HealthCheck.NotNexus
                 }
             } finally {
-                c.close()
+                // A caller-supplied engine (tests) is shared between checks; closing the client would close it for the next one.
+                if (engine == null) c.close()
             }
         }
     }
@@ -238,3 +306,8 @@ class Repository(
 
 enum class HealthCheck { Ok, NotNexus, Unreachable }
 
+
+sealed interface LoginOutcome {
+    data class Token(val accessToken: String, val userName: String) : LoginOutcome
+    data class TwoFactor(val challenge: String) : LoginOutcome
+}

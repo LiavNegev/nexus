@@ -48,6 +48,7 @@ tags:
   - { name: server, description: Host and containers (admin only) }
   - { name: apps, description: App store (admin only) }
   - { name: notifications }
+  - { name: mobile, description: "Android app releases and push devices (ADR-025)" }
 
 paths:
   # ---------------------------------------------------------------- system
@@ -209,6 +210,88 @@ paths:
       responses:
         "204": { description: Revoked }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/mobile/login:
+    post:
+      tags: [auth]
+      operationId: mobileLogin
+      x-contract: strict
+      security: []
+      summary: Sign the app in with e-mail and password, without a browser (ADR-025).
+      description: |
+        Answers a bearer token, or, when the account has two-step sign-in on, a short-lived
+        single-use `challenge` to send with the code to `/auth/mobile/login/two-factor`.
+        A wrong e-mail and a wrong password give the same `401 invalid_credentials`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MobileLoginRequest" } } }
+      responses:
+        "200": { description: Token or two-step challenge, content: { application/json: { schema: { $ref: "#/components/schemas/MobileLoginResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { description: invalid_credentials, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/mobile/login/two-factor:
+    post:
+      tags: [auth]
+      operationId: mobileLoginTwoFactor
+      x-contract: strict
+      security: []
+      summary: Finish an app sign-in with an authenticator code or a backup code.
+      description: |
+        The challenge expires after 5 minutes and is burned after 5 wrong codes.
+        `401 invalid_code` for a wrong code (the challenge stays usable until then),
+        `400 invalid_challenge` for an unknown, used or expired challenge.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MobileTwoFactorRequest" } } }
+      responses:
+        "200": { description: Bearer token, content: { application/json: { schema: { $ref: "#/components/schemas/MobileTokenResponse" } } } }
+        "400": { description: invalid_challenge or invalid_request, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: invalid_code, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /mobile/app:
+    get:
+      tags: [mobile]
+      operationId: getMobileAppRelease
+      x-contract: strict
+      security: []
+      summary: The newest Android app this server offers (ADR-025). 404 when none is published.
+      responses:
+        "200": { description: Latest release, content: { application/json: { schema: { $ref: "#/components/schemas/MobileAppRelease" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /mobile/app/apk:
+    get:
+      tags: [mobile]
+      operationId: downloadMobileApp
+      x-contract: strict
+      security: []
+      summary: The APK file of the latest release. The app checks its sha256 against /mobile/app before installing.
+      responses:
+        "200": { description: APK, content: { application/vnd.android.package-archive: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /me/devices:
+    put:
+      tags: [mobile]
+      operationId: registerMyDevice
+      x-contract: strict
+      summary: Register (or refresh) this app session's push token. One device row per session; a new token replaces the old one.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/DeviceRegistration" } } }
+      responses:
+        "200": { description: Registered, content: { application/json: { schema: { $ref: "#/components/schemas/Device" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /me/devices/{id}:
+    delete:
+      tags: [mobile]
+      operationId: deleteMyDevice
+      x-contract: strict
+      summary: Stop push to one of the caller's devices.
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /invites/{token}:
     get:
       tags: [auth]
@@ -567,7 +650,27 @@ paths:
       operationId: startCalendarOAuth
       x-contract: loose
       summary: Owner only. Redirects to Google consent (also grants Tasks scope since v2).
+      description: |
+        Needs the session cookie, or `?handoff=` (a one-time link from `POST /calendar/oauth/mobile-start`)
+        for the Android app's Chrome Custom Tab, which has no cookie. A used, expired or unknown hand-off answers 400.
+      parameters: [{ name: handoff, in: query, required: false, schema: { type: string } }]
       responses: { "302": { description: Redirect to Google } }
+  /calendar/oauth/mobile-start:
+    post:
+      tags: [calendar]
+      operationId: startCalendarOAuthMobile
+      x-contract: strict
+      summary: Android app - get a one-time URL to open in a Chrome Custom Tab to link Google (Calendar and Tasks share it).
+      description: |
+        Owner only; accepts `?instance=` like the other calendar routes. The URL works once, for 2 minutes,
+        and is on the address Google returns to. Linking is finished on a small "you can return to the app" page.
+        `409 no_client` when no Google OAuth client is configured.
+      responses:
+        "200": { description: The URL to open, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, format: uri } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: no_client, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /calendar/oauth/callback:
     get:
       tags: [calendar]
@@ -1230,6 +1333,59 @@ components:
         token_type: { const: Bearer }
         expires_at: { type: string, format: date-time }
         user: { $ref: "#/components/schemas/UserSummary" }
+    MobileLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, client_id]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 256 }
+        client_id: { const: nexus-android }
+    MobileLoginResponse:
+      description: Either a token (two_factor_required false) or a challenge (true).
+      type: object
+      required: [two_factor_required]
+      properties:
+        two_factor_required: { type: boolean }
+        challenge: { type: string, description: "Present when two_factor_required is true." }
+        access_token: { type: string }
+        token_type: { const: Bearer }
+        expires_at: { type: string, format: date-time }
+        user: { $ref: "#/components/schemas/UserSummary" }
+    MobileTwoFactorRequest:
+      type: object
+      additionalProperties: false
+      required: [challenge]
+      properties:
+        challenge: { type: string, minLength: 20, maxLength: 200 }
+        code: { type: string, pattern: "^[0-9]{6}$", description: Authenticator code }
+        backup_code: { type: string, minLength: 6, maxLength: 64, description: "One backup code; send this or code, not both." }
+    MobileAppRelease:
+      type: object
+      required: [versionCode, versionName, sha256, size, publishedAt]
+      properties:
+        versionCode: { type: integer, minimum: 1 }
+        versionName: { type: string }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        size: { type: integer, minimum: 1 }
+        publishedAt: { type: string, format: date-time }
+        notes: { type: [string, "null"], description: "Release notes, plain text" }
+    DeviceRegistration:
+      type: object
+      additionalProperties: false
+      required: [platform, pushToken]
+      properties:
+        platform: { type: string, enum: [android] }
+        pushToken: { type: string, minLength: 20, maxLength: 4096 }
+        appVersionCode: { type: integer, minimum: 1 }
+    Device:
+      type: object
+      required: [id, platform, lastSeenAt]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { type: string, enum: [android] }
+        appVersionCode: { type: [integer, "null"] }
+        lastSeenAt: { type: string, format: date-time }
     InviteCheck:
       type: object
       required: [valid, email, expiresAt]

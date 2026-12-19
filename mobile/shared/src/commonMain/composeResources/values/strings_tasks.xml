@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tasks_add">Add</string>
+    <string name="tasks_add_placeholder">New task…</string>
+    <string name="tasks_clear_due">Clear date</string>
+    <string name="tasks_create_list">Create</string>
+    <string name="tasks_delete">Delete</string>
+    <string name="tasks_delete_confirm">Delete this task? It is deleted from Google Tasks too.</string>
+    <string name="tasks_delete_list">Delete list</string>
+    <string name="tasks_delete_list_confirm">Delete the list \"%1$s\" and all its tasks? It is deleted from Google Tasks too.</string>
+    <string name="tasks_due">Due date</string>
+    <string name="tasks_no_due">No date</string>
+    <string name="tasks_edit">Edit</string>
+    <string name="tasks_edit_task">Edit task</string>
+    <string name="tasks_err_not_connected">Not connected to Google.</string>
+    <string name="tasks_err_scope_missing">The Tasks permission is missing. Link Google again.</string>
+    <string name="tasks_err_not_found">Item not found. It may have been deleted.</string>
+    <string name="tasks_err_google_error">Google rejected the request. Try again in a moment.</string>
+    <string name="tasks_err_invalid_body">That value is not valid.</string>
+    <string name="tasks_err_failed">That did not work.</string>
+    <string name="tasks_err_network">The server is not reachable. Check the network and try again.</string>
+    <string name="tasks_err_timeout">Google is taking too long to answer. Try again in a moment.</string>
+    <string name="tasks_err_rate_limited">Too many requests right now. Wait a moment and try again.</string>
+    <string name="tasks_grantee_not_enabled">The owner has not enabled Tasks yet.</string>
+    <string name="tasks_link_connect">To enable Tasks, link a Google account. This opens the browser once, because Google does not allow sign-in inside an app.</string>
+    <string name="tasks_link_reconnect">To enable Tasks, link Google again and approve access to Tasks as well. This opens the browser once.</string>
+    <string name="tasks_list_menu">List actions</string>
+    <string name="tasks_list_name">List name</string>
+    <string name="tasks_move_down">Move down</string>
+    <string name="tasks_move_up">Move up</string>
+    <string name="tasks_move_to_list">Move to list</string>
+    <string name="tasks_move_to_list_hint">Moving to another list re-creates the task in that list, without its subtasks.</string>
+    <string name="tasks_new_list">New list</string>
+    <string name="tasks_no_lists">No task lists yet.</string>
+    <string name="tasks_no_tasks">Nothing to do here. Add a task above.</string>
+    <string name="tasks_notes">Notes</string>
+    <string name="tasks_overdue">Overdue</string>
+    <string name="tasks_rename_list">Rename list</string>
+    <string name="tasks_row_menu">Task actions</string>
+    <string name="tasks_show_completed">Show completed tasks</string>
+    <string name="tasks_stay">Keep in this list</string>
+    <string name="tasks_title">Title</string>
+</resources>

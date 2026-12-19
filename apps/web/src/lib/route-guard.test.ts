@@ -19,6 +19,10 @@ const PUBLIC_BY_CONTRACT = new Set([
   "registration", // public: only tells the sign-in page whether to show "Create account"
   "register", // public: works only while the admin set registration to open; rate limited
   "auth/mobile/token", // the one-time code + PKCE verifier are the credentials; rate-limited
+  "auth/mobile/login", // e-mail + password are the credentials (ADR-025); rate-limited per address and per e-mail
+  "auth/mobile/login/two-factor", // the challenge + a code are the credentials; 5 tries per challenge
+  "mobile/app", // the newest app release: public metadata only
+  "mobile/app/apk", // the signed APK file; the app checks its sha256
 ]);
 
 const GUARDS = /\b(withModule|withAdmin|withUser)\s*\(/;
@@ -50,12 +54,12 @@ describe("API route guard inventory", () => {
     // /api/v1/* is reachable from the internet through the Cloudflare Access bypass: adding a public
     // route is a security decision, so it must be added here AND to the docs deliberately.
     expect([...PUBLIC_BY_CONTRACT].sort()).toEqual(
-      ["auth/mobile/token", "calendar/oauth/callback", "health", "invites/[token]", "invites/[token]/accept", "me/email/verify", "register", "registration"].sort(),
+      ["auth/mobile/login", "auth/mobile/login/two-factor", "auth/mobile/token", "calendar/oauth/callback", "health", "invites/[token]", "invites/[token]/accept", "me/email/verify", "mobile/app", "mobile/app/apk", "register", "registration"].sort(),
     );
   });
 
   it("public routes that take a secret or create things are rate limited per client", () => {
-    const needsLimit = ["auth/mobile/token", "invites/[token]", "invites/[token]/accept", "me/email/verify", "register"];
+    const needsLimit = ["auth/mobile/login", "auth/mobile/login/two-factor", "auth/mobile/token", "invites/[token]", "invites/[token]/accept", "me/email/verify", "register"];
     for (const route of needsLimit) expect(readFileSync(path.join(API_ROOT, route, "route.ts"), "utf8")).toMatch(/rateLimited\(/);
   });
 

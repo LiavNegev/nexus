@@ -1,82 +1,129 @@
 # The Android app
 
-**Goal:** Nexus on your phone: your daily briefs (calendar, tasks, shopping, finances and more) and
-settings, also when the signal drops.
+**Goal:** Nexus on your phone. The app works on its own. You sign in inside the app, and you
+use every module there. You do not need the web panel for daily use.
 
 **You need:**
 - an Android phone (Android 8 or newer);
-- the phone on your LAN or on Tailscale;
-- the APK file (`dist/nexus-debug.apk`), built on the server.
+- the phone on your home Wi-Fi, or on Tailscale;
+- the app installed. See [../building-the-apk.md](../building-the-apk.md), section 6.
 
-## Steps
+## 1. Add your server addresses
 
-1. **Get the app onto the phone.** Build and install it as described in
-   [../building-the-apk.md](../building-the-apk.md) (sections 2 and 3). You can use a USB
-   cable, or download it over your LAN or VPN.
-2. **Enter the server address.** On first start the app asks for it.
-   - **Recommended:** the Tailscale HTTPS address, `https://<host>.<tailnet>.ts.net:8443`.
-     It works at home and away (with Tailscale on).
-   - A plain `http://192.0.2.10:3080` address only works in this debug build. The
-     release build of the app accepts only `https://`.
-3. **Sign in.** The app opens the panel's sign-in page in the phone's browser. Sign in there
-   (password, or Google if it is enabled, plus your code if
-   [two-step sign-in](two-factor.md) is on), then press **Allow**. A page appears with a
-   **Return to the Nexus app** button: tap it and you are back in the app (Android only opens an
-   app after a tap, not from an automatic redirect). The app never sees your password.
-4. You land on **Home**, which shows:
-   - **At a glance**: the same module cards as the web home page (calendar, tasks, finances,
-     nutrition, shopping, 3D printer, and the server for admins). Smart home and Apps are plain
-     links. A card shared with you says who shared it.
-   - **Settings** (top right).
+The first time you open the app, it asks for the server address.
 
-**Check it worked:** the cards fill in one by one.
+1. Type the address. You do not need to type `http://` or `https://`.
+   For example, type `192.168.1.100:3080`.
+   * The app first tries `https://`.
+   * For a home address (a `192.168...` or `10...` address, or a `.local` name), the app then
+     tries `http://` as well. Home networks have no certificate, so this is needed.
+2. Add the **second address too**: your Tailscale address, for example
+   `<host>.<tailnet>.ts.net:8443`. You can add more than one address.
+3. Keep the **home address first** in the list.
 
-## Home cards (briefs)
+How the app chooses:
 
-- Each card loads and refreshes on its own, on the same schedule as the web panel. If one
-  module fails, only that card says so (with **Try again**); the others keep working.
-- **Finances** stay hidden (`••••••`) until you tap the card. Tap again to hide them. They are
-  hidden again each time the card is shown.
-- **Open** and **Set up** open that page of the web panel in the phone's browser: full module
-  pages and connecting an account (bank, Google, printer) live on the web.
-- Pull down to refresh everything at once.
+* The app checks all addresses at once. It uses the first one in the list that answers.
+  So at home it uses the home address, and away it uses Tailscale.
+* When your phone changes network (Wi-Fi to mobile data, for example), the app checks again.
+* You stay signed in. The same sign-in works on every address.
 
-## Settings
+Rules you should know:
 
-The **Settings** button on Home has the same sections as the web panel's Settings page
-([../settings.md](../settings.md)):
+* **`http://` is refused for public addresses.** A plain `http://` address works only for
+  private addresses (home network, Tailscale, `localhost`, and names ending in `.local`,
+  `.lan` or `.ts.net`). For anything on the public internet, use `https://`.
+* **Type only the address.** Do not add a path such as `/panel`. The app uses the root of the
+  address.
 
-- **Account:** name and username, e-mail address, password. Changing the e-mail or the password
-  asks for your current password. After a password change every other device and browser is
-  signed out; the app stays signed in (it receives a new token from the server).
-- **Display:**
-  - **Language** and **theme** are a choice of this phone only.
-  - **Time** (24-hour or 12-hour), **numeric dates** and **first day of the week** are saved on
-    the server, so the web panel follows them too.
-- **Registration** (admins only): open, invite only or closed. Invite links themselves are
-  created in the web panel.
-- Two-step sign-in and Google linking are managed in the web panel.
+## 2. Sign in inside the app
 
-## Good to know
+1. Type your **e-mail** and **password**. Tap **Sign in**.
+2. If two-step sign-in is on for your account, the app asks for a code:
+   * a **6-digit code** from your authenticator app, or
+   * one of your **backup codes**.
+   The code works once. It expires after a few minutes. After 5 wrong tries, start again.
+3. You are signed in. The app does not open a browser for this.
 
-- **Offline:** the app keeps the last data it loaded. Without a connection it shows that data
-  with an "offline" note. Changes need a connection.
-- **Language and direction** follow the app setting (Hebrew right-to-left, English
-  left-to-right).
-- **Signing out** in the app ends that phone's session on the server. An admin can see app
-  sign-ins in **Admin > Audit log**.
-- **Lost phone:** change your password (web panel or another phone: Settings > Password). That
-  signs out every other device, the lost phone included. Also:
-  - the app's token is stored encrypted on the phone;
-  - Nexus only answers on your LAN or Tailscale, so remove the lost phone from your tailnet in
-    the Tailscale admin console.
+Wrong e-mail and wrong password give the same message. This is on purpose.
 
-## Troubleshooting
+For how two-step sign-in is set up, see [two-factor.md](two-factor.md).
 
-| Problem | Fix |
+## 3. Link your Google account (one time)
+
+Google does not allow its sign-in page inside an app. So linking Google is the one step that
+opens the browser.
+
+1. Open **Calendar** (or **Tasks**, which uses the same connection).
+2. Tap **Link Google account**.
+3. The browser opens once. Sign in to Google and allow access.
+4. Tap **Return to the Nexus app**, or switch back to the app yourself.
+
+You do this once. After that, Calendar and Tasks work in the app.
+
+## 4. The menu
+
+Open the menu at the top left. It lists the modules:
+
+| Menu item | What it is |
 |---|---|
-| "Can't reach the server" | Is Tailscale on? Open the same address in the phone's browser first. |
-| The browser doesn't return to the app after **Allow** | Start sign-in from the app again, not from a browser bookmark: the one-time code only works for the request the app started, for 60 seconds. |
-| Data looks old | Pull down to refresh. The note at the top tells you when it was loaded. |
+| Shopping | Shopping lists. |
+| Calendar | Your Google calendars. |
+| Tasks | Google Tasks. |
+| Finance | Bank and card totals. Hidden until you open it. |
+| Nutrition | Food and daily goals. |
+| Smart home | Home Assistant devices and rooms. |
+| Printer | 3D printer status. |
+| Server | Server health and containers. Admins only. |
+| Apps | The app store (Docker apps). Admins only. |
+| Administration | Users and registration. Admins only. |
+| Notifications | Messages from the server. |
+| Shared | Lists and calendars shared with you, and what you shared. |
+| Account | Your name, e-mail, password and two-step sign-in. |
+| Settings | Language, theme, time format, and updates. |
 
-More: [../building-the-apk.md](../building-the-apk.md) section 7.
+Notes:
+
+* The menu shows only the modules that are switched on in the server.
+* Admin items show only for admin accounts.
+
+## 5. Updates
+
+The app can update itself. You confirm the install on the phone.
+
+* **Automatic check:** the app checks for a new version when you open it, and every 12 hours.
+* **Push message:** if Firebase is set up on the server, the phone gets a notification as soon
+  as a new version is published. See [firebase-push.md](firebase-push.md). Without Firebase, the
+  12-hour check still works.
+* **Settings > Updates** has these buttons and switches:
+  * **Check for updates**: checks now.
+  * **Download and install**: downloads the new version, checks its fingerprint, and starts the
+    install.
+  * **Check automatically**: turn the automatic checks on or off.
+* **First install of an update:** Android asks once to allow installing apps from Nexus. Allow
+  it. Then tap **Install** on the Android screen.
+
+If the fingerprint of the downloaded file does not match, the app throws the file away and says so.
+
+## 6. Good to know
+
+* **Offline:** the app keeps the last data it loaded. Without a connection, it shows that data
+  and says it is offline. Changes need a connection.
+* **Language and direction:** Hebrew shows the app right to left. English shows it left to right.
+  Set this in Settings.
+* **Signing out** ends the session of this phone on the server.
+* **Lost phone:** change your password from another device. That signs out every other device,
+  including the lost phone. Then remove the phone from your Tailscale network in the Tailscale
+  admin console.
+
+## 7. Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "Can't reach the server" | Check Wi-Fi or Tailscale. Open the same address in the phone's browser. |
+| The address is refused | You typed `http://` for a public address. Use `https://`. |
+| "Does not look like a Nexus server" | The address answered, but it is not Nexus. Check the port. |
+| Sign-in code does not work | Check the time on the phone. Codes need the right time. |
+| Data looks old | Pull down to refresh. The note at the top shows when it was loaded. |
+
+More: [../building-the-apk.md](../building-the-apk.md), section 8.

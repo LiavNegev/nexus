@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shared_cancel">ביטול</string>
+    <string name="shared_password">הסיסמה שלכם</string>
+    <string name="shared_close">סגירה</string>
+    <string name="shared_intro">מה ששיתפו איתכם ומה ששיתפתם עם אחרים. יוצרים שיתוף בכפתור השיתוף בדף של כל מודול.</string>
+    <string name="shared_with_me">משותף איתי</string>
+    <string name="shared_with_me_empty">עדיין אף אחד לא שיתף איתכם משהו.</string>
+    <string name="shared_by_me">שיתפתי</string>
+    <string name="shared_by_me_empty">עדיין לא שיתפתם כלום. פתחו מודול ולחצו על שיתוף.</string>
+    <string name="shared_group_shopping">רשימות קניות</string>
+    <string name="shared_whole_shopping">רשימת קניות</string>
+    <string name="shared_group_calendar">יומנים</string>
+    <string name="shared_whole_calendar">כל היומנים</string>
+    <string name="shared_group_tasks">רשימות משימות</string>
+    <string name="shared_whole_tasks">כל רשימות המשימות</string>
+    <string name="shared_group_smart_home">בית חכם</string>
+    <string name="shared_whole_smart_home">בית חכם</string>
+    <string name="shared_item_gone">(כבר לא קיים)</string>
+    <string name="shared_by">משותף על ידי %1$s</string>
+    <string name="shared_for">עם</string>
+    <string name="shared_revoke">הפסקת שיתוף</string>
+    <string name="shared_revoke_confirm">להפסיק לשתף את \"%1$s\" עם %2$s? הגישה תיפסק מיד.</string>
+    <string name="shared_error">זה לא עבד. נסו שוב.</string>
+    <string name="shared_view">צפייה בלבד</string>
+    <string name="shared_edit">עריכה</string>
+    <string name="shared_dialog_title">שיתוף עם אנשים</string>
+    <string name="shared_dialog_hint">מי שתוסיפו יראו את זה בדף הבית שלהם. צפייה מאפשרת לראות בלבד; עריכה מאפשרת גם לשנות.</string>
+    <string name="shared_dialog_none">עדיין לא שותף עם אף אחד.</string>
+    <string name="shared_remove">הסרה</string>
+    <string name="shared_add_person">הוספת אדם…</string>
+    <string name="shared_no_one">אין עוד למי לשתף</string>
+    <string name="shared_add">הוספה</string>
+    <string name="shared_everything">הכול</string>
+</resources>

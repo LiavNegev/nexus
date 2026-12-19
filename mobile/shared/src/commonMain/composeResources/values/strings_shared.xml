@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shared_cancel">Cancel</string>
+    <string name="shared_password">Your password</string>
+    <string name="shared_close">Close</string>
+    <string name="shared_intro">What other people shared with you, and what you shared with them. Create a share with the Share button on a module\'s page.</string>
+    <string name="shared_with_me">Shared with me</string>
+    <string name="shared_with_me_empty">Nobody has shared anything with you yet.</string>
+    <string name="shared_by_me">Shared by me</string>
+    <string name="shared_by_me_empty">You have not shared anything yet. Open a module and press Share.</string>
+    <string name="shared_group_shopping">Shopping lists</string>
+    <string name="shared_whole_shopping">Shopping list</string>
+    <string name="shared_group_calendar">Calendars</string>
+    <string name="shared_whole_calendar">All calendars</string>
+    <string name="shared_group_tasks">Task lists</string>
+    <string name="shared_whole_tasks">All task lists</string>
+    <string name="shared_group_smart_home">Smart home</string>
+    <string name="shared_whole_smart_home">Smart home</string>
+    <string name="shared_item_gone">(no longer available)</string>
+    <string name="shared_by">Shared by %1$s</string>
+    <string name="shared_for">With</string>
+    <string name="shared_revoke">Stop sharing</string>
+    <string name="shared_revoke_confirm">Stop sharing \"%1$s\" with %2$s? They lose access immediately.</string>
+    <string name="shared_error">That did not work. Try again.</string>
+    <string name="shared_view">View only</string>
+    <string name="shared_edit">Can edit</string>
+    <string name="shared_dialog_title">Share with people</string>
+    <string name="shared_dialog_hint">People you add can open this from their home page. View lets them look; Edit lets them change things.</string>
+    <string name="shared_dialog_none">Not shared with anyone yet.</string>
+    <string name="shared_remove">Remove</string>
+    <string name="shared_add_person">Add a person…</string>
+    <string name="shared_no_one">No one else to add</string>
+    <string name="shared_add">Add</string>
+    <string name="shared_everything">Everything</string>
+</resources>

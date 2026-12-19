@@ -41,11 +41,26 @@ class CacheAndPrefsTest {
         val p = Prefs(store)
         assertEquals(LanguageChoice.System, p.language)
         assertEquals(ThemeChoice.System, p.theme)
-        p.language = LanguageChoice.Hebrew; p.theme = ThemeChoice.Dark; p.serverUrl = "https://x"
+        p.language = LanguageChoice.Hebrew; p.theme = ThemeChoice.Dark; p.servers = listOf("https://x", "http://192.168.1.2")
         val q = Prefs(store)
         assertEquals(LanguageChoice.Hebrew, q.language)
         assertEquals(ThemeChoice.Dark, q.theme)
-        assertEquals("https://x", q.serverUrl)
+        assertEquals(listOf("https://x", "http://192.168.1.2"), q.servers)
+    }
+
+    @Test fun oldSingleServerPrefMovesIntoTheListAndKeepsTheCacheKey() {
+        val store = FakeStore()
+        store.put("server_url", "http://192.168.1.100:3080")
+        val p = Prefs(store)
+        assertEquals(listOf("http://192.168.1.100:3080"), p.servers)
+        assertNull(store.get("server_url"))
+        // Same key the old code used for the cache scope, so the cache survives the update.
+        assertEquals("http19216811003080", p.serverKey)
+        p.servers = p.servers + "http://100.64.0.5:3080"
+        assertEquals(2, Prefs(store).servers.size)
+        assertEquals(p.serverKey, Prefs(store).serverKey)
+        p.servers = emptyList()
+        assertEquals(emptyList(), Prefs(store).servers)
     }
 
     @Test fun languageResolutionAndDirection() {

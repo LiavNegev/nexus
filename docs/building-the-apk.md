@@ -1,150 +1,244 @@
-# Building and installing the Nexus Android app
+# Building, signing and publishing the Nexus Android app
 
-This guide is for someone who is **not** a developer. You build the app once on the server
-(or any Linux/macOS machine), copy one file to your phone, and sign in.
+This guide is for the owner of the server. You do not need to be a developer.
 
-The app is a thin client: it talks only to your own Nexus server (`/api/v1`) and never to
-Google, Home Assistant or your bank directly. It works over your home network or VPN.
+The short version:
+
+1. The server builds the app and signs it with **your release key**.
+2. A script puts the signed file in a folder on the server.
+3. The Nexus server offers that file to your phones.
+4. Phones check for new versions by themselves and install them after you confirm.
+
+The app does not talk to Google, Home Assistant or your bank. It talks only to your Nexus server.
+
+## Words used here
+
+| Word | Meaning |
+|---|---|
+| **APK** | The Android app file (`.apk`). |
+| **Signing key** | A secret file that proves an APK came from you. Phones only accept an update that has the same key. |
+| **versionCode** | A whole number that must go up with every release. Phones install only a higher number. |
+| **Release folder** | The folder on the server that holds the signed APKs and `latest.json`. |
 
 ## 1. What you need
 
 | Need | Notes |
 |---|---|
-| Java 21 (JDK) | `java -version` must print 21 |
-| Android SDK | `~/Android/Sdk` with `platform-tools`, `platforms;android-37.1` and `build-tools;36.0.0`. Licenses accepted (`sdkmanager --licenses`). |
-| Internet on the build machine | Gradle downloads libraries the first time (a few hundred MB). The phone does not need it. |
-| About 4 GB free RAM, 5 GB disk | The build uses up to 3 GB. |
+| Java 21 (JDK) | `java -version` must print 21. |
+| Android SDK | In `~/Android/Sdk`, with `platform-tools`, `platforms;android-37.1` and `build-tools;36.0.0`. Accept the licences once with `sdkmanager --licenses`. |
+| Internet on the server | Gradle downloads libraries the first time. The phones do not need it. |
+| About 4 GB free RAM and 5 GB free disk | The build uses up to 3 GB of RAM. |
 
-Nothing else is installed system-wide: the build uses the checked-in Gradle wrapper.
+You do not install Gradle. The repository includes the Gradle wrapper (`./gradlew`).
 
-Why `android-37.1`: the newest stable Compose and AndroidX libraries refuse to compile
-against anything older. The app still *targets* Android 16 (API 36) and runs on Android 8.0
-(API 26) and newer.
+The app is built against Android 16 (API 36) and runs on Android 8.0 (API 26) and newer.
+The build needs Android 37.1 because the newest Compose libraries require it.
 
-## 2. Build
+## 2. The release signing key
+
+The release key is **not** in the repository. It lives in your home folder:
+
+```
+~/.config/nexus/
+  nexus-release.jks              the key itself (a keystore file)
+  android-signing.properties     the settings the build reads (file names and passwords)
+```
+
+### Keep the files safe
+
+1. Make the folder and both files private to your user:
+
+   ```bash
+   chmod 700 ~/.config/nexus
+   chmod 600 ~/.config/nexus/nexus-release.jks ~/.config/nexus/android-signing.properties
+   ```
+
+2. Keep an **offline backup** of both files and of the passwords. Use an encrypted USB stick
+   or a password manager. Keep it somewhere other than this server.
+3. Never paste these files or their contents into chat, e-mail, a ticket or the repository.
+
+**Why this matters:** if you lose the key, you cannot publish updates that existing phones
+accept. Every phone must then uninstall the app and install it again once, and the phone
+loses its sign-in.
+
+### What the properties file contains
+
+`android-signing.properties` has four lines. The names are fixed; the values are yours:
+
+| Line | What it holds |
+|---|---|
+| `storeFile` | The full path to `nexus-release.jks`. |
+| `storePassword` | The password of the keystore file. |
+| `keyAlias` | The name of the key inside the keystore. |
+| `keyPassword` | The password of that key. |
+
+The build reads this file from `~/.config/nexus/`. If the file is missing, the release APK is
+built **unsigned**, and the publish script refuses to publish it.
+
+### Only if you have no key yet
+
+Create the key once. Do not create a new key if you already use one. A new key breaks updates.
+
+```bash
+mkdir -p ~/.config/nexus && chmod 700 ~/.config/nexus
+keytool -genkeypair -v -keystore ~/.config/nexus/nexus-release.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias nexus
+chmod 600 ~/.config/nexus/nexus-release.jks
+```
+
+`keytool` asks you for the passwords. Write them down in your password manager. Then create
+`android-signing.properties` with the four lines above and run `chmod 600` on it.
+
+## 3. Version numbers
+
+You do not set the version by hand.
+
+* **versionCode** = the number of git commits in the repository (`git rev-list --count HEAD`).
+  It only goes up, so every new commit makes a newer release.
+* **versionName** = `0.2.<versionCode>`, for example `0.2.245`. It is only text for humans.
+
+To test a special name once, you can add `-PnexusVersionName=...` to the Gradle command.
+
+**Important:** a new build from the same commit has the same versionCode. Phones do not see it
+as an update. Make a new commit before you publish a new version.
+
+## 4. Building
+
+### 4.1 Debug build (for testing only)
+
+A debug build uses a different key (Android's own debug key). Use it only for quick tests on
+your own phone. Do not publish it.
 
 ```bash
 export ANDROID_HOME=$HOME/Android/Sdk
-cd mobile
+cd ~/dev/home-panel/mobile
 ./gradlew clean :shared:allTests :androidApp:assembleDebug
-mkdir -p ../dist && cp androidApp/build/outputs/apk/debug/androidApp-debug.apk ../dist/nexus-debug.apk
+mkdir -p ../dist
+cp androidApp/build/outputs/apk/debug/androidApp-debug.apk ../dist/nexus-debug.apk
 ```
 
-* `:shared:allTests` runs the unit tests (sign-in security, layouts, offline cache, ...).
-  If a test fails, the build stops: do not install that APK.
-* The first build takes several minutes. Later builds take under a minute.
-* The result is `dist/nexus-debug.apk` (about 16 MB). `dist/` is ignored by git.
+* `:shared:allTests` runs the unit tests. If a test fails, the build stops. Do not install that APK.
+* The first build takes several minutes. Later builds are much faster.
+* `dist/` is ignored by git.
 
-The API client and the colour theme are **generated at build time** from
-`contracts/openapi.yaml` and `contracts/design-tokens.json`. Never edit generated code;
-change the contract and rebuild.
+### 4.2 Release build
 
-## 3. Install on your phone
+Use the publish script (section 5). It runs the tests, builds the signed release APK and
+publishes it.
 
-### Option A: USB cable (`adb`)
+To build the release APK by hand, for a check only:
 
-1. On the phone: Settings, About phone, tap *Build number* 7 times. Then Settings, System,
-   Developer options, turn on **USB debugging**.
-2. Plug the phone in and accept the "Allow USB debugging?" prompt.
-3. On the build machine:
+```bash
+cd ~/dev/home-panel/mobile
+./gradlew :androidApp:assembleRelease
+```
 
-   ```bash
-   $ANDROID_HOME/platform-tools/adb devices          # your phone must be listed
-   $ANDROID_HOME/platform-tools/adb install -r dist/nexus-debug.apk
-   ```
+The file is in `androidApp/build/outputs/apk/release/`. If its name contains `unsigned`, the
+signing key file is missing or wrong (section 2).
 
-### Option B: download over your LAN/VPN (no cable)
+## 5. Publishing a release
 
-1. On the build machine, temporarily serve the `dist/` folder. Bind it to the LAN or VPN
-   address only, never `0.0.0.0` on a machine reachable from the internet:
+Run the script from the repository:
 
-   ```bash
-   cd dist
-   python3 -m http.server 8099 --bind <LAN-or-VPN-IP-of-this-machine>
-   ```
+```bash
+cd ~/dev/home-panel
+scripts/publish-apk.sh -n "Short note about what changed"
+```
 
-2. On the phone (connected to the same network or VPN) open
-   `http://<that-IP>:8099/nexus-debug.apk` in the browser and download it.
-3. Android asks to **allow installing unknown apps** for that browser: allow it, open the
-   file, tap *Install*. Afterwards switch the permission off again.
-4. **Stop the web server** (Ctrl+C) when done.
+The `-n` note is optional. Phones show it in the update card.
 
-Check the file before you install: the downloaded size must match `ls -l dist/nexus-debug.apk`.
+The script does these steps and nothing more. It never deploys or restarts anything.
 
-## 4. First run
+1. Runs the unit tests and builds the release APK.
+2. Stops if the APK is not signed, or if the signature check fails.
+3. Reads the versionCode and versionName from the APK itself.
+4. Copies the APK to the release folder as `nexus-<versionCode>.apk`.
+5. Writes `latest.json` in the same folder. It writes a temporary file first, then renames it,
+   so the server never reads half a file.
+6. Keeps the **3 newest** APKs and deletes older ones.
 
-1. **Server address.** Enter your Nexus address, for example
-   `https://nexus.your-tailnet.ts.net` or, for the development backend over LAN/VPN,
-   `http://<server-ip>:3180`. The app checks `GET /api/v1/health` before it continues.
-   * The **debug** APK (what this guide builds) accepts `http://` so you can test on the LAN.
-   * A **release** build accepts `https://` only (enforced both in the app and by Android's
-     network security policy).
-2. **Sign in.** Tap *Sign in with browser*. Chrome opens a Custom Tab on your server's page.
-   Sign in there (e-mail and password, or Google when the server has it enabled), press
-   *Allow*, then tap **Return to the Nexus app** on the page that appears. The app never sees your password.
-3. **Home** shows the "At a glance" briefs (cards shared with you say who shared them) and a
-   Settings button. Pull down to refresh.
+### Where the files land
 
-### How sign-in works (for the curious)
+The default release folder is `~/nexus-mobile-releases`. To use another folder, set
+`MOBILE_RELEASES_HOST_DIR` before you run the script (the same name the server uses below).
 
-PKCE with the S256 method: the app invents a random secret, sends only its hash to the
-server, and later proves it knows the secret when it swaps the one-time code for a token.
-The `state` value is checked so a forged return link is rejected. The token is stored
-encrypted with a key held in the Android Keystore. *Sign out* revokes the token on the
-server and deletes it from the phone. If the server ever answers "not signed in" (401), the
-app wipes the token and shows the sign-in page.
+**The server must read the same folder.** Set this in the `.env` file that the server's
+Docker Compose stack uses:
 
-### Language and theme
+```
+MOBILE_RELEASES_HOST_DIR=/home/<you>/nexus-mobile-releases
+```
 
-Settings has *Language* (system / Hebrew / English) and *Theme* (system / light / dark).
-Hebrew switches the whole app to right-to-left. "System" uses the language saved on your
-account on the server, otherwise the phone's language.
+Use the full path to the same folder. If you do not set it, the server looks in
+`./mobile-releases` next to its compose file, and it will say that no version is published.
 
-### Offline
+No restart is needed for a new APK. The server reads `latest.json` each time a phone asks.
 
-The last successful answers (the briefs, your profile, instances) are
-kept on the phone. When the server cannot be reached you see them with an
-"offline · last updated ..." banner. Changes (ticking an item) need a connection.
+### What is in latest.json
 
-## 5. Known limits (version 0.1)
+| Field | Meaning |
+|---|---|
+| `versionCode` | The number phones compare with their own. |
+| `versionName` | The human version, for example `0.2.245`. |
+| `sha256` | A fingerprint of the APK. The phone checks it before it installs. |
+| `size` | The file size in bytes. |
+| `publishedAt` | When it was published (UTC). |
+| `notes` | The text you gave with `-n`. |
+| `file` | The APK file name in the same folder. |
 
-* Debug-signed APK only. Not on the Play Store. Android may show a "built for an older
-  version" or Play Protect warning for sideloaded apps; that is normal.
-* The app shows briefs and settings only; everything else (editing lists, tasks, devices,
-  sharing) is done in the web app.
-* Fonts use the system font (the web app's Heebo is not bundled yet).
-* Not tested against a live backend yet: the server side of mobile sign-in
-  (`/oauth/mobile/authorize`, `/api/v1/auth/mobile/*`) was being built in parallel.
+## 6. First install on your phone
 
-## 6. Why this will work on Google Play and the App Store later
+You need the release file on the server first (section 5). Do this once per phone.
 
-* **One code base.** The app is Kotlin Multiplatform with Compose Multiplatform. Everything
-  except a handful of small platform files (secure storage, opening the browser, random
-  numbers) lives in `shared/src/commonMain`. Adding iOS means adding an `iosMain` for those
-  few files; the screens, the API client, sign-in logic and tests are reused.
-* **Standards-based sign-in.** System browser plus PKCE is what both stores' policies and
-  Google's OAuth rules expect; there is no embedded web view and no password handling.
-* **Secure by default.** Release builds are HTTPS-only, backups are off, the token is in the
-  Keystore (Keychain on iOS), and no addresses or keys are baked into the app.
-* **Play Store checklist (later).** Build an Android App Bundle (`:androidApp:bundleRelease`),
-  sign it with your own upload key (kept outside the repository, referenced from
-  `local.properties`/environment, never committed), fill in the Data safety form (account
-  e-mail and name, app activity; all stored on your own server).
-* **Apple.** App Store rule 4.8 requires "Sign in with Apple" (or an equivalent
-  privacy-preserving login) when an app offers a *third-party social login such as Google*.
-  Our sign-in happens on the server's own page. If the server offers e-mail and password
-  only, the rule does not apply; if Google login is switched on, a Sign in with Apple option
-  must be added to the server's login page before an iOS release. Building for iOS also
-  needs a Mac with Xcode and an Apple developer account; that is not possible on this server.
+1. **Remove the old debug app.** The debug app is signed with a different key, so Android will
+   not update it. Open *Settings > Apps > Nexus > Uninstall*. You will sign in again after this.
+2. **Open the download link in the phone's browser.**
+   * On your home Wi-Fi: `http://<server-ip>:3080/api/v1/mobile/app/apk`
+   * Over Tailscale: `https://<host>.<tailnet>.ts.net:8443/api/v1/mobile/app/apk`
+3. **Allow the browser to install apps, once.** Android asks: *Install unknown apps*. Allow it
+   for that browser. You can switch it off again afterwards.
+4. **Open the file and tap Install.**
+5. Open **Nexus** and enter your server address. The guide
+   [guides/android-app.md](guides/android-app.md) explains the addresses.
 
-## 7. Updating, and troubleshooting
+To check the download: the file size on the phone should match the `size` value in
+`latest.json`.
 
-* Update: pull the latest code, run the build command, install again (`adb install -r`
-  keeps your settings; sign-in survives because the debug key stays the same on this machine).
-* "Could not reach the server": check the VPN/Wi-Fi, the address and the port. In the debug
-  build `http://` is allowed; in release it is not.
-* "does not look like a Nexus server": the address answered but `/api/v1/health` did not
-  return `{"status":"ok"}`. Check for a missing port or a reverse proxy in front.
-* Browser does not return to the app: the server must redirect to exactly `nexus://auth`.
-* Build error about "compile against version 37.1": run
-  `sdkmanager "platforms;android-37.1"`.
+## 7. Later updates
+
+You do not need to do this again on the phone. After the first install, the app:
+
+* checks for a new version when you open it, and every 12 hours;
+* gets a push message when a new version is published, if Firebase is set up
+  ([guides/firebase-push.md](guides/firebase-push.md)).
+
+The app downloads the new file, checks the `sha256` fingerprint and asks you to install it.
+Android asks once for the permission *Install unknown apps* for Nexus.
+
+## 8. Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| The script says the APK is unsigned | `~/.config/nexus/android-signing.properties` is missing, or a path in it is wrong. |
+| The script says a test failed | Do not publish. Read the test name in the output and fix it first. |
+| The phone says *No app version is published* | `MOBILE_RELEASES_HOST_DIR` does not point to the folder the script wrote to. Check both paths. |
+| The phone says *Install failed* after an update | The key changed, or the versionCode did not go up. Use a new commit. |
+| The phone does not see a new version | Wait 12 hours or open the app. Check the Updates card in *Settings*. |
+| `adb install` says *signatures do not match* | The phone has a build with another key (often the old debug app). Uninstall it once. |
+
+### Fallback: copy with a USB cable
+
+If the download link does not work, copy the file with `adb`:
+
+```bash
+$HOME/Android/Sdk/platform-tools/adb devices
+$HOME/Android/Sdk/platform-tools/adb install -r ~/nexus-mobile-releases/nexus-<versionCode>.apk
+```
+
+Your phone must be listed by `adb devices`. Turn on *USB debugging* first.
+
+### Fallback: temporary web server
+
+You can also serve the folder for a few minutes with `python3 -m http.server`. Bind it to the
+home-network address of the server only, never to `0.0.0.0`. Stop it with Ctrl+C when you are
+done. Use this only when the server's own download link is not available.

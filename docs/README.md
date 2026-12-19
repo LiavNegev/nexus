@@ -28,6 +28,7 @@ Start with the [project README](../README.md). This page lists every document, g
 - [Backup and restore](guides/backup-restore.md)
 - [HTTPS plan](HTTPS_PLAN.md): Tailscale HTTPS (Option A) and alternatives.
 - [Building the Android APK](building-the-apk.md)
+- [Firebase push for app updates](guides/firebase-push.md): optional push when a new app version is published (free).
 
 ## How it works
 
