@@ -22,6 +22,14 @@ class SignInFlowTest {
         val flow = SignInFlow({ e, p -> login(e, p) }, { c, code, b -> twoFactor(c, code, b) }, { signedIn += it })
     }
 
+    @Test fun serverWithoutAppSignInSaysUpdateTheServer() = runTest {
+        // An old live server answers 404 for /auth/mobile/login: not a wrong password.
+        val r = Rig(login = { _, _ -> throw ApiException(404, "not_found") })
+        r.flow.submitPassword("a@b.c", "right-password")
+        assertEquals(SignInError.ServerTooOld, r.flow.error)
+        assertEquals(emptyList(), r.signedIn)
+    }
+
     @Test fun passwordGivesToken() = runTest {
         val r = Rig(login = { e, p -> assertEquals("a@b.c", e); assertEquals("pw", p); token })
         r.flow.submitPassword(" a@b.c ", "pw")

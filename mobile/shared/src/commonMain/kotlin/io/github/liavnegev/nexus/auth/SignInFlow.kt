@@ -10,7 +10,7 @@ import kotlinx.coroutines.CancellationException
 
 enum class SignInStep { Password, Code }
 
-enum class SignInError { WrongCredentials, WrongCode, Expired, TooMany, Unreachable, Generic }
+enum class SignInError { WrongCredentials, WrongCode, Expired, TooMany, Unreachable, ServerTooOld, Generic }
 
 /**
  * The in-app sign-in (ADR-025 point 2) as a small state machine, kept out of the composables so
@@ -89,6 +89,9 @@ class SignInFlow(
                 }
                 e.status == 429 -> { error = SignInError.TooMany; retryAfterSeconds = e.retryAfterSeconds }
                 e.status == 401 -> error = if (step == SignInStep.Code) SignInError.WrongCode else SignInError.WrongCredentials
+                // 404/405 on the password step: the server predates in-app sign-in (ADR-025) and must be
+                // updated. Saying "wrong password" or "try again" here sent the owner chasing his password.
+                (e.status == 404 || e.status == 405) && step == SignInStep.Password -> error = SignInError.ServerTooOld
                 else -> error = SignInError.Generic
             }
         } else {

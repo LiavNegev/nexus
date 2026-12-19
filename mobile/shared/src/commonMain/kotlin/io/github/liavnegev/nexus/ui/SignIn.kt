@@ -134,6 +134,7 @@ private fun ErrorLine(error: SignInError?, retryAfter: Int?) {
         SignInError.Expired -> stringResource(Res.string.signin_error_expired)
         SignInError.TooMany -> if (retryAfter != null && retryAfter > 0) stringResource(Res.string.signin_error_too_many_wait, retryAfter.toString()) else stringResource(Res.string.signin_error_too_many)
         SignInError.Unreachable -> stringResource(Res.string.signin_error_unreachable)
+        SignInError.ServerTooOld -> stringResource(Res.string.signin_error_server_old)
         SignInError.Generic -> stringResource(Res.string.signin_error_generic)
     }
     Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
