@@ -289,13 +289,13 @@ class AppController(
         token = newToken
     }
 
-    /** Opens a panel page (a brief's href) natively when the app has that screen, else on the web. */
-    fun openOnWeb(path: String) {
-        io.github.liavnegev.nexus.ui.modules.Destination.fromHref(path)?.let { (d, instance) ->
-            navigate(Screen.Module(d, instance)); return
-        }
-        val url = serverUrl ?: return
-        browser.open(url.trimEnd('/') + "/" + path.trimStart('/'))
+    /**
+     * Opens a panel path (a brief's or notification's href) on its native page (ADR-025). The app
+     * never sends the user to the web panel; an unknown path falls back to Home.
+     */
+    fun openPage(path: String) {
+        val target = io.github.liavnegev.nexus.ui.modules.Destination.fromHref(path)
+        if (target != null) navigate(Screen.Module(target.first, target.second)) else resetTo(Screen.Home)
     }
 
     /** Opens a URL in a Custom Tab. Kept only for linking a Google account (ADR-025 point 2). */

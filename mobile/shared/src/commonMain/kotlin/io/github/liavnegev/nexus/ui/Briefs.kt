@@ -76,7 +76,7 @@ private const val FALLBACK_REFRESH_S = 60
 fun BriefTileCard(app: AppController, repo: Repository, tile: BriefTile, refreshTick: Int) {
     val title = tile.title ?: moduleName(tile.module)
     if (tile.kind == BriefTile.Kind.LINK) {
-        NexusCard(Modifier.clickable(role = Role.Button) { app.openOnWeb(tile.href) }) {
+        NexusCard(Modifier.clickable(role = Role.Button) { app.openPage(tile.href) }) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             moduleDescription(tile.module)?.let { Muted(stringResource(it)) }
         }
@@ -94,14 +94,14 @@ fun BriefTileCard(app: AppController, repo: Repository, tile: BriefTile, refresh
     }
     val brief = state.data
     NexusCard {
-        BriefHeader(title, tile.sharedBy?.name) { app.openOnWeb(tile.href) }
+        BriefHeader(title, tile.sharedBy?.name) { app.openPage(tile.href) }
         when {
             brief == null && state.failed -> {
                 Muted(stringResource(Res.string.brief_load_failed))
                 TextButton(onClick = { state.refresh() }) { Text(stringResource(Res.string.brief_retry)) }
             }
             brief == null -> Loading()
-            brief.status == Brief.Status.NOT_CONFIGURED -> NotConfigured(tile.sharedBy?.name) { app.openOnWeb(brief.href) }
+            brief.status == Brief.Status.NOT_CONFIGURED -> NotConfigured(tile.sharedBy?.name) { app.openPage(brief.href) }
             else -> {
                 BriefBody(brief)
                 BriefFooter(brief, refreshFailed = state.failed || state.offlineSinceMs != null)

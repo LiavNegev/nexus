@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package io.github.liavnegev.nexus.data
 
 import androidx.compose.runtime.getValue
@@ -62,17 +64,33 @@ class ConnectionManager(
             probing = true
             try {
                 val targets = saved.toList().filter { ServerUrl.isAllowedOrigin(it) }
-                var winner: String? = null
-                coroutineScope {
-                    targets.map { origin ->
+                // Saved order is the preference (e.g. home network before Tailscale). Probe all at
+                // once; after the first answer, give better-ranked addresses a short grace period,
+                // then take the best-ranked one that answered. Unranked "fastest wins" flipped at random.
+                val firstOk = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val winner = coroutineScope {
+                    val checks = targets.map { origin ->
                         async {
                             val ok = withTimeoutOrNull(probeTimeoutMs) { Repository.checkHealth(origin, engine) } == HealthCheck.Ok
                             reachable[origin] = ok
-                            // First to answer wins; later answers only update their LED.
-                            if (ok && winner == null) { winner = origin; activeOrigin = origin }
+                            if (ok) firstOk.complete(Unit)
+                            ok
                         }
-                    }.awaitAll()
+                    }
+                    val all = async { checks.awaitAll() }
+                    // Wait for everything, or for the first answer plus the grace period.
+                    kotlinx.coroutines.selects.select<Unit> {
+                        all.onAwait { }
+                        firstOk.onAwait { }
+                    }
+                    if (!all.isCompleted) withTimeoutOrNull(GRACE_MS) { all.await() }
+                    val best = targets.indices.firstOrNull { i -> checks[i].isCompleted && !checks[i].isCancelled && checks[i].getCompleted() }
+                    // Stragglers are slower than the winner by more than the grace period: stop them
+                    // so the app is not held up; their LED keeps its last known value.
+                    all.cancel(); checks.forEach { if (!it.isCompleted) it.cancel() }
+                    best?.let { targets[it] }
                 }
+                if (winner != null) activeOrigin = winner
                 return winner
             } catch (e: CancellationException) {
                 throw e
@@ -94,5 +112,10 @@ class ConnectionManager(
         reachable[failedOrigin] = false
         val next = probe()
         return next?.takeIf { it != failedOrigin }
+    }
+
+    private companion object {
+        /** How long a better-ranked address may lag behind the first answer and still win. */
+        const val GRACE_MS = 300L
     }
 }
