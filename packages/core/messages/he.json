@@ -1225,6 +1225,10 @@
     }
   },
   "mobileAuth": {
+    "googleLinkedTitle": "חשבון Google חובר",
+    "googleLinkedBody": "חשבון Google שלכם מחובר. אפשר לסגור את הדף הזה ולחזור לאפליקציית Nexus.",
+    "googleLinkFailedTitle": "לא הצלחנו לחבר את Google",
+    "googleLinkFailedBody": "חזרו לאפליקציית Nexus ונסו שוב.",
     "title": "התחברות לאפליקציית אנדרואיד",
     "question": "לאפשר לאפליקציית Nexus לאנדרואיד גישה לחשבון שלכם?",
     "signedInAs": "מחוברים בתור {name} ({email})",

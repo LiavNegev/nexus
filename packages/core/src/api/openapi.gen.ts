@@ -751,10 +751,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Owner only. Redirects to Google consent (also grants Tasks scope since v2). */
+        /**
+         * Owner only. Redirects to Google consent (also grants Tasks scope since v2).
+         * @description Needs the session cookie, or `?handoff=` (a one-time link from `POST /calendar/oauth/mobile-start`)
+         *     for the Android app's Chrome Custom Tab, which has no cookie. A used, expired or unknown hand-off answers 400.
+         */
         get: operations["startCalendarOAuth"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/oauth/mobile-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Android app - get a one-time URL to open in a Chrome Custom Tab to link Google (Calendar and Tasks share it).
+         * @description Owner only; accepts `?instance=` like the other calendar routes. The URL works once, for 2 minutes,
+         *     and is on the address Google returns to. Linking is finished on a small "you can return to the app" page.
+         *     `409 no_client` when no Google OAuth client is configured.
+         */
+        post: operations["startCalendarOAuthMobile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3587,7 +3613,9 @@ export interface operations {
     };
     startCalendarOAuth: {
         parameters: {
-            query?: never;
+            query?: {
+                handoff?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3601,6 +3629,41 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    startCalendarOAuthMobile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The URL to open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description no_client */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     calendarOAuthCallback: {

@@ -35,6 +35,7 @@ export type AuditAction =
   | "auth.account_unlinked"
   | "auth.mobile_token_issued"
   | "auth.mobile_login"
+  | "calendar.mobile_oauth_handoff"
   | "auth.mobile_login_failed"
   | "auth.mobile_token_revoked"
   | "auth.two_factor_challenge"

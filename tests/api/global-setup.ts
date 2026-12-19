@@ -15,6 +15,8 @@ export const PORT = 3201;
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
 /** tasks.api.ts runs a fake Google here; the web app under test is pointed at it. */
 export const FAKE_GOOGLE_PORT = 3202;
+/** server-logs.api.ts runs a fake Docker API here; the web app under test reads container logs from it. */
+export const FAKE_DOCKER_PORT = 3203;
 
 process.env.TEST_DATABASE_URL ??= "postgres://postgres:test@127.0.0.1:5434/nexus_test";
 
@@ -91,6 +93,7 @@ export default async function setup() {
     // Sign in with Google is on for the main test server (google-login.api.ts starts its own with it off).
     FEATURE_GOOGLE_LOGIN: "true",
     MOBILE_RELEASES_DIR: releasesDir,
+    DOCKER_API_URL: `http://127.0.0.1:${FAKE_DOCKER_PORT}`,
   };
   const server = spawn(path.join(web, "node_modules/.bin/next"), ["start", "-p", String(PORT), "-H", "127.0.0.1"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
   const log: string[] = [];

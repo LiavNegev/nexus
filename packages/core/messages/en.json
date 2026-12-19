@@ -1225,6 +1225,10 @@
     }
   },
   "mobileAuth": {
+    "googleLinkedTitle": "Google account linked",
+    "googleLinkedBody": "Your Google account is connected. You can close this page and return to the Nexus app.",
+    "googleLinkFailedTitle": "Could not link Google",
+    "googleLinkFailedBody": "Return to the Nexus app and try again.",
     "title": "Sign in to the Android app",
     "question": "Allow the Nexus Android app to access your account?",
     "signedInAs": "Signed in as {name} ({email})",

@@ -650,7 +650,27 @@ paths:
       operationId: startCalendarOAuth
       x-contract: loose
       summary: Owner only. Redirects to Google consent (also grants Tasks scope since v2).
+      description: |
+        Needs the session cookie, or `?handoff=` (a one-time link from `POST /calendar/oauth/mobile-start`)
+        for the Android app's Chrome Custom Tab, which has no cookie. A used, expired or unknown hand-off answers 400.
+      parameters: [{ name: handoff, in: query, required: false, schema: { type: string } }]
       responses: { "302": { description: Redirect to Google } }
+  /calendar/oauth/mobile-start:
+    post:
+      tags: [calendar]
+      operationId: startCalendarOAuthMobile
+      x-contract: strict
+      summary: Android app - get a one-time URL to open in a Chrome Custom Tab to link Google (Calendar and Tasks share it).
+      description: |
+        Owner only; accepts `?instance=` like the other calendar routes. The URL works once, for 2 minutes,
+        and is on the address Google returns to. Linking is finished on a small "you can return to the app" page.
+        `409 no_client` when no Google OAuth client is configured.
+      responses:
+        "200": { description: The URL to open, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, format: uri } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: no_client, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /calendar/oauth/callback:
     get:
       tags: [calendar]

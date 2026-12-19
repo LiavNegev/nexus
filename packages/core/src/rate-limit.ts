@@ -105,6 +105,8 @@ export const LIMITS = {
   mobileLoginEmail: { windowMs: 15 * 60_000, max: 20 },
   /** In-app second step (code or backup code), per client address. The challenge has its own 5-try budget. */
   mobileTwoFactor: { windowMs: 60_000, max: 10 },
+  /** App asking for a Google-link hand-off (ADR-025), per client address. */
+  mobileOauthHandoff: { windowMs: 60_000, max: 10 },
   /** Sign-in / sign-up through better-auth, in seconds (its unit). */
   signIn: { window: 60, max: 8 },
 } as const;

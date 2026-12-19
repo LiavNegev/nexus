@@ -54,6 +54,7 @@
     "./mobile-auth": "./src/mobile-auth.ts",
     "./mobile-release": "./src/mobile-release.ts",
     "./push": "./src/push.ts",
+    "./calendar-handoff": "./src/calendar-handoff.ts",
     "./invites": "./src/invites.ts",
     "./sharing": "./src/sharing.ts",
     "./users": "./src/users.ts",
