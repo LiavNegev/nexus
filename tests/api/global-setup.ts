@@ -1,6 +1,7 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,6 +60,8 @@ export default async function setup() {
   const { createTestDatabase } = await import("@panel/db/testing");
   const database = await createTestDatabase();
   ensureBuild();
+  // Empty at first: mobile-app.api.ts publishes a release into it while the server runs.
+  const releasesDir = mkdtempSync(path.join(os.tmpdir(), "nexus-api-releases-"));
 
   // Vitest sets TEST/VITEST*; libraries (better-auth) relax security checks when they see them, so
   // the server under test must not inherit them: it has to behave exactly like production.
@@ -87,6 +90,7 @@ export default async function setup() {
     PANEL_TRUSTED_ORIGINS: "https://panel.test.ts.net:8443",
     // Sign in with Google is on for the main test server (google-login.api.ts starts its own with it off).
     FEATURE_GOOGLE_LOGIN: "true",
+    MOBILE_RELEASES_DIR: releasesDir,
   };
   const server = spawn(path.join(web, "node_modules/.bin/next"), ["start", "-p", String(PORT), "-H", "127.0.0.1"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
   const log: string[] = [];
@@ -104,10 +108,12 @@ export default async function setup() {
   // The test files read these; process.env set here is inherited by the test workers.
   process.env.API_TEST_DATABASE_URL = database.url;
   process.env.API_TEST_BASE_URL = BASE_URL;
+  process.env.API_TEST_RELEASES_DIR = releasesDir;
 
   return async () => {
     server.kill("SIGTERM");
     await new Promise((resolve) => setTimeout(resolve, 500));
     await database.drop();
+    rmSync(releasesDir, { recursive: true, force: true });
   };
 }

@@ -17,6 +17,10 @@ x-app-env: &app-env
   # both values the panel sends nothing and an e-mail change applies at once.
   SMTP_URL: ${SMTP_URL:-}
   SMTP_FROM: ${SMTP_FROM:-}
+  # Android app updates (ADR-025). Both services read the same folder (mounted read-only below).
+  MOBILE_RELEASES_DIR: /var/lib/nexus/mobile-releases
+  # Optional push: path of the Firebase service-account JSON inside the worker container.
+  FIREBASE_SERVICE_ACCOUNT_FILE: ${FIREBASE_SERVICE_ACCOUNT_FILE:-}
 
 # Images: published to GitHub Container Registry on every version tag
 # (.github/workflows/release.yml). Pin a version with NEXUS_VERSION=2.0.0 in .env.
@@ -91,6 +95,9 @@ services:
       PANEL_TRUSTED_ORIGINS: ${PANEL_TRUSTED_ORIGINS:-}
       # Proxies whose CF-Connecting-IP / X-Forwarded-For may be believed (ADR-023). Empty = trust none.
       TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+    volumes:
+      # Signed APK + latest.json, filled by scripts/publish-apk.sh. Read-only here.
+      - ${MOBILE_RELEASES_HOST_DIR:-./mobile-releases}:/var/lib/nexus/mobile-releases:ro
     networks: [app, docker-api]
     depends_on:
       migrate:
@@ -114,6 +121,10 @@ services:
       # appear in the panel. Any small path on the disk works; only its free space
       # is read. Add more disks in docker-compose.override.yml (see the example file).
       - /etc/hostname:/host/disks/root:ro
+      - ${MOBILE_RELEASES_HOST_DIR:-./mobile-releases}:/var/lib/nexus/mobile-releases:ro
+      # Firebase service-account JSON for update push (optional): set FIREBASE_SERVICE_ACCOUNT_HOST_FILE
+      # in .env and FIREBASE_SERVICE_ACCOUNT_FILE=/run/firebase.json. Without it no push is sent.
+      - ${FIREBASE_SERVICE_ACCOUNT_HOST_FILE:-/dev/null}:/run/firebase.json:ro
     networks: [app, docker-api]
     depends_on:
       migrate:

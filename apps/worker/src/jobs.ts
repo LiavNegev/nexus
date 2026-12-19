@@ -1,6 +1,7 @@
 import type { Database } from "@panel/db";
 import { calendarSync } from "./jobs/calendar/sync";
 import { financeScheduledSync } from "./jobs/finance/scheduled-sync";
+import { pushAppUpdate } from "./jobs/mobile/push-app-update";
 import { checkImageUpdatesJob } from "./jobs/server/check-image-updates";
 import { rollupSamples } from "./jobs/server/rollup-samples";
 import { closeAbandonedTrips, shoppingReminders } from "./jobs/shopping/reminders";
@@ -26,5 +27,6 @@ export const scheduledJobs: ScheduledJob[] = [
   { name: "calendar.sync", cron: "*/5 * * * *", run: calendarSync },
   { name: "finance.scheduled-sync", cron: "30 7,19 * * *", run: financeScheduledSync },
   { name: "shopping.reminders", cron: "0 8 * * *", run: shoppingReminders },
+  { name: "mobile.push-app-update", cron: "*/5 * * * *", run: pushAppUpdate },
   { name: "shopping.close-trips", cron: "*/30 * * * *", run: closeAbandonedTrips },
 ];

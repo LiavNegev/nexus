@@ -99,6 +99,12 @@ export const LIMITS = {
   invite: { windowMs: 60_000, max: 10 },
   /** Exchanging a mobile sign-in code. */
   mobileToken: { windowMs: 60_000, max: 10 },
+  /** In-app password sign-in (ADR-025), per client address. */
+  mobileLogin: { windowMs: 60_000, max: 10 },
+  /** In-app password sign-in, per e-mail address: slows guessing spread over many addresses. */
+  mobileLoginEmail: { windowMs: 15 * 60_000, max: 20 },
+  /** In-app second step (code or backup code), per client address. The challenge has its own 5-try budget. */
+  mobileTwoFactor: { windowMs: 60_000, max: 10 },
   /** Sign-in / sign-up through better-auth, in seconds (its unit). */
   signIn: { window: 60, max: 8 },
 } as const;

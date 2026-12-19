@@ -1,5 +1,5 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import type { Database } from "@panel/db";
 import { schema } from "@panel/db";
 
@@ -130,4 +130,119 @@ export function parseReturnParams(input: Record<string, string | string[] | unde
 /** Chrome's documented way to open an installed app from a link tap; the plain nexus:// link stays as the fallback. */
 export function mobileIntentUrl(params: ReturnParams): string {
   return `intent://${mobileRedirect(params).slice("nexus://".length)}#Intent;scheme=nexus;package=${MOBILE_APP_PACKAGE};end`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// In-app sign-in with a second step (ADR-025). The password step answers a challenge; the app
+// sends it back with a code. Only the sha256 of the challenge is stored.
+
+export const LOGIN_CHALLENGE_TTL_MS = 5 * 60_000;
+export const LOGIN_CHALLENGE_MAX_ATTEMPTS = 5;
+
+const challengeHash = (challenge: string) => sha256(challenge).toString("hex");
+
+/** Starts a pending two-step sign-in for `userId`; returns the secret challenge for the app. */
+export async function createLoginChallenge(db: Database, userId: string, now = new Date()): Promise<string> {
+  const challenge = randomBytes(32).toString("base64url");
+  // Sweep expired rows here, so no extra job is needed.
+  await db.delete(schema.mobileLoginChallenges).where(lt(schema.mobileLoginChallenges.expiresAt, now));
+  await db.insert(schema.mobileLoginChallenges).values({ challengeHash: challengeHash(challenge), userId, expiresAt: new Date(now.getTime() + LOGIN_CHALLENGE_TTL_MS) });
+  return challenge;
+}
+
+export interface LoginAttempt {
+  id: string;
+  userId: string;
+  /** Attempts used including this one. */
+  attempt: number;
+}
+
+/**
+ * Spends one attempt before the code is even checked, in one UPDATE, so parallel guesses cannot
+ * exceed the budget. Returns null for an unknown, expired or used-up challenge.
+ */
+export async function takeLoginAttempt(db: Database, challenge: string, now = new Date()): Promise<LoginAttempt | null> {
+  const t = schema.mobileLoginChallenges;
+  const rows = await db
+    .update(t)
+    .set({ attempts: sql`${t.attempts} + 1` })
+    .where(and(eq(t.challengeHash, challengeHash(challenge)), gt(t.expiresAt, now), lt(t.attempts, LOGIN_CHALLENGE_MAX_ATTEMPTS)))
+    .returning({ id: t.id, userId: t.userId, attempts: t.attempts });
+  const row = rows[0];
+  return row ? { id: row.id, userId: row.userId, attempt: row.attempts } : null;
+}
+
+/** After a wrong code: the last allowed attempt burns the challenge. */
+export async function failLoginAttempt(db: Database, attempt: LoginAttempt): Promise<void> {
+  if (attempt.attempt >= LOGIN_CHALLENGE_MAX_ATTEMPTS) await db.delete(schema.mobileLoginChallenges).where(eq(schema.mobileLoginChallenges.id, attempt.id));
+}
+
+/** After a right code: deletes the challenge; false if a parallel request already used it. */
+export async function consumeLoginChallenge(db: Database, attempt: LoginAttempt): Promise<boolean> {
+  const rows = await db.delete(schema.mobileLoginChallenges).where(eq(schema.mobileLoginChallenges.id, attempt.id)).returning({ id: schema.mobileLoginChallenges.id });
+  return rows.length === 1;
+}
+
+// --- TOTP (RFC 6238) --------------------------------------------------------------------------
+// better-auth lives in apps/web only, so the check is repeated here from the RFC: SHA-1, 30 s,
+// 6 digits, the same previous/current/next window better-auth accepts.
+
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function base32Decode(text: string): Buffer {
+  let bits = "";
+  for (const char of text.replace(/=+$/, "").toUpperCase()) {
+    const index = BASE32.indexOf(char);
+    if (index < 0) return Buffer.alloc(0);
+    bits += index.toString(2).padStart(5, "0");
+  }
+  const bytes: number[] = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(bytes);
+}
+
+/**
+ * `secret` is the decrypted value better-auth stored: normally the raw secret text (used as key
+ * bytes as-is), or "base32:<secret>" for secrets imported from another provider.
+ */
+export function verifyTotp(secret: string, code: string, now = Date.now()): boolean {
+  const normalized = code.replace(/\s+/g, "");
+  if (!/^[0-9]{6}$/.test(normalized)) return false;
+  const key = secret.startsWith("base32:") ? base32Decode(secret.slice(7)) : Buffer.from(secret, "utf8");
+  const step = Math.floor(now / 30_000);
+  let ok = false;
+  for (const offset of [-1, 0, 1]) {
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(step + offset));
+    const hmac = createHmac("sha1", key).update(counter).digest();
+    const start = hmac[hmac.length - 1]! & 0x0f;
+    const expected = String((hmac.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+    // No early exit: every window is compared, in constant time.
+    if (timingSafeEqual(Buffer.from(expected), Buffer.from(normalized))) ok = true;
+  }
+  return ok;
+}
+
+// --- Account lockout, shared with the web sign-in ---------------------------------------------
+// better-auth locks the two-factor row after 10 consecutive failures for 15 minutes; the app
+// path honours and feeds the same counter so the app is not a way around it.
+
+export const TWO_FACTOR_MAX_FAILURES = 10;
+export const TWO_FACTOR_LOCK_MS = 15 * 60_000;
+
+export async function isTwoFactorLocked(db: Database, userId: string, now = new Date()): Promise<boolean> {
+  const [row] = await db.select({ lockedUntil: schema.twoFactor.lockedUntil }).from(schema.twoFactor).where(eq(schema.twoFactor.userId, userId));
+  return !!row?.lockedUntil && row.lockedUntil.getTime() > now.getTime();
+}
+
+export async function recordTwoFactorFailure(db: Database, userId: string, now = new Date()): Promise<void> {
+  const t = schema.twoFactor;
+  const [row] = await db.update(t).set({ failedVerificationCount: sql`${t.failedVerificationCount} + 1` }).where(eq(t.userId, userId)).returning({ count: t.failedVerificationCount });
+  if (row && row.count >= TWO_FACTOR_MAX_FAILURES) {
+    await db.update(t).set({ lockedUntil: new Date(now.getTime() + TWO_FACTOR_LOCK_MS) }).where(eq(t.userId, userId));
+  }
+}
+
+export async function resetTwoFactorFailures(db: Database, userId: string): Promise<void> {
+  await db.update(schema.twoFactor).set({ failedVerificationCount: 0, lockedUntil: null }).where(eq(schema.twoFactor.userId, userId));
 }
