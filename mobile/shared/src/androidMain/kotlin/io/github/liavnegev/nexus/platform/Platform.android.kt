@@ -1,6 +1,8 @@
 package io.github.liavnegev.nexus.platform
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -108,4 +110,28 @@ actual fun deviceLanguage(): String = Locale.getDefault().language
 
 actual fun applyUiLanguage(language: String) {
     Locale.setDefault(Locale.forLanguageTag(language))
+}
+
+actual class NetworkMonitor actual constructor(context: PlatformContext) {
+    private val manager = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    private var callback: ConnectivityManager.NetworkCallback? = null
+
+    actual fun start(onChange: () -> Unit) {
+        if (callback != null) return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = onChange()
+            override fun onLost(network: Network) = onChange()
+        }
+        try {
+            manager?.registerDefaultNetworkCallback(cb)
+            callback = cb
+        } catch (e: SecurityException) {
+            // ACCESS_NETWORK_STATE missing: the app still re-checks at start and after a failed request.
+        }
+    }
+
+    actual fun close() {
+        callback?.let { try { manager?.unregisterNetworkCallback(it) } catch (_: IllegalArgumentException) { /* already gone */ } }
+        callback = null
+    }
 }

@@ -27,6 +27,8 @@ docker-compose.override.yml
 *.jks
 *.keystore
 keystore.properties
+google-services.json
+android-signing.properties
 *.gpg
 id_rsa*
 id_ed25519*

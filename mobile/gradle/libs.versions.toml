@@ -11,6 +11,9 @@ openapi-generator = "7.28.0"
 androidx-activity = "1.13.0"
 androidx-browser = "1.10.0"
 androidx-core = "1.19.1"
+firebase-bom = "35.3.0"
+google-services = "4.6.0"
+androidx-work = "2.12.0"
 android-compileSdk = "37"
 android-targetSdk = "36"
 android-minSdk = "26"
@@ -35,6 +38,11 @@ compose-resources = { module = "org.jetbrains.compose.components:components-reso
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+# Firebase BoM: pins firebase-messaging; FCM delivers the "new version" push (ADR-025).
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+# WorkManager: the periodic background update check that backs up the push.
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -44,3 +52,5 @@ compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-m
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 openapi-generator = { id = "org.openapi.generator", version.ref = "openapi-generator" }
+# Reads google-services.json (Firebase config); applied only when the file exists.
+google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }

@@ -249,3 +249,6 @@ compose.resources {
     packageOfResClass = "io.github.liavnegev.nexus.resources"
     publicResClass = false
 }
+
+// The release variant packages an ART profile from the generated-sources folder; make the order explicit.
+tasks.matching { it.name.endsWith("ArtProfile") }.configureEach { dependsOn("openApiGenerate") }

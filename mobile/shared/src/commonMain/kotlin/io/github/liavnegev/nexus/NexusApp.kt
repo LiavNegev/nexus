@@ -20,7 +20,12 @@ import io.github.liavnegev.nexus.ui.SignInScreen
 
 /** Root composable shared by every platform. */
 @Composable
-fun NexusApp(app: AppController, versionName: String) {
+fun NexusApp(
+    app: AppController,
+    versionName: String,
+    updates: io.github.liavnegev.nexus.update.UpdateController? = null,
+    onAutoUpdatesOn: () -> Unit = {},
+) {
     val dark = isDark(app.themeChoice)
     ProvideLanguage(app.effectiveLanguage) {
         CompositionLocalProvider(LocalDisplayPrefs provides app.displayPrefs, LocalUiLanguage provides app.effectiveLanguage) {
@@ -31,7 +36,7 @@ fun NexusApp(app: AppController, versionName: String) {
                             Screen.Setup -> SetupScreen(app)
                             Screen.SignIn -> SignInScreen(app)
                             Screen.Home -> HomeScreen(app)
-                            Screen.Settings -> SettingsScreen(app, versionName)
+                            Screen.Settings -> SettingsScreen(app, versionName, updates, onAutoUpdatesOn)
                             is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)
                         }
                     }

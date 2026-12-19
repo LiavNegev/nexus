@@ -43,8 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.Screen
-import io.github.liavnegev.nexus.SetupError
-import io.github.liavnegev.nexus.SignInError
 import io.github.liavnegev.nexus.api.models.BriefTile
 import io.github.liavnegev.nexus.data.Loaded
 import io.github.liavnegev.nexus.resources.*
@@ -53,73 +51,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-// ------------------------------------------------------------------ setup
-
-@Composable
-fun SetupScreen(app: AppController) {
-    var text by remember { mutableStateOf(app.serverUrl.orEmpty()) }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NexusSpace.xl),
-        verticalArrangement = Arrangement.spacedBy(NexusSpace.lg, Alignment.CenterVertically),
-    ) {
-        Wordmark()
-        Text(stringResource(Res.string.setup_title), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(Res.string.setup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(
-            value = text, onValueChange = { text = it },
-            label = { Text(stringResource(Res.string.setup_address)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            isError = app.setupError != null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        app.setupError?.let {
-            Text(
-                stringResource(
-                    when (it) {
-                        SetupError.Invalid -> Res.string.setup_error_invalid
-                        SetupError.Cleartext -> Res.string.setup_error_http
-                        SetupError.Unreachable -> Res.string.setup_error_unreachable
-                        SetupError.NotNexus -> Res.string.setup_error_not_nexus
-                    },
-                ),
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Button(onClick = { app.connect(text) }, enabled = !app.setupBusy && text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-            if (app.setupBusy) CircularProgressIndicator(Modifier.padding(end = NexusSpace.sm).then(Modifier), strokeWidth = 2.dp)
-            Text(stringResource(if (app.setupBusy) Res.string.setup_checking else Res.string.setup_connect))
-        }
-    }
-}
-
-// ------------------------------------------------------------------ sign in
-
-@Composable
-fun SignInScreen(app: AppController) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NexusSpace.xl),
-        verticalArrangement = Arrangement.spacedBy(NexusSpace.lg, Alignment.CenterVertically),
-    ) {
-        Text(stringResource(Res.string.signin_title), style = MaterialTheme.typography.headlineMedium)
-        Text(app.serverUrl.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(Res.string.signin_hint))
-        app.signInError?.let {
-            Text(
-                stringResource(if (it == SignInError.State) Res.string.signin_error_state else Res.string.signin_error_generic),
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Button(onClick = { app.startSignIn() }, enabled = !app.signInBusy, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (app.signInBusy) Res.string.signin_waiting else Res.string.signin_button))
-        }
-        if (app.signInBusy) TextButton(onClick = { app.cancelSignInWait() }) { Text(stringResource(Res.string.retry)) }
-        OutlinedButton(onClick = { app.changeServer() }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(Res.string.signin_change_server))
-        }
-    }
-}
 
 // ------------------------------------------------------------------ home
 

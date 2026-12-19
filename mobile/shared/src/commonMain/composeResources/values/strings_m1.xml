@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m1_cancel">Cancel</string>
+    <string name="m1_save">Save</string>
+    <string name="m1_ok">OK</string>
+    <string name="m1_delete">Delete</string>
+    <string name="m1_close">Close</string>
+    <string name="m1_link_google">Link Google account</string>
+    <string name="m1_shared_view">Shared by %1$s · view only</string>
+    <string name="m1_shared_edit">Shared by %1$s · can edit</string>
+</resources>

@@ -2,7 +2,14 @@
 
 package io.github.liavnegev.nexus.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,7 +75,12 @@ val USERNAME_PATTERN = Regex("^[a-z0-9](?:[a-z0-9._-]{1,30})[a-z0-9]$")
 private data class Note(val text: StringResource, val error: Boolean, val arg: String? = null, val extra: List<StringResource> = emptyList())
 
 @Composable
-fun SettingsScreen(app: AppController, versionName: String) {
+fun SettingsScreen(
+    app: AppController,
+    versionName: String,
+    updates: io.github.liavnegev.nexus.update.UpdateController? = null,
+    onAutoUpdatesOn: () -> Unit = {},
+) {
     val repo = app.repository
     val scope = rememberCoroutineScope()
     val me = remember(repo) { repo?.let { r -> RemoteState(scope) { r.me() } } }
@@ -114,14 +126,80 @@ fun SettingsScreen(app: AppController, versionName: String) {
                 RegistrationCard(app)
             }
 
+            ServersCard(app)
+            updates?.let { u ->
+                io.github.liavnegev.nexus.update.UpdatesSection(
+                    state = u.state,
+                    onCheck = u::check,
+                    onInstall = u::install,
+                    onToggleAuto = { on -> u.setAutoCheck(on); if (on) onAutoUpdatesOn() },
+                )
+            }
             NexusCard(title = stringResource(Res.string.settings_server)) {
-                Text(app.serverUrl.orEmpty())
                 app.userName?.let { Text(stringResource(Res.string.settings_signed_in_as, it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 OutlinedButton(onClick = { app.changeServer() }) { Text(stringResource(Res.string.settings_change_server)) }
             }
             // Not the orange main-action style: signing out is not what this screen is for.
             OutlinedButton(onClick = { app.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.settings_sign_out)) }
             Text(stringResource(Res.string.settings_version, versionName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+// ------------------------------------------------------------------ server addresses (ADR-025 point 3)
+
+@Composable
+private fun ServersCard(app: AppController) {
+    val conn = app.connection
+    var text by remember { mutableStateOf("") }
+    NexusCard(title = stringResource(Res.string.settings_servers_title)) {
+        Text(stringResource(Res.string.settings_servers_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        conn.origins.forEach { origin ->
+            val active = origin == conn.activeOrigin && conn.reachable[origin] != false
+            val state = conn.reachable[origin]
+            // The text carries the meaning; the LED is only a hint, so colour is never the sole signal.
+            val led = when {
+                active -> MaterialTheme.colorScheme.primary
+                state == true -> MaterialTheme.colorScheme.onSurfaceVariant
+                state == false -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.outline
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                Box(Modifier.size(10.dp).background(led, CircleShape))
+                Column(Modifier.weight(1f)) {
+                    Text(origin)
+                    Text(
+                        stringResource(
+                            when {
+                                active -> Res.string.settings_servers_active
+                                state == true -> Res.string.settings_servers_reachable
+                                state == false -> Res.string.settings_servers_unreachable
+                                else -> Res.string.settings_servers_unknown
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (conn.origins.size > 1) TextButton(onClick = { app.removeServer(origin) }) { Text(stringResource(Res.string.settings_servers_remove)) }
+            }
+        }
+        OutlinedTextField(
+            text, { text = it; app.clearAddressError() },
+            label = { Text(stringResource(Res.string.settings_servers_add_label)) },
+            singleLine = true,
+            isError = app.addressError != null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { if (!app.addressBusy && text.isNotBlank()) { app.addServer(text) } }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        app.addressError?.let { Text(stringResource(setupErrorText(it)), color = MaterialTheme.colorScheme.error) }
+        Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+            Button(enabled = !app.addressBusy && text.isNotBlank(), onClick = { app.addServer(text); text = "" }) {
+                Text(stringResource(if (app.addressBusy) Res.string.settings_servers_adding else Res.string.settings_servers_add))
+            }
+            OutlinedButton(enabled = !conn.probing, onClick = { app.recheckServers() }) {
+                Text(stringResource(if (conn.probing) Res.string.settings_servers_checking else Res.string.settings_servers_recheck))
+            }
         }
     }
 }

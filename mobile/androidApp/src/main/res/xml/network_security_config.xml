@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Release: HTTPS only. (The debug source set overrides this file to allow cleartext.) -->
+<!--
+  ADR-025 point 4. Cleartext is permitted here because a home LAN server (http://192.168.x.x)
+  has no certificate and Android cannot express "private addresses only" for IP ranges.
+  The real rule lives in code: ServerUrl / ConnectionManager send http:// only to private hosts
+  (10/8, 172.16/12, 192.168/16, 100.64/10, .local, .ts.net, localhost, IPv6 ULA/link-local)
+  and refuse http:// to anything public. Only system CAs are trusted.
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
 </network-security-config>
