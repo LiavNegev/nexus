@@ -44,17 +44,10 @@ import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.m1.M1ErrorBanner
-import io.github.liavnegev.nexus.ui.modules.m1.googleLinkUrl
 import io.github.liavnegev.nexus.ui.modules.m1.serverOrigin
 import org.jetbrains.compose.resources.stringResource
 
 private const val CALLBACK_PATH = "/api/v1/calendar/oauth/callback"
-
-private fun originOf(url: String?): String? {
-    if (url.isNullOrBlank()) return null
-    val m = Regex("^(https?://[^/]+)").find(url) ?: return null
-    return m.groupValues[1]
-}
 
 /**
  * Shown to the owner until Google is linked: the server's own Google client when it has one, else
@@ -65,10 +58,8 @@ fun ConnectPanel(ctx: ModuleContext, model: CalendarModel, data: CalendarData) {
     val account = data.account
     val server = data.serverClient
     var showForm by remember { mutableStateOf(account == null && !server.configured) }
-    // Google returns only to the address the client was saved with, so the consent flow starts there.
-    val returnOrigin = originOf(account?.redirectUri?.ifEmpty { null } ?: server.redirectUri)
-    val startUrl = if (returnOrigin != null) returnOrigin + "/api/v1/calendar/oauth/start" else googleLinkUrl(ctx)
-    val link = { ctx.app.openExternal(startUrl) }
+    // The server answers a one-time link on the host Google returns to (it knows the redirect URI).
+    val link = io.github.liavnegev.nexus.ui.modules.m1.rememberGoogleLinker(ctx)
 
     Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
         account?.lastError?.let { Text(stringResource(Res.string.calendar_last_error, it), color = nexusPalette().warning, style = MaterialTheme.typography.bodyMedium) }
@@ -89,10 +80,7 @@ fun ConnectPanel(ctx: ModuleContext, model: CalendarModel, data: CalendarData) {
                 Button(onClick = link) { Text(stringResource(Res.string.calendar_authorize)) }
                 OutlinedButton(onClick = { showForm = true }) { Text(stringResource(Res.string.calendar_change_client)) }
             }
-            else -> OwnClientForm(ctx, model, hasOther = account != null || server.configured, onBack = { showForm = false }, onSaved = { redirect ->
-                val origin = originOf(redirect) ?: serverOrigin(ctx)
-                ctx.app.openExternal("$origin/api/v1/calendar/oauth/start")
-            })
+            else -> OwnClientForm(ctx, model, hasOther = account != null || server.configured, onBack = { showForm = false }, onSaved = { _ -> link() })
         }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.api.models.Instance
+import kotlinx.coroutines.launch
 import io.github.liavnegev.nexus.resources.Res
 import io.github.liavnegev.nexus.resources.m1_cancel
 import io.github.liavnegev.nexus.resources.m1_link_google
@@ -103,8 +104,38 @@ fun M1ErrorBanner(message: String, onRetry: (() -> Unit)? = null, modifier: Modi
 /** The origin of the server (without `/api/v1`), for the one browser hop: linking a Google account. */
 fun serverOrigin(ctx: ModuleContext): String = (ctx.repo?.base ?: "").removeSuffix("/api/v1").trimEnd('/')
 
-/** What the "Link Google account" button opens (the same URL the web panel uses). */
-fun googleLinkUrl(ctx: ModuleContext): String = serverOrigin(ctx) + "/api/v1/calendar/oauth/start"
+@kotlinx.serialization.Serializable
+internal data class GoogleHandoff(val url: String)
+
+/**
+ * The "Link Google account" action. The Custom Tab has no Nexus session, so the app first asks
+ * for a one-time, 2-minute link (POST /calendar/oauth/mobile-start, with the bearer token) and
+ * opens that; the server returns it on the host Google redirects to. [onError] gets the server's
+ * error code (e.g. no_client) or null for a network failure.
+ */
+@Composable
+fun rememberGoogleLinker(ctx: ModuleContext, onError: (String?) -> Unit = {}): () -> Unit {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return remember(ctx) {
+        {
+            scope.launch {
+                val repo = ctx.repo ?: return@launch
+                try {
+                    val q = ctx.instanceId?.let { "?instance=$it" }.orEmpty()
+                    val r = repo.call { io.github.liavnegev.nexus.data.repo.RawApi(repo).post<GoogleHandoff>("/calendar/oauth/mobile-start$q") }
+                    ctx.app.openExternal(r.url)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: io.github.liavnegev.nexus.data.ApiException) {
+                    onError(e.code)
+                } catch (e: Exception) {
+                    onError(null)
+                }
+            }
+            Unit
+        }
+    }
+}
 
 /**
  * Google is not linked (or lacks the Tasks permission): says so and, for the owner, offers the
@@ -115,7 +146,7 @@ fun GoogleLinkCard(ctx: ModuleContext, message: String, canLink: Boolean, extra:
     NexusCard {
         Text(message, style = MaterialTheme.typography.bodyLarge)
         if (canLink) {
-            Button(onClick = { ctx.app.openExternal(googleLinkUrl(ctx)) }) { Text(stringResource(Res.string.m1_link_google)) }
+            Button(onClick = rememberGoogleLinker(ctx)) { Text(stringResource(Res.string.m1_link_google)) }
         }
         extra?.invoke()
     }

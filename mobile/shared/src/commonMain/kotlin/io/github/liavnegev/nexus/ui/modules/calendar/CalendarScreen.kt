@@ -78,7 +78,6 @@ import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
 import io.github.liavnegev.nexus.ui.modules.m1.M1Confirm
 import io.github.liavnegev.nexus.ui.modules.m1.M1ErrorBanner
 import io.github.liavnegev.nexus.ui.modules.m1.SharedBanner
-import io.github.liavnegev.nexus.ui.modules.m1.googleLinkUrl
 import io.github.liavnegev.nexus.ui.modules.m1.rememberM1Access
 import io.github.liavnegev.nexus.ui.parseInstantOrNull
 import kotlinx.coroutines.delay
@@ -188,7 +187,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.calendarContent(
             Surface(color = nexusPalette().warningSoft, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(NexusSpace.md), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                     Text(stringResource(Res.string.calendar_sync_problem, data.account.lastError ?: ""), style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(onClick = { ctx.app.openExternal(googleLinkUrl(ctx)) }) { Text(stringResource(Res.string.m1_link_google)) }
+                    OutlinedButton(onClick = io.github.liavnegev.nexus.ui.modules.m1.rememberGoogleLinker(ctx)) { Text(stringResource(Res.string.m1_link_google)) }
                 }
             }
         }
