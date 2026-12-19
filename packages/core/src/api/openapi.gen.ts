@@ -213,6 +213,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/mobile/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the app in with e-mail and password, without a browser (ADR-025).
+         * @description Answers a bearer token, or, when the account has two-step sign-in on, a short-lived
+         *     single-use `challenge` to send with the code to `/auth/mobile/login/two-factor`.
+         *     A wrong e-mail and a wrong password give the same `401 invalid_credentials`.
+         */
+        post: operations["mobileLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mobile/login/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish an app sign-in with an authenticator code or a backup code.
+         * @description The challenge expires after 5 minutes and is burned after 5 wrong codes.
+         *     `401 invalid_code` for a wrong code (the challenge stays usable until then),
+         *     `400 invalid_challenge` for an unknown, used or expired challenge.
+         */
+        post: operations["mobileLoginTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mobile/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest Android app this server offers (ADR-025). 404 when none is published. */
+        get: operations["getMobileAppRelease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mobile/app/apk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The APK file of the latest release. The app checks its sha256 against /mobile/app before installing. */
+        get: operations["downloadMobileApp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register (or refresh) this app session's push token. One device row per session; a new token replaces the old one. */
+        put: operations["registerMyDevice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop push to one of the caller's devices. */
+        delete: operations["deleteMyDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invites/{token}": {
         parameters: {
             query?: never;
@@ -1618,6 +1730,57 @@ export interface components {
             expires_at: string;
             user: components["schemas"]["UserSummary"];
         };
+        MobileLoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            /** @constant */
+            client_id: "nexus-android";
+        };
+        /** @description Either a token (two_factor_required false) or a challenge (true). */
+        MobileLoginResponse: {
+            two_factor_required: boolean;
+            /** @description Present when two_factor_required is true. */
+            challenge?: string;
+            access_token?: string;
+            /** @constant */
+            token_type?: "Bearer";
+            /** Format: date-time */
+            expires_at?: string;
+            user?: components["schemas"]["UserSummary"];
+        };
+        MobileTwoFactorRequest: {
+            challenge: string;
+            /** @description Authenticator code */
+            code?: string;
+            /** @description One backup code; send this or code, not both. */
+            backup_code?: string;
+        };
+        MobileAppRelease: {
+            versionCode: number;
+            versionName: string;
+            sha256: string;
+            size: number;
+            /** Format: date-time */
+            publishedAt: string;
+            /** @description Release notes, plain text */
+            notes?: string | null;
+        };
+        DeviceRegistration: {
+            /** @enum {string} */
+            platform: "android";
+            pushToken: string;
+            appVersionCode?: number;
+        };
+        Device: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            platform: "android";
+            appVersionCode?: number | null;
+            /** Format: date-time */
+            lastSeenAt: string;
+        };
         InviteCheck: {
             /** @constant */
             valid: true;
@@ -2422,6 +2585,174 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    mobileLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Token or two-step challenge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLoginResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description invalid_credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    mobileLoginTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileTwoFactorRequest"];
+            };
+        };
+        responses: {
+            /** @description Bearer token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileTokenResponse"];
+                };
+            };
+            /** @description invalid_challenge or invalid_request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMobileAppRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Latest release */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppRelease"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    downloadMobileApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description APK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.android.package-archive": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    registerMyDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRegistration"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    deleteMyDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     checkInvite: {

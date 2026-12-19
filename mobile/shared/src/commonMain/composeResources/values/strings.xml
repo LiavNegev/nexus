@@ -28,6 +28,10 @@
     <string name="module_finance">Finance</string>
     <string name="module_nutrition">Nutrition</string>
     <string name="module_smartHome">Smart home</string>
+    <string name="module_notifications">Notifications</string>
+    <string name="module_shared">Shared</string>
+    <string name="module_account">Account</string>
+    <string name="menu">Menu</string>
     <string name="module_printer">Printer</string>
     <string name="back">Back</string>
     <string name="refresh">Refresh</string>

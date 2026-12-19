@@ -28,6 +28,10 @@
     <string name="module_finance">כספים</string>
     <string name="module_nutrition">תזונה</string>
     <string name="module_smartHome">בית חכם</string>
+    <string name="module_notifications">התראות</string>
+    <string name="module_shared">משותף</string>
+    <string name="module_account">חשבון</string>
+    <string name="menu">תפריט</string>
     <string name="module_printer">מדפסת</string>
     <string name="back">חזרה</string>
     <string name="refresh">רענון</string>

@@ -157,10 +157,19 @@ fun HomeScreen(app: AppController) {
     val loading = all.any { it.loading }
     val nothingYet = all.all { it.data == null }
 
+    val modules = remember(repo) { RemoteState(scope) { repo.modules() } }
+    LaunchedEffect(repo) { modules.refresh() }
+    val activeModules = modules.data?.modules?.filter { it.status == io.github.liavnegev.nexus.api.models.Module.Status.ACTIVE }?.map { it.id }?.toSet()
+    val drawer = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+    androidx.compose.material3.ModalNavigationDrawer(
+        drawerState = drawer,
+        drawerContent = { AppDrawerContent(app, activeModules) { scope.launch { drawer.close() } } },
+    ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.home_title)) },
+                navigationIcon = { TextButton(onClick = { scope.launch { drawer.open() } }) { Text(stringResource(Res.string.menu)) } },
                 actions = { TextButton(onClick = { app.navigate(Screen.Settings) }) { Text(stringResource(Res.string.settings_title)) } },
             )
         },
@@ -185,7 +194,7 @@ fun HomeScreen(app: AppController) {
                 }
             }
         }
-    }
+    }}
 }
 
 @Composable

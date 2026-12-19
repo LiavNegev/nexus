@@ -33,6 +33,8 @@ sealed interface Screen {
     data object SignIn : Screen
     data object Home : Screen
     data object Settings : Screen
+    /** A native module page (ADR-025). [instanceId] is set for an item someone shared with the user. */
+    data class Module(val destination: io.github.liavnegev.nexus.ui.modules.Destination, val instanceId: String? = null) : Screen
 }
 
 enum class SetupError { Invalid, Cleartext, Unreachable, NotNexus }
@@ -260,11 +262,17 @@ class AppController(
         token = newToken
     }
 
-    /** Opens a panel page (a brief's href) in the browser: setup and full module pages live on the web. */
+    /** Opens a panel page (a brief's href) natively when the app has that screen, else on the web. */
     fun openOnWeb(path: String) {
+        io.github.liavnegev.nexus.ui.modules.Destination.fromHref(path)?.let { (d, instance) ->
+            navigate(Screen.Module(d, instance)); return
+        }
         val url = serverUrl ?: return
         browser.open(url.trimEnd('/') + "/" + path.trimStart('/'))
     }
+
+    /** Opens a URL in a Custom Tab. Kept only for linking a Google account (ADR-025 point 2). */
+    fun openExternal(url: String) = browser.open(url)
 
     fun chooseLanguage(l: LanguageChoice) { prefs.language = l; language = l }
     fun chooseTheme(t: ThemeChoice) { prefs.theme = t; themeChoice = t }

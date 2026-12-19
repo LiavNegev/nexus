@@ -32,6 +32,7 @@ fun NexusApp(app: AppController, versionName: String) {
                             Screen.SignIn -> SignInScreen(app)
                             Screen.Home -> HomeScreen(app)
                             Screen.Settings -> SettingsScreen(app, versionName)
+                            is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)
                         }
                     }
                 }

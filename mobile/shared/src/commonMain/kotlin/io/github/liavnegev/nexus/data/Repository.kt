@@ -91,8 +91,8 @@ class Repository(
     token: () -> String?,
     engine: HttpClientEngine? = null,
 ) {
-    private val client = buildHttpClient(engine, token)
-    private val base = serverUrl.trimEnd('/') + "/api/v1"
+    internal val client = buildHttpClient(engine, token)
+    internal val base = serverUrl.trimEnd('/') + "/api/v1"
     private val system = SystemApi(base, client)
     private val sharing = SharingApi(base, client)
     private val auth = AuthApi(base, client)
@@ -100,9 +100,15 @@ class Repository(
 
     fun close() = client.close()
 
-    private suspend fun <T : Any> call(block: suspend () -> HttpResponse<T>): T = checked(block()).body()
+    /**
+     * Builds a generated API class (e.g. `api(::ShoppingApi)`) on this repository's client, for
+     * the per-module repositories in `data/repo/` (ADR-025).
+     */
+    internal fun <A> api(factory: (String, HttpClient) -> A): A = factory(base, client)
 
-    private suspend fun <T : Any> checked(r: HttpResponse<T>): HttpResponse<T> {
+    internal suspend fun <T : Any> call(block: suspend () -> HttpResponse<T>): T = checked(block()).body()
+
+    internal suspend fun <T : Any> checked(r: HttpResponse<T>): HttpResponse<T> {
         if (r.status == 401) { onUnauthorized(); throw UnauthorizedException() }
         if (!r.success) throw errorOf(r.status, r.response)
         return r
@@ -116,7 +122,7 @@ class Repository(
         return ApiException(status, code, reasons)
     }
 
-    private suspend fun <T : Any> cached(key: String, serializer: KSerializer<T>, fetch: suspend () -> HttpResponse<T>): Loaded<T> {
+    internal suspend fun <T : Any> cached(key: String, serializer: KSerializer<T>, fetch: suspend () -> HttpResponse<T>): Loaded<T> {
         try {
             val v = call(fetch)
             cache.put(key, NexusJson.encodeToString(serializer, v))

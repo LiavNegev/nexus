@@ -367,6 +367,33 @@ with a device check; rule 1 of CLAUDE.md is updated to match. Guide: `docs/deplo
    second VPN app next to Tailscale on Android), a longer Access session (not bound to a device).
 
 
+**ADR-025 The Android app stands on its own (2026-12-19).** Owner's decision after using the
+first APK: the app must do everything the web panel does, without opening the browser.
+1. **Native parity.** Every panel page has a native screen in the app (shopping, calendar,
+   tasks, finance, nutrition, smart home, printer, server, app store, admin, notifications,
+   shared, account), using the generated API client. Replaces "full pages live on the web".
+2. **In-app sign-in.** `POST /api/v1/auth/mobile/login` (e-mail + password) answers a bearer
+   session, or a 5-minute single-use challenge for `/auth/mobile/login/two-factor` (TOTP or a
+   backup code, 5 tries). Same rate limits and audit as the web login; the same answer for a
+   wrong e-mail and a wrong password. Supersedes the app side of ADR-008; the PKCE endpoints
+   stay on the server for now. The one browser hop left: linking a Google account (Google
+   forbids its consent screen inside an app). "Sign in with Google" is web-only.
+3. **Several addresses.** The app keeps a list (e.g. LAN `http://192.168.1.100:3080`,
+   Tailscale address or `https://nexus.<domain>`), probes `/api/v1/health` on each and uses the
+   fastest that answers, again on every network change. One token works on all of them (same
+   server). A bare host tries `https://` then, for private hosts only, `http://`.
+4. **Cleartext only to private hosts.** The release app permits cleartext at the platform level
+   and enforces in code that `http://` goes only to 10/8, 172.16/12, 192.168/16, 100.64/10
+   (Tailscale), `.local`, `.ts.net`, localhost and IPv6 ULA/link-local. Trade-off accepted: a
+   home LAN has no certificate; anything public must be https.
+5. **Self-hosted updates.** The server offers the newest signed APK at `GET /api/v1/mobile/app`
+   (+ `/apk`) from a read-only releases folder filled by `scripts/publish-apk.sh`. The app checks
+   on open, every 12 h (WorkManager), and on a Firebase Cloud Messaging push that the worker sends
+   to registered devices (`PUT /me/devices`) when the version rises; it downloads, checks the
+   sha256 and installs through PackageInstaller. FCM is free; without `google-services.json` /
+   the server's service-account file the push is off and the periodic check still works.
+   Release signing key lives outside the repo (`~/.config/nexus/`).
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |
