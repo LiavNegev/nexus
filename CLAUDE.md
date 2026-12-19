@@ -3,7 +3,7 @@
 Read this first in every session. Keep it current when stack, structure or rules change.
 
 ## What this is
-**Nexus** (formerly "Home Panel", repo `LiavNegev/nexus`) is a self-hosted "life management" control panel (LAN/VPN, plus `https://nexus.<domain>` behind Cloudflare Access, ADR-023) for a homelab: server stats and
+**Nexus** (formerly "Home Panel", repo `LiavNegev/nexus`) is a self-hosted "life management" control panel (LAN/VPN, plus `https://nexus.<domain>`: direct over Tailscale, or through Cloudflare with a device client certificate, ADR-023/024) for a homelab: server stats and
 container control, an app store, shopping list, Google Calendar, finances (Israeli banks),
 nutrition. v2 (in progress, see `docs/PLAN.md`) adds multi-user workspaces with sharing,
 Google Tasks, Home Assistant, Bambu printer status, per-item sharing with a Shared area (ADR-022; the old "custom spaces" were removed), an OpenAPI contract and an
@@ -29,6 +29,8 @@ Android app.
 ## Where things are
 - Live deployment folder on the server: `~/home-panel` (Compose project `home-panel`).
   **Do not edit or rebuild it.** Development happens in `~/dev/home-panel` (this repo).
+- Direct Tailscale route: `~/infra/nexus-direct` (Compose project `nexus-direct`: Caddy + CoreDNS, ADR-024,
+  guide `docs/deploy/trusted-devices.md`). Device certificates and Cloudflare tokens: `~/.config/nexus-secrets/` (never in the repo).
 - Dev stack: separate Compose project, own DB volume and ports (see `docs/PLAN.md`).
 - Secrets: `.env` only (never committed). Template: `.env.example`.
 - Google: Calendar + Tasks share one connection per user (`calendar_accounts`); Tasks has no tables, `packages/core/src/tasks-store.ts` uses the tasks instance owner's tokens. Server-level OAuth client from env: `google-oauth.ts`, docs in `docs/google-oauth.md`. Tests use `packages/core/src/testing/fake-google.ts` via `GOOGLE_API_BASE_URL`/`GOOGLE_OAUTH_TOKEN_URL`.
@@ -81,7 +83,7 @@ pnpm contract:check              # what CI runs: lint + types up to date
 - Branch per work package → architect review → merge to `main`.
 
 ## Rules (from the owner — always apply)
-1. The panel is reachable from the internet only as `nexus.<domain>` through Cloudflare Tunnel + Cloudflare Access (ADR-023): no router ports, no other public path. Never weaken the Access policy or widen the `/api/v1/*` bypass without the owner.
+1. The panel is reachable from the internet only as `nexus.<domain>` through Cloudflare Tunnel, gated by a device client certificate (WAF mTLS rule; Access bypass) (ADR-023/024), or directly over Tailscale (Caddy + split DNS on the server's tailnet address). No router ports, no other public path. Never weaken the WAF certificate rule, the Access policies, or widen the `/api/v1/*` exemption without the owner.
 2. Never modify the live stack or live DB. A copy of the live DB may be restored into the
    dev stack only, to test migrations; delete the dump afterwards.
 3. Stop and ask before: first push to GitHub; any network/infra change (DNS, reverse proxy,

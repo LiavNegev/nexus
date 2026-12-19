@@ -334,6 +334,39 @@ gets `https://nexus.<domain>` with no router ports opened. This changes rule 1 o
    `https://nexus.<domain>` as a JavaScript origin; keep the LAN ones until cutover.
 8. Applying anything to Cloudflare or the live server waits for the owner's approval.
 
+**ADR-024 Trusted devices: direct over Tailscale, client certificate over the internet (2026-12-19).**
+Owner's decision: the owner's own devices reach `nexus.<domain>` without Cloudflare Access's
+one-time code, while every other device is shut out. This replaces the Access login of ADR-023
+with a device check; rule 1 of CLAUDE.md is updated to match. Guide: `docs/deploy/trusted-devices.md`.
+1. **Tailscale (any network):** split DNS in the tailnet sends only `nexus.<domain>` to a CoreDNS
+   on the server's Tailscale address, which answers with that address. Caddy, bound only to the
+   Tailscale addresses, serves the name with a Let's Encrypt certificate obtained by DNS-01
+   (a Cloudflare token limited to DNS:Edit on the one zone) and proxies to `127.0.0.1:3080`.
+   Cloudflare is not involved. Caddy drops `Cf-Connecting-Ip` from clients; Nexus already trusts
+   the Docker gateway it arrives from (`TRUSTED_PROXY_IPS`). Not exposed on the LAN or internet.
+   Caveat: a device with Android Private DNS (or a browser's own secure DNS) bypasses Tailscale
+   DNS and takes the internet path below instead.
+2. **Internet:** zone-level mTLS (SSL/TLS > Client Certificates, included in the Free plan; the
+   Access mTLS rule is not) is enabled for `nexus.<domain>`. One certificate per device, issued by
+   the Cloudflare-managed CA from a CSR made on the server (the private key never leaves it until
+   it is packed into a password-protected `.p12` for the device). A WAF custom rule blocks
+   `nexus.<domain>` unless `cf.tls_client_auth.cert_verified` and not `cert_revoked`. The Access
+   application keeps its Owner allow policy, plus a Bypass policy for Everyone, so the WAF rule
+   is the gate in front of Nexus's own sign-in (30-day sessions, renewed on use). Caveat found in
+   testing: Chromium browsers do not send client certificates over HTTP/3 (QUIC), which Cloudflare
+   advertises through DNS; on such a browser turn QUIC off (`brave://flags/#enable-quic`), or turn
+   HTTP/3 off for the zone.
+3. **Exception:** `/api/v1/*` is exempt from the certificate rule, so the current Android app keeps
+   working with its bearer token (the same trust model as ADR-023 (a); that bypass application had
+   never been created, so before this ADR the app path was behind Access too). To be closed when
+   the app presents the device certificate (Android KeyChain).
+4. **Revoking a device:** revoke its certificate in SSL/TLS > Client Certificates; the WAF rule
+   checks `cert_revoked`. Undo the whole change: delete the Bypass policy (Access login returns),
+   then the WAF rule.
+5. Rejected: MAC addresses (never leave the local network), Cloudflare One Client/WARP posture (a
+   second VPN app next to Tailscale on Android), a longer Access session (not bound to a device).
+
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |
