@@ -3,6 +3,7 @@ package io.github.liavnegev.nexus
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.snapshotFlow
@@ -21,12 +22,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        // Create the controller here, outside any snapshot: its constructor writes Compose state,
+        // which is forbidden inside snapshotFlow's read-only snapshot (that crashed the app on start).
+        val app = controller
         setContent {
-            NexusApp(controller, version, nexus.updates, onAutoUpdatesOn = { UpdateNotifier.requestPermission(this) })
+            NexusApp(app, version, nexus.updates, onAutoUpdatesOn = { UpdateNotifier.requestPermission(this) })
         }
         // Register this phone for update pushes now and after every sign-in (registration needs the token).
         lifecycleScope.launch {
-            snapshotFlow { controller.token }.distinctUntilChanged().filterNotNull().collect { PushRegistration.sync(this@MainActivity) }
+            snapshotFlow { app.token }.distinctUntilChanged().filterNotNull().collect { PushRegistration.sync(this@MainActivity) }
+        }
+        // The system back gesture/button walks the app's own back stack (module -> Home) and only
+        // leaves the app from the first screen; without this it closed the app from any page.
+        val back = object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = app.back()
+        }
+        onBackPressedDispatcher.addCallback(this, back)
+        lifecycleScope.launch {
+            snapshotFlow { app.backStack.size > 1 }.collect { back.isEnabled = it }
         }
         handleUpdateIntent(intent)
     }

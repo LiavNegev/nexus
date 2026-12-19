@@ -282,6 +282,8 @@ class Repository(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    // Goes to logcat: the one clue when an address "cannot be reached" (no personal data).
+                    println("Nexus: health check of $serverUrl failed: ${e::class.simpleName}: ${e.message}")
                     return HealthCheck.Unreachable
                 }
                 if (r.status == 503) return HealthCheck.Unreachable // reachable but its database is down
