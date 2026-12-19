@@ -74,11 +74,13 @@ import io.github.liavnegev.nexus.ui.modules.Destination
 /**
  * `.card`: 20dp corners, a border at 70%, the surface colour, 20dp padding (`p-5`).
  * With [onClick] the whole card is one tap target, like the web's linked cards.
+ * A card is a block on the web, so it takes the full width unless [fillWidth] is false.
  */
 @Composable
 fun NxCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    fillWidth: Boolean = true,
     padding: PaddingValues = PaddingValues(20.dp),
     spacing: Dp = NexusSpace.md,
     content: @Composable ColumnScope.() -> Unit,
@@ -87,6 +89,7 @@ fun NxCard(
     val shape = RoundedCornerShape(NexusRadius.xl)
     Column(
         modifier
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .clip(shape)
             .background(p.surface)
             .border(1.dp, p.border.copy(alpha = 0.7f), shape)

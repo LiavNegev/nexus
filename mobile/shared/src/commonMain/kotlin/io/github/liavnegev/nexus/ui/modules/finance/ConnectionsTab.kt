@@ -3,6 +3,18 @@
 package io.github.liavnegev.nexus.ui.modules.finance
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import io.github.liavnegev.nexus.theme.NexusRadius
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,16 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,9 +47,6 @@ import io.github.liavnegev.nexus.data.repo.FinanceState
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.Led
-import io.github.liavnegev.nexus.ui.LedTone
-import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.formatInstant
 import io.github.liavnegev.nexus.ui.parseInstantOrNull
 import kotlinx.coroutines.launch
@@ -74,7 +79,7 @@ internal fun ConnectionsTab(model: FinanceModel, state: FinanceState, snackbar: 
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-        Text(stringResource(Res.string.finance_connections_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MutedText(stringResource(Res.string.finance_connections_intro))
         state.connections.forEach { c ->
             ConnectionCard(c, run = { block -> run(block) }, model = model)
         }
@@ -86,7 +91,7 @@ internal fun ConnectionsTab(model: FinanceModel, state: FinanceState, snackbar: 
                 },
             )
         } else {
-            Button(onClick = { adding = true }, modifier = Modifier.align(Alignment.Start)) { Text(stringResource(Res.string.finance_add_connection)) }
+            NxButton(stringResource(Res.string.finance_add_connection), { adding = true }, modifier = Modifier.align(Alignment.Start), icon = Lucide.Plus)
         }
     }
     @Suppress("UNUSED_VARIABLE") val keep = scope
@@ -104,29 +109,31 @@ private fun ConnectionCard(c: FinanceConnection, run: suspend (suspend () -> Fin
         "blocked" -> Res.string.finance_err_blocked; "timeout" -> Res.string.finance_err_timeout; "otp_required" -> Res.string.finance_err_otp_required
         "provider_error" -> Res.string.finance_err_provider_error; else -> Res.string.finance_err_unknown
     }
-    NexusCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+    NxCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(c.label, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    providerName(c.provider) + if (provider?.experimental == true) " · " + stringResource(Res.string.finance_experimental) else "",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(c.label, style = NexusType.cardTitle(c.label))
+                MutedText(providerName(c.provider) + if (provider?.experimental == true) " · " + stringResource(Res.string.finance_experimental) else "")
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                Led(when { c.working -> LedTone.Live; c.status == "ok" -> LedTone.Ok; c.status == "error" -> LedTone.Danger; else -> LedTone.Off })
+            // The web's StatusLine: an icon (spinning while a sync runs) and the status in its tone.
+            val tone = when (c.status) { "ok" -> palette.success; "error" -> palette.danger; else -> palette.muted }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val icon = when { c.working -> Lucide.LoaderCircle; c.status == "ok" -> Lucide.CircleCheck; c.status == "error" -> Lucide.CircleAlert; else -> Lucide.CircleDashed }
+                Icon(icon, null, tint = tone, modifier = Modifier.size(16.dp))
                 Text(
                     stringResource(when (c.status) {
                         "queued" -> Res.string.finance_status_queued; "syncing" -> Res.string.finance_status_syncing
                         "ok" -> Res.string.finance_status_ok; "error" -> Res.string.finance_status_error; else -> Res.string.finance_status_idle
                     }),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = when (c.status) { "ok" -> palette.success; "error" -> palette.danger; else -> MaterialTheme.colorScheme.onSurfaceVariant },
+                    style = MaterialTheme.typography.labelLarge, color = tone,
                 )
             }
         }
         if (c.status == "error") {
-            Column(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(NexusRadius.lg)).background(palette.dangerSoft).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(stringResource(errorKey), style = MaterialTheme.typography.labelLarge, color = palette.danger)
                 c.lastErrorMessage?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = palette.danger) }
             }
@@ -134,7 +141,7 @@ private fun ConnectionCard(c: FinanceConnection, run: suspend (suspend () -> Fin
         val last = parseInstantOrNull(c.lastSuccessAt)
         Text(
             if (last != null) stringResource(Res.string.finance_last_success, formatInstant(last)) else stringResource(Res.string.finance_never_synced),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall, color = palette.muted,
         )
         if (editing && provider != null) {
             CredentialFields(provider, stringResource(Res.string.finance_save_and_sync), onCancel = { editing = false }) { creds ->
@@ -142,29 +149,27 @@ private fun ConnectionCard(c: FinanceConnection, run: suspend (suspend () -> Fin
                 editing = false
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(enabled = !c.working, onClick = { scope.launch { run { model.repo.syncNow(c.id) } } }) { Text(stringResource(Res.string.finance_sync_now)) }
-                OutlinedButton(onClick = { editing = true }) { Text(stringResource(Res.string.finance_update_login)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                NxButton(stringResource(Res.string.finance_sync_now), { scope.launch { run { model.repo.syncNow(c.id) } } }, variant = NxButtonVariant.Outline, enabled = !c.working, icon = Lucide.RefreshCw, modifier = Modifier.weight(1f, fill = false))
+                NxButton(stringResource(Res.string.finance_update_login), { editing = true }, variant = NxButtonVariant.Outline, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.weight(1f))
+                NxIconButton(Lucide.Trash2, stringResource(Res.string.finance_delete) + ": " + c.label, onClick = { confirmDelete = true }, tint = palette.muted)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                    Switch(checked = c.autoSync, onCheckedChange = { on -> scope.launch { run { model.repo.setAutoSync(c.id, on) } } })
-                    Text(stringResource(Res.string.finance_auto_sync))
-                }
-                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.finance_delete), color = palette.danger) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                Switch(checked = c.autoSync, onCheckedChange = { on -> scope.launch { run { model.repo.setAutoSync(c.id, on) } } })
+                Text(stringResource(Res.string.finance_auto_sync), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
+            containerColor = palette.surface,
             text = { Text(stringResource(Res.string.finance_delete_confirm, c.label)) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; scope.launch { run { model.repo.delete(c.id) } } }) {
-                    Text(stringResource(Res.string.finance_delete), color = palette.danger)
-                }
+                NxButton(stringResource(Res.string.finance_delete), { confirmDelete = false; scope.launch { run { model.repo.delete(c.id) } } }, variant = NxButtonVariant.Danger)
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.finance_cancel)) } },
+            dismissButton = { NxButton(stringResource(Res.string.finance_cancel), { confirmDelete = false }, variant = NxButtonVariant.Ghost) },
         )
     }
 }
@@ -176,12 +181,14 @@ private fun ConnectionForm(onCancel: (() -> Unit)?, onSubmit: suspend (FinancePr
     var label by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     val provider = FINANCE_PROVIDERS.first { it.id == providerId }
-    NexusCard(title = stringResource(Res.string.finance_add_connection)) {
-        Text(stringResource(Res.string.finance_provider), style = MaterialTheme.typography.labelLarge)
-        Column {
-            OutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(providerName(provider.id) + if (provider.experimental) " (" + stringResource(Res.string.finance_experimental) + ")" else "")
-            }
+    NxCard {
+        CardTitle(stringResource(Res.string.finance_add_connection))
+        Text(stringResource(Res.string.finance_provider), style = NexusType.label, color = nexusPalette().muted)
+        Box {
+            NxButton(
+                providerName(provider.id) + if (provider.experimental) " (" + stringResource(Res.string.finance_experimental) + ")" else "",
+                { menu = true }, variant = NxButtonVariant.Outline, icon = Lucide.ChevronDown, fullWidth = true,
+            )
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 FINANCE_PROVIDERS.forEach { p ->
                     DropdownMenuItem(text = { Text(providerName(p.id)) }, onClick = { providerId = p.id; menu = false })
@@ -190,9 +197,9 @@ private fun ConnectionForm(onCancel: (() -> Unit)?, onSubmit: suspend (FinancePr
         }
         if (provider.experimental) Text(stringResource(Res.string.finance_experimental_note), style = MaterialTheme.typography.bodySmall, color = nexusPalette().warning)
         val defaultLabel = providerName(provider.id)
-        OutlinedTextField(
+        NxTextField(
             value = label, onValueChange = { label = it.take(60) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(Res.string.finance_label)) }, placeholder = { Text(defaultLabel) },
+            label = stringResource(Res.string.finance_label), placeholder = defaultLabel,
         )
         // Switching institution gives a fresh, empty form.
         androidx.compose.runtime.key(provider.id) {
@@ -211,24 +218,24 @@ private fun CredentialFields(provider: FinanceProvider, submitLabel: String, onC
     val values = remember { mutableStateOf(mapOf<String, String>()) }
     var busy by remember { mutableStateOf(false) }
     provider.fields.forEach { f ->
-        OutlinedTextField(
+        NxTextField(
             value = values.value[f.name].orEmpty(),
             onValueChange = { values.value = values.value + (f.name to it.take(200)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(fieldLabel(f.name))) },
+            label = stringResource(fieldLabel(f.name)),
             visualTransformation = if (f.secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (f.secret) KeyboardType.Password else KeyboardType.Text, autoCorrectEnabled = false),
         )
     }
-    Text(stringResource(Res.string.finance_credentials_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(Res.string.finance_credentials_note), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
     val ready = provider.fields.all { values.value[it.name].orEmpty().isNotEmpty() }
     Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        Button(enabled = ready && !busy, onClick = {
+        NxButton(submitLabel, {
             busy = true
             scope.launch {
                 try { onSubmit(provider.fields.associate { it.name to values.value[it.name].orEmpty() }) } finally { busy = false }
             }
-        }) { Text(submitLabel) }
-        if (onCancel != null) OutlinedButton(onClick = onCancel) { Text(stringResource(Res.string.finance_cancel)) }
+        }, enabled = ready && !busy)
+        if (onCancel != null) NxButton(stringResource(Res.string.finance_cancel), onCancel, variant = NxButtonVariant.Outline)
     }
 }

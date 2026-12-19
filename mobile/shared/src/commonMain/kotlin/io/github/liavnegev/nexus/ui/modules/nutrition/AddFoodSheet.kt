@@ -4,6 +4,15 @@ package io.github.liavnegev.nexus.ui.modules.nutrition
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,15 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,19 +92,19 @@ internal fun AddFoodSheet(model: NutritionModel, data: NutritionDay, meal: Strin
     var picked by remember { mutableStateOf<Candidate?>(null) }
     var manual by remember { mutableStateOf(false) }
     val results = remember(data, language, query) { buildCandidates(data, language, query) }
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = nexusPalette().surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = NexusSpace.lg).padding(bottom = NexusSpace.xl).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-            Text(stringResource(Res.string.nutrition_add_to, mealName(meal)), style = MaterialTheme.typography.titleLarge)
+            stringResource(Res.string.nutrition_add_to, mealName(meal)).let { Text(it, style = NexusType.pageTitle(it)) }
             val p = picked
             when {
                 p != null -> AmountStep(model, p, meal, onBack = { picked = null }, onDone = onClose)
                 manual -> ManualStep(model, meal, query, onBack = { manual = false }, onDone = onClose)
                 else -> {
-                    OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text(stringResource(Res.string.nutrition_search_placeholder)) }, label = { Text(stringResource(Res.string.nutrition_search)) })
+                    NxTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.nutrition_search_placeholder), label = stringResource(Res.string.nutrition_search), leadingIcon = { Icon(Lucide.Search, null, tint = nexusPalette().muted, modifier = Modifier.size(18.dp)) })
                     results.forEach { c -> CandidateRow(c) { picked = c } }
-                    if (results.isEmpty()) Text(stringResource(Res.string.nutrition_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { manual = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.nutrition_manual)) }
-                    Text(stringResource(Res.string.nutrition_builtin_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (results.isEmpty()) MutedText(stringResource(Res.string.nutrition_no_results))
+                    NxButton(stringResource(Res.string.nutrition_manual), { manual = true }, variant = NxButtonVariant.Outline, icon = Lucide.Plus, fullWidth = true)
+                    MutedText(stringResource(Res.string.nutrition_builtin_note))
                 }
             }
         }
@@ -112,16 +116,16 @@ private fun CandidateRow(c: Candidate, onPick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onPick).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
         Text(c.emoji ?: "🍽️", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.weight(1f)) {
-            Text(c.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(kcalText(kotlin.math.floor(c.per.calories + 0.5)) + " " + basisText(c.unit, c.unitLabel) + " · " + macroLine(c.per.protein, c.per.carbs, c.per.fat), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(c.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(kcalText(kotlin.math.floor(c.per.calories + 0.5)) + " " + basisText(c.unit, c.unitLabel) + " · " + macroLine(c.per.protein, c.per.carbs, c.per.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
         }
-        if (c.source != "builtin") Text(stringResource(if (c.source == "recent") Res.string.nutrition_source_recent else Res.string.nutrition_source_mine), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (c.source != "builtin") Text(stringResource(if (c.source == "recent") Res.string.nutrition_source_recent else Res.string.nutrition_source_mine), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
     }
 }
 
 @Composable
 private fun BackLink(onBack: () -> Unit) {
-    TextButton(onClick = onBack) { Text(stringResource(Res.string.nutrition_back_to_search)) }
+    NxButton(stringResource(Res.string.nutrition_back_to_search), onBack, variant = NxButtonVariant.Ghost, icon = Lucide.ChevronLeft)
 }
 
 @Composable
@@ -129,9 +133,9 @@ private fun TotalsRow(t: Nutrients?) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         @Composable fun cell(value: String, label: String, color: androidx.compose.ui.graphics.Color) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.titleMedium.merge(NexusNumbers), color = color)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = NexusType.label, color = nexusPalette().muted)
         }
-        cell(t?.let { displayNumber(it.calories) } ?: "–", stringResource(Res.string.nutrition_kcal_unit), MaterialTheme.colorScheme.onSurface)
+        cell(t?.let { displayNumber(it.calories) } ?: "–", stringResource(Res.string.nutrition_kcal_unit), nexusPalette().text)
         cell(t?.let { displayNumber(it.protein) } ?: "–", stringResource(Res.string.nutrition_macro_protein), macroColor("protein"))
         cell(t?.let { displayNumber(it.carbs) } ?: "–", stringResource(Res.string.nutrition_macro_carbs), macroColor("carbs"))
         cell(t?.let { displayNumber(it.fat) } ?: "–", stringResource(Res.string.nutrition_macro_fat), macroColor("fat"))
@@ -154,24 +158,27 @@ private fun AmountStep(model: NutritionModel, c: Candidate, initialMeal: String,
         Text(c.emoji ?: "🍽️", style = MaterialTheme.typography.headlineMedium)
         Column {
             Text(c.name, style = MaterialTheme.typography.titleMedium)
-            Text(kcalText(kotlin.math.floor(c.per.calories + 0.5)) + " " + basisText(c.unit, c.unitLabel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(kcalText(kotlin.math.floor(c.per.calories + 0.5)) + " " + basisText(c.unit, c.unitLabel), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
         }
     }
-    OutlinedTextField(
+    NxTextField(
         amount, { amount = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(Res.string.nutrition_amount_in, unitName(c.unit, c.unitLabel))) },
+        label = stringResource(Res.string.nutrition_amount_in, unitName(c.unit, c.unitLabel)),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        amountPresets(c.unit, c.serving).forEach { p -> FilterChip(value == p, { amount = plainNumber(p) }, label = { Text(amountText(p, c.unit, c.unitLabel)) }) }
+    // Quick amounts: the chosen one is outlined, the rest are plain; typing a custom amount selects none.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+        amountPresets(c.unit, c.serving).forEach { p ->
+            NxButton(amountText(p, c.unit, c.unitLabel), { amount = plainNumber(p) }, variant = if (value == p) NxButtonVariant.Outline else NxButtonVariant.Ghost)
+        }
     }
     TotalsRow(totals)
     MealChooser(meal) { meal = it }
     if (canSave) Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(saveFood, { saveFood = it }); Text(stringResource(Res.string.nutrition_save_to_mine))
+        Checkbox(saveFood, { saveFood = it }, colors = CheckboxDefaults.colors(checkedColor = nexusPalette().accent, checkmarkColor = nexusPalette().accentFg)); Text(stringResource(Res.string.nutrition_save_to_mine))
     }
-    error?.let { Text(errorText(it), color = MaterialTheme.colorScheme.error) }
-    Button(enabled = !busy && totals != null, modifier = Modifier.fillMaxWidth(), onClick = {
+    error?.let { Text(errorText(it), color = nexusPalette().danger) }
+    NxButton(stringResource(Res.string.nutrition_add_to, mealName(meal)), fullWidth = true, enabled = !busy && totals != null, onClick = {
         busy = true
         scope.launch {
             val r = model.mutate { shown ->
@@ -186,7 +193,7 @@ private fun AmountStep(model: NutritionModel, c: Candidate, initialMeal: String,
             busy = false
             if (r == null) onDone() else error = r
         }
-    }) { Text(stringResource(Res.string.nutrition_add_to, mealName(meal))) }
+    })
 }
 
 /** Free entry: values per serving, or per 100 g with an amount. */
@@ -212,20 +219,17 @@ private fun ManualStep(model: NutritionModel, initialMeal: String, initialName: 
     val serving = stringResource(Res.string.nutrition_serving)
     val gramShort = stringResource(Res.string.nutrition_grams_short)
     BackLink(onBack)
-    OutlinedTextField(name, { name = it.take(80) }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.nutrition_food_name)) })
-    Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        FilterChip(!per100, { per100 = false }, label = { Text(stringResource(Res.string.nutrition_per_serving)) })
-        FilterChip(per100, { per100 = true }, label = { Text(stringResource(Res.string.nutrition_per100)) })
-    }
+    NxTextField(name, { name = it.take(80) }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_food_name))
+    NxSegmented(listOf(false to stringResource(Res.string.nutrition_per_serving), true to stringResource(Res.string.nutrition_per100)), per100, { per100 = it })
     NumberField(cal, stringResource(Res.string.nutrition_kcal_unit)) { cal = it }
     NumberField(pro, stringResource(Res.string.nutrition_macro_protein) + " ($gramShort)") { pro = it }
     NumberField(carb, stringResource(Res.string.nutrition_macro_carbs) + " ($gramShort)") { carb = it }
     NumberField(fat, stringResource(Res.string.nutrition_macro_fat) + " ($gramShort)") { fat = it }
     if (per100) NumberField(amount, stringResource(Res.string.nutrition_amount_in, stringResource(Res.string.nutrition_unit_g))) { amount = it }
     MealChooser(meal) { meal = it }
-    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(saveFood, { saveFood = it }); Text(stringResource(Res.string.nutrition_save_to_mine)) }
-    error?.let { Text(errorText(it), color = MaterialTheme.colorScheme.error) }
-    Button(enabled = !busy && valid, modifier = Modifier.fillMaxWidth(), onClick = {
+    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(saveFood, { saveFood = it }, colors = CheckboxDefaults.colors(checkedColor = nexusPalette().accent, checkmarkColor = nexusPalette().accentFg)); Text(stringResource(Res.string.nutrition_save_to_mine)) }
+    error?.let { Text(errorText(it), color = nexusPalette().danger) }
+    NxButton(stringResource(Res.string.nutrition_add_to, mealName(meal)), fullWidth = true, enabled = !busy && valid, onClick = {
         busy = true
         scope.launch {
             val r = model.mutate { shown ->
@@ -237,12 +241,12 @@ private fun ManualStep(model: NutritionModel, initialMeal: String, initialName: 
             busy = false
             if (r == null) onDone() else error = r
         }
-    }) { Text(stringResource(Res.string.nutrition_add_to, mealName(meal))) }
+    })
 }
 
 @Composable
 internal fun NumberField(value: String, label: String, onChange: (String) -> Unit) {
-    OutlinedTextField(value, onChange, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(label) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+    NxTextField(value, onChange, singleLine = true, modifier = Modifier.fillMaxWidth(), label = label, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
 
 /** The web guesses a food emoji from its name (shopping-emoji); the app lets the server's list stand and uses a plate. */

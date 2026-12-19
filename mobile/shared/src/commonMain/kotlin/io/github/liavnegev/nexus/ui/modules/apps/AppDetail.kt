@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,9 +47,12 @@ import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LabelValueRow
 import io.github.liavnegev.nexus.ui.LocalUiLanguage
-import io.github.liavnegev.nexus.ui.NexusCard
-import io.github.liavnegev.nexus.ui.modules.shared.ErrorLine
-import io.github.liavnegev.nexus.ui.modules.shared.MutedText
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxTextField
 import io.github.liavnegev.nexus.ui.modules.shared.PageColumn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -110,12 +109,12 @@ fun AppDetail(apps: AppsRepository, app: StoreApp, onChanged: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
             AppAvatar(app, 56)
             Column(Modifier.weight(1f)) {
-                Text(app.name, style = MaterialTheme.typography.headlineSmall)
+                Text(app.name, style = io.github.liavnegev.nexus.theme.NexusType.pageTitle(app.name))
                 MutedText(app.tagline.pick(lang))
                 StateBadge(app)
             }
         }
-        NexusCard {
+        NxCard {
             Text(app.description.pick(lang))
             app.suggestion?.let { Text(it.pick(lang), style = MaterialTheme.typography.bodyMedium, color = nexusPalette().text) }
             if (app.state == "running-elsewhere" && app.install == null) Text(stringResource(Res.string.apps_running_elsewhere_hint), color = nexusPalette().warning, style = MaterialTheme.typography.bodyMedium)
@@ -125,7 +124,7 @@ fun AppDetail(apps: AppsRepository, app: StoreApp, onChanged: () -> Unit) {
                 val uri = LocalUriHandler.current
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     MutedText(stringResource(Res.string.apps_homepage))
-                    TextButton(onClick = { uri.openUri(app.homepage) }) { Text(app.homepage.substringAfter("://").substringBefore('/')) }
+                    NxButton(app.homepage.substringAfter("://").substringBefore('/'), { uri.openUri(app.homepage) }, variant = NxButtonVariant.Ghost, icon = Lucide.ExternalLink)
                 }
             }
             app.notes?.let { Text(stringResource(Res.string.apps_first_steps) + ": " + it.pick(lang), style = MaterialTheme.typography.bodyMedium) }
@@ -145,9 +144,9 @@ fun AppDetail(apps: AppsRepository, app: StoreApp, onChanged: () -> Unit) {
 @Composable
 private fun JobLog(job: AppJob) {
     val p = nexusPalette()
-    NexusCard {
+    NxCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(Res.string.apps_log, actionLabel(job.action)), style = MaterialTheme.typography.titleSmall)
+            AppsCardTitle(stringResource(Res.string.apps_log, actionLabel(job.action)))
             Text(
                 stringResource(when (job.status) { "done" -> Res.string.apps_job_done; "failed" -> Res.string.apps_job_failed; "running" -> Res.string.apps_job_running; else -> Res.string.apps_job_queued }),
                 color = when (job.status) { "failed" -> p.danger; "done" -> p.success; else -> p.warning }, style = MaterialTheme.typography.labelLarge,
@@ -163,7 +162,7 @@ private fun JobLog(job: AppJob) {
                 modifier = Modifier.fillMaxWidth().height(220.dp).verticalScroll(scroll),
             )
         }
-        job.error?.let { ErrorLine(it) }
+        job.error?.let { AppsError(it) }
     }
 }
 
@@ -181,10 +180,10 @@ private fun actionLabel(a: String) = stringResource(
 
 @Composable
 private fun PasswordField(value: String, onChange: (String) -> Unit, label: String, hint: String? = null) {
-    OutlinedTextField(
-        value = value, onValueChange = { onChange(it.take(256)) }, label = { Text(label) }, singleLine = true,
+    NxTextField(
+        value = value, onValueChange = { onChange(it.take(256)) }, label = label, singleLine = true,
         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        supportingText = hint?.let { { Text(it) } }, modifier = Modifier.fillMaxWidth(),
+        supportingText = hint, modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -200,19 +199,21 @@ private fun Install(apps: AppsRepository, app: StoreApp, busy: Boolean, onQueued
     val portResult = parsePort(port)
     val valid = installFormValid(app.fields, values) && portResult.isSuccess && password.isNotEmpty()
 
-    NexusCard(title = stringResource(if (app.install?.status == "failed") Res.string.apps_retry_install else Res.string.apps_install)) {
+    NxCard {
+        AppsCardTitle(stringResource(if (app.install?.status == "failed") Res.string.apps_retry_install else Res.string.apps_install))
         app.fields.forEach { f -> FieldInput(f, lang, values[f.key]) { values[f.key] = it } }
         if (app.webPortFixed) MutedText(stringResource(Res.string.apps_port_fixed, app.defaultWebPort))
-        else OutlinedTextField(
+        else NxTextField(
             value = port, onValueChange = { port = it.filter(Char::isDigit).take(5) }, singleLine = true,
-            label = { Text(stringResource(Res.string.apps_port)) }, placeholder = { Text(app.defaultWebPort.toString()) },
-            supportingText = { Text(stringResource(Res.string.apps_port_hint)) },
+            label = stringResource(Res.string.apps_port), placeholder = app.defaultWebPort.toString(),
+            supportingText = stringResource(Res.string.apps_port_hint),
             isError = portResult.isFailure, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
         )
         PasswordField(password, { password = it }, stringResource(Res.string.apps_password), stringResource(Res.string.apps_password_hint))
-        error?.let { ErrorLine(stringResource(errorRes(it))) }
-        Button(
-            enabled = valid && !busy && !sending, modifier = Modifier.fillMaxWidth(),
+        error?.let { AppsError(stringResource(errorRes(it))) }
+        NxButton(
+            stringResource(Res.string.apps_install),
+            enabled = valid && !busy && !sending, fullWidth = true, icon = Lucide.Download,
             onClick = {
                 scope.launch {
                     sending = true; error = null
@@ -225,7 +226,7 @@ private fun Install(apps: AppsRepository, app: StoreApp, busy: Boolean, onQueued
                     finally { sending = false }
                 }
             },
-        ) { Text(stringResource(Res.string.apps_install)) }
+        )
     }
 }
 
@@ -248,9 +249,9 @@ private fun FieldInput(f: AppField, lang: String, value: FieldValue?, onChange: 
             }
         }
         "password" -> PasswordField((value as? FieldValue.Text)?.value.orEmpty(), { onChange(FieldValue.Text(it)) }, label)
-        else -> OutlinedTextField(
+        else -> NxTextField(
             value = (value as? FieldValue.Text)?.value.orEmpty(), onValueChange = { onChange(FieldValue.Text(it.take(f.maxLength ?: 64))) },
-            label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = label, singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -271,21 +272,22 @@ private fun Manage(apps: AppsRepository, app: StoreApp, busy: Boolean, onQueued:
             catch (e: Exception) { error = codeOf(e) }
         }
     }
-    NexusCard(title = stringResource(Res.string.apps_manage)) {
+    NxCard {
+        AppsCardTitle(stringResource(Res.string.apps_manage))
         if (web != null && install.status == "running") {
-            Button(onClick = { uri.openUri(appAddress(apps.serverBase, web)) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.apps_open_app)) }
+            NxButton(stringResource(Res.string.apps_open_app), { uri.openUri(appAddress(apps.serverBase, web)) }, fullWidth = true, icon = Lucide.ExternalLink)
         }
         install.ports.forEach { (name, port) -> LabelValueRow(stringResource(Res.string.apps_port_named, name), port.toString()) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-            if (install.status == "stopped") OutlinedButton({ run("start") }, Modifier.weight(1f), enabled = !busy) { Text(stringResource(Res.string.apps_action_start)) }
-            else OutlinedButton({ run("stop") }, Modifier.weight(1f), enabled = !busy) { Text(stringResource(Res.string.apps_action_stop)) }
-            OutlinedButton({ run("restart") }, Modifier.weight(1f), enabled = !busy && install.status != "stopped") { Text(stringResource(Res.string.apps_action_restart)) }
+            if (install.status == "stopped") NxButton(stringResource(Res.string.apps_action_start), { run("start") }, Modifier.weight(1f), variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Play)
+            else NxButton(stringResource(Res.string.apps_action_stop), { run("stop") }, Modifier.weight(1f), variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Square)
+            NxButton(stringResource(Res.string.apps_action_restart), { run("restart") }, Modifier.weight(1f), variant = NxButtonVariant.Outline, enabled = !busy && install.status != "stopped", icon = Lucide.RotateCw)
         }
         // The one orange action: updating when a newer image waits.
-        if (app.updateAvailable) Button({ run("update") }, Modifier.fillMaxWidth(), enabled = !busy) { Text(stringResource(Res.string.apps_update_now)) }
-        else OutlinedButton({ run("update") }, Modifier.fillMaxWidth(), enabled = !busy) { Text(stringResource(Res.string.apps_action_update)) }
+        if (app.updateAvailable) NxButton(stringResource(Res.string.apps_update_now), { run("update") }, fullWidth = true, enabled = !busy, icon = Lucide.ArrowUpCircle)
+        else NxButton(stringResource(Res.string.apps_action_update), { run("update") }, fullWidth = true, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.ArrowUpCircle)
         MutedText(stringResource(if (app.updateAvailable) Res.string.apps_update_waiting else Res.string.apps_update_hint))
-        error?.let { ErrorLine(stringResource(errorRes(it))) }
+        error?.let { AppsError(stringResource(errorRes(it))) }
     }
 }
 
@@ -298,20 +300,22 @@ private fun Uninstall(apps: AppsRepository, app: StoreApp, busy: Boolean, onQueu
     var error by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
     val nameOk = uninstallNameOk(deleteData, confirmName, app.name)
-    NexusCard(title = stringResource(Res.string.apps_uninstall)) {
+    NxCard {
+        AppsCardTitle(stringResource(Res.string.apps_uninstall))
         MutedText(stringResource(Res.string.apps_uninstall_hint))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(deleteData, { deleteData = it })
             Text(stringResource(Res.string.apps_delete_data), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         }
-        if (deleteData) OutlinedTextField(
+        if (deleteData) NxTextField(
             value = confirmName, onValueChange = { confirmName = it }, singleLine = true,
-            label = { Text(stringResource(Res.string.apps_type_name, app.name)) }, modifier = Modifier.fillMaxWidth(),
+            label = stringResource(Res.string.apps_type_name, app.name), modifier = Modifier.fillMaxWidth(),
         )
         PasswordField(password, { password = it }, stringResource(Res.string.apps_password))
-        error?.let { ErrorLine(stringResource(errorRes(it))) }
-        OutlinedButton(
-            enabled = password.isNotEmpty() && nameOk && !busy && !sending, modifier = Modifier.fillMaxWidth(),
+        error?.let { AppsError(stringResource(errorRes(it))) }
+        NxButton(
+            stringResource(if (deleteData) Res.string.apps_uninstall_delete else Res.string.apps_uninstall),
+            enabled = password.isNotEmpty() && nameOk && !busy && !sending, fullWidth = true, variant = NxButtonVariant.Danger, icon = Lucide.Trash2,
             onClick = {
                 scope.launch {
                     sending = true; error = null
@@ -322,6 +326,9 @@ private fun Uninstall(apps: AppsRepository, app: StoreApp, busy: Boolean, onQueu
                     finally { sending = false }
                 }
             },
-        ) { Text(stringResource(if (deleteData) Res.string.apps_uninstall_delete else Res.string.apps_uninstall), color = nexusPalette().danger) }
+        )
     }
 }
+
+@Composable
+private fun AppsError(text: String) = Text(text, color = nexusPalette().danger, style = MaterialTheme.typography.bodyMedium)

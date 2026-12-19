@@ -2,7 +2,13 @@
 
 package io.github.liavnegev.nexus.ui.modules.shopping
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,17 +22,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
@@ -111,10 +106,21 @@ import io.github.liavnegev.nexus.resources.shopping_tab_catalog
 import io.github.liavnegev.nexus.resources.shopping_tab_list
 import io.github.liavnegev.nexus.resources.shopping_tab_sections
 import io.github.liavnegev.nexus.theme.NexusNumbers
+import io.github.liavnegev.nexus.theme.NexusRadius
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxDivider
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
+import io.github.liavnegev.nexus.ui.modules.m1.M1RoundCheck
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
 import io.github.liavnegev.nexus.ui.modules.m1.M1Access
@@ -163,39 +169,43 @@ fun ShoppingScreen(ctx: ModuleContext) {
         title = stringResource(Res.string.module_shopping),
         offlineSinceMs = model.offlineSinceMs,
         actions = {
-            TextButton(onClick = { storeMode = !storeMode; tab = 0 }) {
-                Text(stringResource(if (storeMode) Res.string.shopping_exit_store_mode else Res.string.shopping_store_mode))
-            }
+            // Store mode is a page-level toggle: an icon in the bar, described for screen readers.
+            NxIconButton(
+                if (storeMode) Lucide.X else Lucide.Store,
+                stringResource(if (storeMode) Res.string.shopping_exit_store_mode else Res.string.shopping_store_mode),
+                onClick = { storeMode = !storeMode; tab = 0 },
+            )
         },
     ) {
         SharedBanner(access)
         if (model.pending.isNotEmpty()) {
-            Surface(color = nexusPalette().warningSoft, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(Res.string.shopping_pending_sync, model.pending.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm),
-                )
+            Row(
+                Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.xs).fillMaxWidth()
+                    .clip(RoundedCornerShape(NexusRadius.lg)).background(nexusPalette().warningSoft)
+                    .padding(horizontal = NexusSpace.md, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm),
+            ) {
+                Icon(Lucide.CloudOff, contentDescription = null, tint = nexusPalette().warning, modifier = Modifier.size(16.dp))
+                Text(stringResource(Res.string.shopping_pending_sync, model.pending.size), style = MaterialTheme.typography.labelLarge, color = nexusPalette().warning)
             }
         }
         if (!storeMode) {
-            Row(Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm), horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                for (t in tabs) {
-                    FilterChip(
-                        selected = tab == t,
-                        onClick = { tab = t },
-                        label = { Text(stringResource(listOf(Res.string.shopping_tab_list, Res.string.shopping_tab_catalog, Res.string.shopping_tab_sections)[t])) },
-                    )
-                }
-            }
+            val labels = listOf(Res.string.shopping_tab_list, Res.string.shopping_tab_catalog, Res.string.shopping_tab_sections)
+            NxSegmented(
+                options = tabs.map { it to stringResource(labels[it]) },
+                selected = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm),
+            )
         }
         PullToRefreshBox(isRefreshing = model.loading, onRefresh = { model.refresh() }, modifier = Modifier.weight(1f)) {
             when {
-                data == null && model.loadFailed -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(NexusSpace.lg)) {
+                data == null && model.loadFailed -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg)) {
                     item { M1ErrorBanner(stringResource(Res.string.shopping_error), onRetry = { model.refresh() }) }
                 }
-                data == null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(NexusSpace.lg)) {
-                    item { Text(stringResource(Res.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                data == null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg)) {
+                    item { MutedText(stringResource(Res.string.loading)) }
                 }
                 storeMode || tab == 0 -> ListTab(model, data, access, storeMode)
                 tab == 1 -> CatalogTab(model, data, access)
@@ -212,18 +222,17 @@ private fun errorText(e: ShopError) = stringResource(if (e == ShopError.NameTake
 
 @Composable
 private fun FinishBar(model: ShoppingModel, data: ShoppingData, inCart: Int) {
-    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(NexusSpace.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+    // The web's floating finish card, pinned above the bottom edge.
+    NxCard(Modifier.fillMaxWidth().padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm), padding = PaddingValues(NexusSpace.md)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(Res.string.shopping_remaining, ShoppingLogic.onListCount(data) - inCart, inCart),
                     style = MaterialTheme.typography.labelLarge.merge(NexusNumbers),
                 )
-                Text(stringResource(Res.string.shopping_finish_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MutedText(stringResource(Res.string.shopping_finish_hint), maxLines = 1)
             }
-            Button(onClick = { model.run { finish() } }, enabled = !model.busy && model.pending.isEmpty()) {
-                Text(stringResource(Res.string.shopping_finish, inCart))
-            }
+            NxButton(stringResource(Res.string.shopping_finish, inCart), { model.run { finish() } }, enabled = !model.busy && model.pending.isEmpty(), icon = Lucide.Check)
         }
     }
 }
@@ -236,7 +245,7 @@ private fun ListTab(model: ShoppingModel, data: ShoppingData, access: M1Access, 
     val due = ShoppingLogic.due(data)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(NexusSpace.lg),
+        contentPadding = PaddingValues(NexusSpace.lg),
         verticalArrangement = Arrangement.spacedBy(NexusSpace.lg),
     ) {
         if (!storeMode && access.canEdit) item { AddForm(model, data) }
@@ -244,7 +253,7 @@ private fun ListTab(model: ShoppingModel, data: ShoppingData, access: M1Access, 
         if (!storeMode && access.canEdit && due.isNotEmpty()) item { Suggestions(model, due) }
         if (groups.isEmpty()) {
             item {
-                NexusCard { Text(stringResource(if (storeMode) Res.string.shopping_empty_store else Res.string.shopping_empty_list), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                NxCard { MutedText(stringResource(if (storeMode) Res.string.shopping_empty_store else Res.string.shopping_empty_list)) }
             }
         }
         for (group in groups) {
@@ -253,11 +262,13 @@ private fun ListTab(model: ShoppingModel, data: ShoppingData, access: M1Access, 
                     Text(
                         listOfNotNull(group.category?.displayEmoji, group.category?.name ?: stringResource(Res.string.shopping_no_section)).joinToString(" "),
                         style = if (storeMode) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = nexusPalette().muted,
+                        modifier = Modifier.padding(horizontal = NexusSpace.xs),
                     )
-                    NexusCard {
+                    // Rows run edge to edge inside the card, split by thin rules (web: `card divide-y p-0`).
+                    NxCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
                         group.items.forEachIndexed { i, item ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            if (i > 0) NxDivider()
                             ItemRow(item, large = storeMode, canEdit = access.canEdit, canRemove = access.canEdit && !storeMode, model = model)
                         }
                     }
@@ -270,42 +281,35 @@ private fun ListTab(model: ShoppingModel, data: ShoppingData, access: M1Access, 
 @Composable
 private fun ItemRow(item: ShopItem, large: Boolean, canEdit: Boolean, canRemove: Boolean, model: ShoppingModel) {
     val checked = item.state == ShopItemState.IN_CART
-    Row(
-        Modifier.fillMaxWidth()
-            .clickable(enabled = canEdit) { model.setItemState(item.id, if (checked) ShopItemState.NEEDED else ShopItemState.IN_CART) },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm),
-    ) {
-        // Checked is drawn in the text colour, not orange: orange is kept for the main action.
-        Checkbox(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = canEdit,
-            colors = CheckboxDefaults.colors(
-                checkedColor = MaterialTheme.colorScheme.onSurface,
-                checkmarkColor = MaterialTheme.colorScheme.surface,
-                uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        )
-        item.displayEmoji?.let { Text(it, fontSize = if (large) 24.sp else 20.sp, modifier = Modifier.alpha(if (checked) 0.5f else 1f)) }
-        Text(
-            item.name,
-            style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
-            color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            textDecoration = if (checked) TextDecoration.LineThrough else null,
-            modifier = Modifier.weight(1f).padding(vertical = if (large) NexusSpace.md else NexusSpace.sm),
-        )
-        item.quantity?.let {
-            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
-                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = NexusSpace.sm, vertical = 2.dp))
+    val p = nexusPalette()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f)
+                .clickable(enabled = canEdit) { model.setItemState(item.id, if (checked) ShopItemState.NEEDED else ShopItemState.IN_CART) }
+                .padding(horizontal = NexusSpace.lg, vertical = if (large) NexusSpace.lg else NexusSpace.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NexusSpace.md),
+        ) {
+            M1RoundCheck(checked, enabled = canEdit, size = if (large) 28.dp else 24.dp)
+            item.displayEmoji?.let { Text(it, fontSize = if (large) 24.sp else 20.sp, modifier = Modifier.alpha(if (checked) 0.5f else 1f)) }
+            Text(
+                item.name,
+                style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                color = if (checked) p.muted else p.text,
+                textDecoration = if (checked) TextDecoration.LineThrough else null,
+                modifier = Modifier.weight(1f),
+            )
+            item.quantity?.let {
+                Text(
+                    it, style = MaterialTheme.typography.bodyMedium, color = if (checked) p.muted else p.text,
+                    modifier = Modifier.clip(RoundedCornerShape(NexusRadius.md)).background(p.surface2).padding(horizontal = NexusSpace.sm, vertical = 2.dp),
+                )
             }
         }
         if (canRemove) {
             val label = stringResource(Res.string.shopping_remove)
-            // The cross alone says nothing to a screen reader: the label travels as its description.
-            TextButton(onClick = { model.setItemState(item.id, ShopItemState.OFF) }, modifier = Modifier.semanticsLabel(label + ": " + item.name)) {
-                Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            // The cross alone says nothing to a screen reader: the item name travels with the label.
+            NxIconButton(Lucide.X, label + ": " + item.name, onClick = { model.setItemState(item.id, ShopItemState.OFF) }, tint = p.muted)
         }
     }
 }
@@ -326,21 +330,19 @@ private fun AddForm(model: ShoppingModel, data: ShoppingData) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        OutlinedTextField(
+        NxTextField(
             value = name,
             onValueChange = { if (it.length <= 80) name = it },
-            placeholder = { Text(stringResource(Res.string.shopping_add_placeholder)) },
-            singleLine = true,
+            placeholder = stringResource(Res.string.shopping_add_placeholder),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
+            NxTextField(
                 value = quantity,
                 onValueChange = { if (it.length <= 40) quantity = it },
-                placeholder = { Text(stringResource(Res.string.shopping_quantity)) },
-                singleLine = true,
+                placeholder = stringResource(Res.string.shopping_quantity),
                 modifier = Modifier.weight(0.4f),
             )
             M1Dropdown(
@@ -351,7 +353,7 @@ private fun AddForm(model: ShoppingModel, data: ShoppingData) {
                 modifier = Modifier.weight(0.6f),
             )
         }
-        Button(onClick = { submit() }, enabled = name.isNotBlank() && !model.busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.shopping_add)) }
+        NxButton(stringResource(Res.string.shopping_add), { submit() }, enabled = name.isNotBlank() && !model.busy, icon = Lucide.Plus, fullWidth = true)
     }
 }
 
@@ -365,16 +367,17 @@ private fun lastBoughtText(iso: String?): String {
 
 @Composable
 private fun Suggestions(model: ShoppingModel, due: List<ShopItem>) {
-    NexusCard(title = stringResource(Res.string.shopping_suggestions)) {
-        Text(stringResource(Res.string.shopping_suggestions_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    NxCard {
+        SectionHeader(stringResource(Res.string.shopping_suggestions))
+        MutedText(stringResource(Res.string.shopping_suggestions_hint))
         due.forEach { item ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NxDivider()
             Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
                 Text(listOfNotNull(item.displayEmoji, item.name).joinToString(" "), style = MaterialTheme.typography.bodyLarge)
-                if (item.lastPurchasedAt != null) Text(lastBoughtText(item.lastPurchasedAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (item.lastPurchasedAt != null) MutedText(lastBoughtText(item.lastPurchasedAt))
                 Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                    OutlinedButton(onClick = { model.run { snooze(item.id) } }, enabled = !model.busy) { Text(stringResource(Res.string.shopping_still_have)) }
-                    Button(onClick = { model.setItemState(item.id, ShopItemState.NEEDED) }) { Text(stringResource(Res.string.shopping_add_to_list)) }
+                    NxButton(stringResource(Res.string.shopping_still_have), { model.run { snooze(item.id) } }, variant = NxButtonVariant.Outline, enabled = !model.busy)
+                    NxButton(stringResource(Res.string.shopping_add_to_list), { model.setItemState(item.id, ShopItemState.NEEDED) }, icon = Lucide.Plus)
                 }
             }
         }
@@ -407,46 +410,43 @@ private fun CatalogTab(model: ShoppingModel, data: ShoppingData, access: M1Acces
     val noSection = stringResource(Res.string.shopping_no_section)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(NexusSpace.lg),
+        contentPadding = PaddingValues(NexusSpace.lg),
         verticalArrangement = Arrangement.spacedBy(NexusSpace.sm),
     ) {
         item {
-            OutlinedTextField(
+            NxTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(stringResource(Res.string.shopping_search)) },
-                singleLine = true,
+                placeholder = stringResource(Res.string.shopping_search),
+                leadingIcon = { Icon(Lucide.Search, contentDescription = null, tint = nexusPalette().muted, modifier = Modifier.size(18.dp)) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         model.error?.let { e -> item { M1ErrorBanner(errorText(e)) } }
         if (items.isEmpty()) {
-            item { NexusCard { Text(stringResource(if (data.items.isEmpty()) Res.string.shopping_empty_catalog else Res.string.shopping_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            item { NxCard { MutedText(stringResource(if (data.items.isEmpty()) Res.string.shopping_empty_catalog else Res.string.shopping_no_matches)) } }
         }
         items(items, key = { it.id }) { item ->
-            Row(
-                Modifier.fillMaxWidth().clickable(enabled = access.canEdit) { editing = item }.padding(vertical = NexusSpace.xs),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm),
-            ) {
-                Text(item.displayEmoji ?: "", fontSize = 20.sp)
-                Column(Modifier.weight(1f)) {
-                    Text(item.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(item.categoryId?.let { sectionNames[it] } ?: noSection, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val reminder = if (item.dueAt != null && item.state == ShopItemState.OFF) " · " + stringResource(Res.string.shopping_due_at, dateText(item.dueAt)) else ""
-                    Text(
-                        cycleText(item) + " · " + lastBoughtText(item.lastPurchasedAt) + reminder,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (item.state == ShopItemState.OFF) {
-                    if (access.canEdit) OutlinedButton(onClick = { model.setItemState(item.id, ShopItemState.NEEDED) }) { Text(stringResource(Res.string.shopping_add_to_list)) }
-                } else {
-                    Text(stringResource(Res.string.shopping_on_list), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            NxCard(onClick = if (access.canEdit) ({ editing = item }) else null, padding = PaddingValues(NexusSpace.md)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                    Text(item.displayEmoji ?: "", fontSize = 22.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(item.name, style = MaterialTheme.typography.bodyLarge)
+                        MutedText(item.categoryId?.let { sectionNames[it] } ?: noSection)
+                        val reminder = if (item.dueAt != null && item.state == ShopItemState.OFF) " · " + stringResource(Res.string.shopping_due_at, dateText(item.dueAt)) else ""
+                        Text(
+                            cycleText(item) + " · " + lastBoughtText(item.lastPurchasedAt) + reminder,
+                            style = MaterialTheme.typography.bodySmall.merge(NexusNumbers),
+                            color = nexusPalette().muted,
+                        )
+                    }
+                    if (item.state == ShopItemState.OFF) {
+                        if (access.canEdit) NxButton(stringResource(Res.string.shopping_add_to_list), { model.setItemState(item.id, ShopItemState.NEEDED) }, variant = NxButtonVariant.Outline, icon = Lucide.Plus)
+                    } else {
+                        Text(stringResource(Res.string.shopping_on_list), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
+                    }
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
     editing?.let { ItemDialog(it, model, data) { editing = null } }
@@ -475,11 +475,10 @@ private fun ItemDialog(item: ShopItem, model: ShoppingModel, data: ShoppingData,
         title = { Text(stringResource(Res.string.shopping_edit_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                OutlinedTextField(name, { if (it.length <= 80) name = it }, label = { Text(stringResource(Res.string.shopping_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(
-                    emoji, { if (it.length <= 16) emoji = it }, label = { Text(stringResource(Res.string.shopping_emoji)) },
-                    placeholder = { Text(item.displayEmoji ?: "") }, supportingText = { Text(stringResource(Res.string.shopping_emoji_help)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                NxTextField(name, { if (it.length <= 80) name = it }, label = stringResource(Res.string.shopping_name))
+                NxTextField(
+                    emoji, { if (it.length <= 16) emoji = it }, label = stringResource(Res.string.shopping_emoji),
+                    placeholder = item.displayEmoji ?: "", supportingText = stringResource(Res.string.shopping_emoji_help),
                 )
                 Text(stringResource(Res.string.shopping_section), style = MaterialTheme.typography.labelLarge)
                 M1Dropdown(
@@ -487,21 +486,21 @@ private fun ItemDialog(item: ShopItem, model: ShoppingModel, data: ShoppingData,
                     options = listOf("" to none) + data.categories.map { it.id to listOfNotNull(it.displayEmoji, it.name).joinToString(" ") },
                     onSelect = { categoryId = it.ifEmpty { null } },
                 )
-                OutlinedTextField(
-                    cycle, { cycle = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(Res.string.shopping_cycle_label)) },
-                    placeholder = { Text(item.learnedCycleDays?.toString() ?: "") }, supportingText = { Text(stringResource(Res.string.shopping_cycle_help)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth(),
+                NxTextField(
+                    cycle, { cycle = it.filter(Char::isDigit).take(3) }, label = stringResource(Res.string.shopping_cycle_label),
+                    placeholder = item.learnedCycleDays?.toString() ?: "", supportingText = stringResource(Res.string.shopping_cycle_help),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
                 model.error?.let { M1ErrorBanner(errorText(it)) }
-                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.shopping_delete), color = MaterialTheme.colorScheme.error) }
+                NxButton(stringResource(Res.string.shopping_delete), { confirmDelete = true }, variant = NxButtonVariant.Danger, icon = Lucide.Trash2)
             }
         },
         confirmButton = {
-            TextButton(enabled = valid && !model.busy, onClick = {
+            NxButton(stringResource(Res.string.m1_save), {
                 model.run(onDone = { ok -> if (ok) onClose() }) { edit(item.id, name.trim(), emoji.trim().ifEmpty { null }, categoryId, cycleValue) }
-            }) { Text(stringResource(Res.string.m1_save)) }
+            }, enabled = valid && !model.busy)
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.m1_cancel)) } },
+        dismissButton = { NxButton(stringResource(Res.string.m1_cancel), onClose, variant = NxButtonVariant.Ghost) },
     )
     if (confirmDelete) {
         M1Confirm(
@@ -521,43 +520,48 @@ private fun SectionsTab(model: ShoppingModel, data: ShoppingData) {
     val order = data.categories.map { it.id }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(NexusSpace.lg),
+        contentPadding = PaddingValues(NexusSpace.lg),
         verticalArrangement = Arrangement.spacedBy(NexusSpace.sm),
     ) {
-        item { Text(stringResource(Res.string.shopping_sections_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { MutedText(stringResource(Res.string.shopping_sections_hint)) }
         model.error?.let { e -> item { M1ErrorBanner(errorText(e)) } }
-        items(data.categories, key = { it.id }) { category ->
-            val index = order.indexOf(category.id)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    listOfNotNull(category.displayEmoji, category.name).joinToString(" "),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f).clickable { editing = category }.padding(vertical = NexusSpace.md),
-                )
-                val up = stringResource(Res.string.shopping_move_up)
-                val down = stringResource(Res.string.shopping_move_down)
-                TextButton(enabled = !model.busy && index > 0, onClick = { ShoppingLogic.moved(order, index, -1)?.let { o -> model.run { reorderCategories(o) } } }) { Text("↑", modifier = Modifier.semanticsLabel(up)) }
-                TextButton(enabled = !model.busy && index < order.lastIndex, onClick = { ShoppingLogic.moved(order, index, 1)?.let { o -> model.run { reorderCategories(o) } } }) { Text("↓", modifier = Modifier.semanticsLabel(down)) }
+        item {
+            NxCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
+                data.categories.forEachIndexed { index, category ->
+                    if (index > 0) NxDivider()
+                    Row(Modifier.fillMaxWidth().padding(start = NexusSpace.lg, end = NexusSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            listOfNotNull(category.displayEmoji, category.name).joinToString(" "),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f).clickable { editing = category }.padding(vertical = NexusSpace.md),
+                        )
+                        NxIconButton(
+                            Lucide.ArrowUp, stringResource(Res.string.shopping_move_up), enabled = !model.busy && index > 0,
+                            onClick = { ShoppingLogic.moved(order, index, -1)?.let { o -> model.run { reorderCategories(o) } } },
+                        )
+                        NxIconButton(
+                            Lucide.ArrowDown, stringResource(Res.string.shopping_move_down), enabled = !model.busy && index < order.lastIndex,
+                            onClick = { ShoppingLogic.moved(order, index, 1)?.let { o -> model.run { reorderCategories(o) } } },
+                        )
+                    }
+                }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         item {
             val submit = {
                 if (newName.isNotBlank() && !model.busy) model.run(onDone = { ok -> if (ok) newName = "" }) { createCategory(newName.trim()) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    newName, { if (it.length <= 40) newName = it }, placeholder = { Text(stringResource(Res.string.shopping_new_section)) }, singleLine = true,
+                NxTextField(
+                    newName, { if (it.length <= 40) newName = it }, placeholder = stringResource(Res.string.shopping_new_section),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }), modifier = Modifier.weight(1f),
                 )
-                Button(onClick = { submit() }, enabled = newName.isNotBlank() && !model.busy) { Text(stringResource(Res.string.shopping_add)) }
+                NxButton(stringResource(Res.string.shopping_add), { submit() }, enabled = newName.isNotBlank() && !model.busy, icon = Lucide.Plus)
             }
         }
     }
     editing?.let { SectionDialog(it, model) { editing = null } }
 }
-
-private fun Modifier.semanticsLabel(label: String): Modifier = this.semantics { contentDescription = label }
 
 @Composable
 private fun SectionDialog(category: ShopCategory, model: ShoppingModel, onClose: () -> Unit) {
@@ -569,18 +573,17 @@ private fun SectionDialog(category: ShopCategory, model: ShoppingModel, onClose:
         title = { Text(stringResource(Res.string.shopping_edit_section)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                OutlinedTextField(name, { if (it.length <= 40) name = it }, label = { Text(stringResource(Res.string.shopping_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(
-                    emoji, { if (it.length <= 16) emoji = it }, label = { Text(stringResource(Res.string.shopping_emoji)) },
-                    placeholder = { Text(category.displayEmoji ?: "") }, supportingText = { Text(stringResource(Res.string.shopping_emoji_help)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                NxTextField(name, { if (it.length <= 40) name = it }, label = stringResource(Res.string.shopping_name))
+                NxTextField(
+                    emoji, { if (it.length <= 16) emoji = it }, label = stringResource(Res.string.shopping_emoji),
+                    placeholder = category.displayEmoji ?: "", supportingText = stringResource(Res.string.shopping_emoji_help),
                 )
                 model.error?.let { M1ErrorBanner(errorText(it)) }
-                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.shopping_delete), color = MaterialTheme.colorScheme.error) }
+                NxButton(stringResource(Res.string.shopping_delete), { confirmDelete = true }, variant = NxButtonVariant.Danger, icon = Lucide.Trash2)
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && !model.busy, onClick = {
+            NxButton(stringResource(Res.string.m1_save), enabled = name.isNotBlank() && !model.busy, onClick = {
                 val newEmoji = emoji.trim().ifEmpty { null }
                 model.run(onDone = { ok -> if (ok) onClose() }) {
                     var state: ShoppingData? = null
@@ -588,9 +591,9 @@ private fun SectionDialog(category: ShopCategory, model: ShoppingModel, onClose:
                     if (newEmoji != category.emoji) state = setCategoryEmoji(category.id, newEmoji)
                     state ?: renameCategory(category.id, name.trim())
                 }
-            }) { Text(stringResource(Res.string.m1_save)) }
+            })
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.m1_cancel)) } },
+        dismissButton = { NxButton(stringResource(Res.string.m1_cancel), onClose, variant = NxButtonVariant.Ghost) },
     )
     if (confirmDelete) {
         M1Confirm(

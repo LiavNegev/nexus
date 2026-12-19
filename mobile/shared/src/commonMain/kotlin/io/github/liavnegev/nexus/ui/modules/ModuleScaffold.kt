@@ -39,7 +39,7 @@ fun ModuleScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
-        topBar = { io.github.liavnegev.nexus.ui.PageTopBar(title, onBack = if (ctx.app.backStack.size > 1) ({ ctx.app.back() }) else null, actions = actions) },
+        topBar = { io.github.liavnegev.nexus.ui.PageTopBar(title, onBack = if (showBack(ctx)) ({ ctx.app.back() }) else null, actions = actions) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = floatingActionButton,
     ) { pad ->
@@ -48,4 +48,17 @@ fun ModuleScaffold(
             content()
         }
     }
+}
+
+/**
+ * A page reached from the tab bar is a top-level page, so it has no back arrow (system back
+ * still returns to Home). Pages opened from somewhere else (the bell, the account menu, a link
+ * inside another page) keep the arrow.
+ */
+private fun showBack(ctx: ModuleContext): Boolean {
+    val stack = ctx.app.backStack
+    if (stack.size <= 1) return false
+    val top = stack.last() as? io.github.liavnegev.nexus.Screen.Module ?: return true
+    val isTab = top.destination.moduleId != null || top.destination == Destination.ADMIN
+    return !(isTab && stack.size == 2)
 }

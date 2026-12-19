@@ -3,15 +3,14 @@ package io.github.liavnegev.nexus.ui.modules.server
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,10 +21,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.liavnegev.nexus.data.repo.ContainerAction
 import io.github.liavnegev.nexus.data.repo.ContainerView
 import io.github.liavnegev.nexus.data.repo.HostState
@@ -43,18 +41,20 @@ import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.Led
 import io.github.liavnegev.nexus.ui.LedTone
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxDivider
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
 import io.github.liavnegev.nexus.ui.RemoteState
 import io.github.liavnegev.nexus.ui.formatInstant
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
-import io.github.liavnegev.nexus.ui.modules.shared.ChipChoice
 import io.github.liavnegev.nexus.ui.modules.shared.ConfirmDialog
-import io.github.liavnegev.nexus.ui.modules.shared.ErrorLine
 import io.github.liavnegev.nexus.ui.modules.shared.FailedBlock
-import io.github.liavnegev.nexus.ui.modules.shared.MutedText
 import io.github.liavnegev.nexus.ui.modules.shared.PageColumn
-import io.github.liavnegev.nexus.ui.modules.shared.SectionTitle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -153,30 +153,30 @@ private fun Dashboard(
         val sampled = host?.let { runCatching { Instant.parse(it.sampledAt) }.getOrNull() }
         Text(
             if (sampled != null) stringResource(Res.string.server_updated, formatInstant(sampled)) else stringResource(Res.string.server_waiting),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted,
         )
         if (sampled != null && Clock.System.now().toEpochMilliseconds() - sampled.toEpochMilliseconds() > STALE_MS) {
             Banner(stringResource(Res.string.server_stale, formatInstant(sampled)))
         }
         if (!data.dockerOk) Banner(stringResource(Res.string.server_docker_down))
-        if (failed) ErrorLine(stringResource(Res.string.server_action_failed))
+        if (failed) Banner(stringResource(Res.string.server_action_failed))
 
         if (host != null) HostTiles(host)
         if (host != null && host.disks.isNotEmpty()) {
-            SectionTitle(stringResource(Res.string.server_disks))
-            NexusCard {
+            SectionHeader(stringResource(Res.string.server_disks))
+            NxCard {
                 host.disks.forEachIndexed { i, d ->
                     if (i > 0) androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = NexusSpace.xs))
                     val pct = if (d.total > 0) d.used / d.total * 100 else 0.0
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else d.label, style = MaterialTheme.typography.bodyMedium)
+                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else d.label, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         if (!d.notMounted) Text(formatPercent(pct), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
                     }
                     if (d.notMounted) Text(stringResource(Res.string.server_disk_not_mounted), color = palette.danger, style = MaterialTheme.typography.bodySmall)
                     else {
                         SegmentedMeter(pct, "${d.label} ${formatPercent(pct)}")
                         Text(
-                            formatBytes(d.used) + " " + stringResource(Res.string.server_of_total, formatBytes(d.total)) + " · " + stringResource(Res.string.server_free, formatBytes(d.total - d.used)),
+                            ltrBytes(d.used) + " " + stringResource(Res.string.server_of_total, ltrBytes(d.total)) + " · " + stringResource(Res.string.server_free, ltrBytes(d.total - d.used)),
                             style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted,
                         )
                     }
@@ -186,19 +186,18 @@ private fun Dashboard(
 
         HistoryCharts(server, cpuMax = 100.0)
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(stringResource(Res.string.server_containers))
+        SectionHeader(stringResource(Res.string.server_containers)) {
             if (data.dockerOk) Text(stringResource(Res.string.server_summary, running, data.containers.size), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
         }
-        ChipChoice(SortMode.entries, sort, { sortLabel(it) }) { sortOrdinal = it.ordinal }
+        NxSegmented(SortMode.entries.map { it to sortLabel(it) }, sort, onSelect = { sortOrdinal = it.ordinal })
         groups.forEach { (project, items) ->
-            NexusCard {
+            NxCard {
                 if (sort == SortMode.Stack) {
-                    Text(project ?: stringResource(Res.string.server_standalone), style = MaterialTheme.typography.titleSmall, color = palette.muted)
-                    HorizontalDivider()
+                    Text(project ?: stringResource(Res.string.server_standalone), style = io.github.liavnegev.nexus.theme.NexusType.label, color = palette.muted)
+                    NxDivider()
                 }
                 items.forEachIndexed { i, c ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    if (i > 0) NxDivider()
                     ContainerRow(c, busy, onAction) { onOpen(c.name) }
                 }
             }
@@ -219,8 +218,11 @@ private fun sortLabel(m: SortMode) = stringResource(
 @Composable
 private fun Banner(text: String) {
     val p = nexusPalette()
-    Surface(color = p.dangerSoft, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(text, color = p.danger, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(NexusSpace.md))
+    Surface(color = p.dangerSoft, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.material3.Icon(Lucide.CircleAlert, null, tint = p.danger, modifier = Modifier.size(16.dp))
+            Text(text, color = p.text, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
@@ -230,7 +232,7 @@ private fun HostTiles(host: HostState) {
     Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             Tile(Modifier.weight(1f), stringResource(Res.string.server_cpu), formatPercent(host.cpuPct), stringResource(Res.string.server_cores, host.cpuCount), host.cpuPct)
-            Tile(Modifier.weight(1f), stringResource(Res.string.server_memory), formatBytes(host.memUsed), stringResource(Res.string.server_of_total, formatBytes(host.memTotal)), memPct)
+            Tile(Modifier.weight(1f), stringResource(Res.string.server_memory), ltrBytes(host.memUsed), stringResource(Res.string.server_of_total, ltrBytes(host.memTotal)), memPct)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             // 30–90 °C scale: CPUs throttle near 90 °C, 75 and up is worth a look.
@@ -251,10 +253,12 @@ private fun uptimeText(seconds: Double?): String {
 
 @Composable
 private fun Tile(modifier: Modifier, label: String, value: String, detail: String?, meter: Double?, min: Double = 0.0, max: Double = 100.0, warnAt: Double = 80.0, dangerAt: Double = 90.0) {
-    NexusCard(modifier) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.headlineSmall.merge(NexusNumbers))
-        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    NxCard(modifier, padding = PaddingValues(16.dp), spacing = 8.dp) {
+        Text(label, style = io.github.liavnegev.nexus.theme.NexusType.label, color = nexusPalette().muted)
+        // A long value (uptime "7 d 4 h") steps down a size so it stays on one line in a half-width tile.
+        val kpi = io.github.liavnegev.nexus.theme.NexusType.kpi
+        Text(value, style = if (value.length > 6) kpi.copy(fontSize = 24.sp, lineHeight = 28.sp) else kpi, maxLines = 1, softWrap = false)
+        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = nexusPalette().muted)
         if (meter != null) SegmentedMeter(meter, "$label $value", min = min, max = max, warnAt = warnAt, dangerAt = dangerAt)
     }
 }
@@ -303,7 +307,7 @@ private fun ContainerRow(c: ContainerView, busy: Boolean, onAction: (ContainerVi
             if (c.updateAvailable) Text(stringResource(Res.string.server_update_available), style = MaterialTheme.typography.labelMedium, color = palette.accentInk)
             Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                 Text(stringResource(Res.string.server_cpu) + " " + formatPercent(c.cpuPct, 1), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
-                Text(stringResource(Res.string.server_memory) + " " + formatBytes(c.memUsed), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
+                Text(stringResource(Res.string.server_memory) + " " + ltrBytes(c.memUsed), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
             }
         }
         ContainerButtons(c, busy, onAction)
@@ -315,23 +319,16 @@ private fun ContainerRow(c: ContainerView, busy: Boolean, onAction: (ContainerVi
 fun ContainerButtons(c: ContainerView, busy: Boolean, onAction: (ContainerView, ContainerAction) -> Unit) {
     if (c.isProtected) {
         val d = stringResource(Res.string.server_protected)
-        Text("🔒", Modifier.padding(NexusSpace.sm).semantics { contentDescription = d })
+        androidx.compose.material3.Icon(Lucide.Lock, d, tint = nexusPalette().muted, modifier = Modifier.padding(NexusSpace.sm).size(18.dp))
         return
     }
     val up = c.state == "running" || c.state == "restarting" || c.state == "paused"
     Row {
         if (up) {
-            GlyphButton("↻", stringResource(Res.string.server_restart) + " " + c.name, !busy) { onAction(c, ContainerAction.Restart) }
-            GlyphButton("■", stringResource(Res.string.server_stop) + " " + c.name, !busy) { onAction(c, ContainerAction.Stop) }
+            NxIconButton(Lucide.RotateCw, stringResource(Res.string.server_restart) + " " + c.name, { onAction(c, ContainerAction.Restart) }, enabled = !busy)
+            NxIconButton(Lucide.Square, stringResource(Res.string.server_stop) + " " + c.name, { onAction(c, ContainerAction.Stop) }, enabled = !busy)
         } else {
-            GlyphButton("▶", stringResource(Res.string.server_start) + " " + c.name, !busy) { onAction(c, ContainerAction.Start) }
+            NxIconButton(Lucide.Play, stringResource(Res.string.server_start) + " " + c.name, { onAction(c, ContainerAction.Start) }, enabled = !busy)
         }
-    }
-}
-
-@Composable
-private fun GlyphButton(glyph: String, description: String, enabled: Boolean, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.width(44.dp).semantics { contentDescription = description }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        Text(glyph, style = MaterialTheme.typography.titleMedium)
     }
 }

@@ -9,12 +9,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +28,13 @@ import io.github.liavnegev.nexus.api.models.UpdateRoomRequest
 import io.github.liavnegev.nexus.data.repo.isUnassigned
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.theme.NexusType
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,19 +52,21 @@ internal fun ConnectForm(submit: suspend (url: String, token: String) -> String?
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    NexusCard(title = stringResource(Res.string.smarthome_connect_title)) {
+    NxCard {
+        val connectTitle = stringResource(Res.string.smarthome_connect_title)
+        Text(connectTitle, style = NexusType.cardTitle(connectTitle))
         Text(stringResource(Res.string.smarthome_connect_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(
+        NxTextField(
             url, { url = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(Res.string.smarthome_connect_url)) },
-            placeholder = { Text("192.168.1.10:8123") },
-            supportingText = { Text(stringResource(Res.string.smarthome_connect_url_help)) },
+            label = stringResource(Res.string.smarthome_connect_url),
+            placeholder = "192.168.1.10:8123",
+            supportingText = stringResource(Res.string.smarthome_connect_url_help),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
-        OutlinedTextField(
+        NxTextField(
             token, { token = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(Res.string.smarthome_connect_token)) },
-            supportingText = { Text(stringResource(Res.string.smarthome_connect_token_help)) },
+            label = stringResource(Res.string.smarthome_connect_token),
+            supportingText = stringResource(Res.string.smarthome_connect_token_help),
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
@@ -77,14 +82,18 @@ internal fun ConnectForm(submit: suspend (url: String, token: String) -> String?
                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Button(enabled = !busy && url.isNotBlank() && token.isNotBlank(), onClick = {
-            busy = true; error = null
-            scope.launch {
-                val e = submit(withScheme(url), token.trim())
-                busy = false
-                error = e
-            }
-        }) { Text(stringResource(if (busy) Res.string.smarthome_connect_saving else Res.string.smarthome_connect_submit)) }
+        NxButton(
+            stringResource(if (busy) Res.string.smarthome_connect_saving else Res.string.smarthome_connect_submit),
+            onClick = {
+                busy = true; error = null
+                scope.launch {
+                    val e = submit(withScheme(url), token.trim())
+                    busy = false
+                    error = e
+                }
+            },
+            enabled = !busy && url.isNotBlank() && token.isNotBlank(),
+        )
     }
 }
 
@@ -109,16 +118,16 @@ internal fun RoomSettingsDialog(
                         val label = if (room.isUnassigned()) stringResource(Res.string.smarthome_unassigned) else room.name
                         Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.xs), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column {
-                                TextButton(enabled = !busy && index > 0, onClick = { busy = true; scope.launch { onMove(index, -1); busy = false } }) { Text("▲") }
-                                TextButton(enabled = !busy && index < rooms.lastIndex, onClick = { busy = true; scope.launch { onMove(index, 1); busy = false } }) { Text("▼") }
+                                NxIconButton(Lucide.ChevronUp, stringResource(Res.string.smarthome_rooms_move_up), { busy = true; scope.launch { onMove(index, -1); busy = false } }, enabled = !busy && index > 0)
+                                NxIconButton(Lucide.ChevronDown, stringResource(Res.string.smarthome_rooms_move_down), { busy = true; scope.launch { onMove(index, 1); busy = false } }, enabled = !busy && index < rooms.lastIndex)
                             }
                             var name by remember(room.id, label) { mutableStateOf(label) }
-                            OutlinedTextField(
+                            NxTextField(
                                 name, { name = it }, Modifier.weight(1f).onFocusChanged { f ->
                                     val v = name.trim()
                                     if (!f.isFocused && v != label) scope.launch { patch(room.id, UpdateRoomRequest(name = v.ifEmpty { null })) }
                                 },
-                                singleLine = true, label = { Text(stringResource(Res.string.smarthome_rooms_rename)) },
+                                singleLine = true, label = stringResource(Res.string.smarthome_rooms_rename),
                             )
                             Switch(checked = !room.hidden, onCheckedChange = { scope.launch { patch(room.id, UpdateRoomRequest(hidden = !room.hidden)) } })
                         }
@@ -126,6 +135,6 @@ internal fun RoomSettingsDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.smarthome_rooms_close)) } },
+        confirmButton = { NxButton(stringResource(Res.string.smarthome_rooms_close), onClose, variant = NxButtonVariant.Ghost) },
     )
 }

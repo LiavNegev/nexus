@@ -1,14 +1,16 @@
 package io.github.liavnegev.nexus.ui.modules.notifications
 
-import androidx.compose.foundation.clickable
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.LocalShell
+import io.github.liavnegev.nexus.ui.icons.Lucide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +34,6 @@ import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.ui.Led
 import io.github.liavnegev.nexus.ui.LedTone
-import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.RemoteState
 import io.github.liavnegev.nexus.ui.formatInstant
 import io.github.liavnegev.nexus.ui.modules.Destination
@@ -58,11 +59,13 @@ fun NotificationsScreen(ctx: ModuleContext) {
     val list = remember(notes) { RemoteState(scope) { notes.list() } }
     LaunchedEffect(list) { while (true) { list.refresh(); delay(30_000) } }
     var failed by remember { mutableStateOf(false) }
+    // Read in composition; called after a successful mark-read so the bell badge follows.
+    val shell = LocalShell.current
 
     fun mark(block: suspend () -> Unit) {
         scope.launch {
             failed = false
-            try { block(); list.refresh() }
+            try { block(); list.refresh(); shell.refreshUnread() }
             catch (e: CancellationException) { throw e }
             catch (e: UnauthorizedException) { }
             catch (e: Exception) { failed = true }
@@ -73,7 +76,7 @@ fun NotificationsScreen(ctx: ModuleContext) {
         ctx, title = stringResource(Res.string.module_notifications), offlineSinceMs = list.offlineSinceMs,
         actions = {
             if (list.data?.notifications?.any { it.readAt == null } == true) {
-                TextButton(onClick = { mark { notes.markAllRead() } }) { Text(stringResource(Res.string.notifications_mark_all_read)) }
+                NxIconButton(Lucide.CheckCheck, stringResource(Res.string.notifications_mark_all_read), onClick = { mark { notes.markAllRead() } })
             }
         },
     ) {
@@ -82,20 +85,20 @@ fun NotificationsScreen(ctx: ModuleContext) {
             if (list.failed) FailedBlock({ list.refresh() }) else MutedText(stringResource(Res.string.loading), Modifier.padding(NexusSpace.lg))
         } else PageColumn {
             if (failed) ErrorLine(stringResource(Res.string.action_failed))
-            if (data.notifications.isEmpty()) NexusCard { MutedText(stringResource(Res.string.notifications_empty)) }
+            if (data.notifications.isEmpty()) NxCard { MutedText(stringResource(Res.string.notifications_empty)) }
             data.notifications.forEach { n ->
                 val target = n.link?.let { Destination.fromHref(it) }
-                NexusCard(
-                    Modifier.alpha(if (n.readAt != null) 0.6f else 1f)
-                        .let { if (target != null) it.clickable { ctx.app.navigate(Screen.Module(target.first, target.second)) } else it },
+                NxCard(
+                    Modifier.alpha(if (n.readAt != null) 0.6f else 1f),
+                    onClick = target?.let { t -> { ctx.app.navigate(Screen.Module(t.first, t.second)) } },
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.Top) {
                         Led(when (n.severity) { Notification.Severity.CRITICAL -> LedTone.Danger; Notification.Severity.WARNING -> LedTone.Warning; else -> LedTone.Off }, Modifier.padding(top = 6.dp))
                         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                            Text(notificationText(n), style = MaterialTheme.typography.bodyLarge)
+                            Text(notificationText(n), style = MaterialTheme.typography.bodyLarge, color = nexusPalette().text)
                             MutedText(agoText(n.createdAt))
                         }
-                        if (n.readAt == null) TextButton(onClick = { mark { notes.markRead(n.id) } }) { Text(stringResource(Res.string.notifications_mark_read)) }
+                        if (n.readAt == null) NxIconButton(Lucide.Check, stringResource(Res.string.notifications_mark_read), onClick = { mark { notes.markRead(n.id) } })
                     }
                 }
             }

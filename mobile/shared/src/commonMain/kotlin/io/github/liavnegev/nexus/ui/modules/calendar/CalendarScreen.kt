@@ -3,7 +3,13 @@
 package io.github.liavnegev.nexus.ui.modules.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import io.github.liavnegev.nexus.theme.NexusRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,15 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,8 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.data.DisplayFormat
 import io.github.liavnegev.nexus.data.repo.CalendarData
@@ -72,7 +70,16 @@ import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.eventColor
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxDivider
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
+import io.github.liavnegev.nexus.ui.modules.m1.M1RoundCheck
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
 import io.github.liavnegev.nexus.ui.modules.m1.M1Confirm
@@ -132,17 +139,17 @@ fun CalendarScreen(ctx: ModuleContext) {
         offlineSinceMs = model.offlineSinceMs,
         actions = {
             if (access.canEdit && model.connected) {
-                TextButton(onClick = { model.sync() }, enabled = !model.syncing) { Text(stringResource(Res.string.calendar_sync)) }
+                NxIconButton(Lucide.RefreshCw, stringResource(Res.string.calendar_sync), onClick = { model.sync() }, enabled = !model.syncing)
             }
         },
         floatingActionButton = {
             if (canWrite && model.connected) {
                 val label = stringResource(Res.string.calendar_new_event)
-                FloatingActionButton(onClick = {
+                FloatingActionButton(containerColor = nexusPalette().accent, contentColor = nexusPalette().accentFg, onClick = {
                     val day = if (model.view == CalView.Month) model.selectedDay else model.today()
                     val now = Clock.System.now().toLocalDateTime(model.zone)
                     target = EventTarget.New(LocalDateTime(day, LocalTime(minOf(23, now.hour + 1), 0)), allDay = false)
-                }) { Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semanticsLabel(label)) }
+                }) { Icon(Lucide.Plus, contentDescription = label) }
             }
         },
     ) {
@@ -152,9 +159,9 @@ fun CalendarScreen(ctx: ModuleContext) {
                 when {
                     data == null -> item {
                         if (model.loadFailed) M1ErrorBanner(stringResource(Res.string.calendar_err_network), onRetry = { model.refresh() })
-                        else Text(stringResource(Res.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else MutedText(stringResource(Res.string.loading))
                     }
-                    !model.connected && !access.isOwner -> item { NexusCard { Text(stringResource(Res.string.calendar_not_connected_grantee), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                    !model.connected && !access.isOwner -> item { NxCard { MutedText(stringResource(Res.string.calendar_not_connected_grantee)) } }
                     !model.connected -> item { ConnectPanel(ctx, model, data) }
                     else -> calendarContent(ctx, model, data, access.isOwner, hideRoutines, showTasks, { hideRoutines = it }, { showTasks = it }, { target = it })
                 }
@@ -165,9 +172,6 @@ fun CalendarScreen(ctx: ModuleContext) {
         EventDialog(t, calendars, access.canEdit, model) { target = null }
     }
 }
-
-private fun Modifier.semanticsLabel(label: String): Modifier =
-    this.then(Modifier.semantics { contentDescription = label })
 
 private fun androidx.compose.foundation.lazy.LazyListScope.calendarContent(
     ctx: ModuleContext,
@@ -184,19 +188,23 @@ private fun androidx.compose.foundation.lazy.LazyListScope.calendarContent(
     model.error?.let { code -> item { M1ErrorBanner(calendarErrorText(code)) } }
     if (isOwner && data.account?.status == "error") {
         item {
-            Surface(color = nexusPalette().warningSoft, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(NexusSpace.md), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                    Text(stringResource(Res.string.calendar_sync_problem, data.account.lastError ?: ""), style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(onClick = io.github.liavnegev.nexus.ui.modules.m1.rememberGoogleLinker(ctx)) { Text(stringResource(Res.string.m1_link_google)) }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(NexusRadius.lg)).background(nexusPalette().warningSoft).padding(NexusSpace.md),
+                verticalArrangement = Arrangement.spacedBy(NexusSpace.sm),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.Top) {
+                    Icon(Lucide.TriangleAlert, contentDescription = null, tint = nexusPalette().warning, modifier = Modifier.size(18.dp))
+                    Text(stringResource(Res.string.calendar_sync_problem, data.account.lastError ?: ""), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 }
+                NxButton(stringResource(Res.string.m1_link_google), io.github.liavnegev.nexus.ui.modules.m1.rememberGoogleLinker(ctx), variant = NxButtonVariant.Outline)
             }
         }
     }
     item {
         val all = model.spans
         when {
-            model.importing -> NexusCard { Text(stringResource(Res.string.calendar_importing), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            all == null -> Text(stringResource(Res.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            model.importing -> NxCard { MutedText(stringResource(Res.string.calendar_importing)) }
+            all == null -> MutedText(stringResource(Res.string.loading))
             else -> {
                 val (from, to) = CalendarLogic.visibleRange(model.view, model.anchor, model.weekStart)
                 val routines = if (hideRoutines) CalendarLogic.findRoutineIds(all, from, to) else emptySet()
@@ -217,22 +225,39 @@ private fun Toolbar(model: CalendarModel, hideRoutines: Boolean, showTasks: Bool
     val (from, to) = CalendarLogic.visibleRange(model.view, model.anchor, model.weekStart)
     val title = if (model.view == CalView.Month) monthName(model.anchor) + " " + model.anchor.year
     else DisplayFormat.numericDate(from, prefs.dateFormat) + " – " + DisplayFormat.numericDate(CalendarLogic.addDays(to, -1), prefs.dateFormat)
-    // Arrows point "back" and "forward" in reading direction: the layout mirrors them in Hebrew.
-    val back = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) "›" else "‹"
-    val forward = if (back == "‹") "›" else "‹"
     Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium.merge(NexusNumbers), modifier = Modifier.weight(1f))
-            TextButton(onClick = { model.shift(-1) }) { Text(back, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semanticsLabel(stringResource(Res.string.calendar_previous))) }
-            OutlinedButton(onClick = { model.goToday() }) { Text(stringResource(Res.string.calendar_today)) }
-            TextButton(onClick = { model.shift(1) }) { Text(forward, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semanticsLabel(stringResource(Res.string.calendar_next))) }
+            // Back/forward chevrons mirror in Hebrew so they keep pointing along the reading direction.
+            NxIconButton(Lucide.ChevronLeft, stringResource(Res.string.calendar_previous), onClick = { model.shift(-1) }, mirrorInRtl = true)
+            NxButton(stringResource(Res.string.calendar_today), { model.goToday() }, variant = NxButtonVariant.Outline)
+            NxIconButton(Lucide.ChevronRight, stringResource(Res.string.calendar_next), onClick = { model.shift(1) }, mirrorInRtl = true)
         }
+        NxSegmented(
+            options = listOf(CalView.Agenda to stringResource(Res.string.calendar_view_agenda), CalView.Month to stringResource(Res.string.calendar_view_month)),
+            selected = model.view,
+            onSelect = { model.changeView(it) },
+        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
-            FilterChip(model.view == CalView.Agenda, { model.changeView(CalView.Agenda) }, label = { Text(stringResource(Res.string.calendar_view_agenda)) })
-            FilterChip(model.view == CalView.Month, { model.changeView(CalView.Month) }, label = { Text(stringResource(Res.string.calendar_view_month)) })
-            FilterChip(hideRoutines, { setHideRoutines(!hideRoutines) }, label = { Text(stringResource(Res.string.calendar_hide_routines)) })
-            FilterChip(showTasks, { setShowTasks(!showTasks) }, label = { Text(stringResource(Res.string.calendar_show_tasks)) })
+            CalendarToggle(hideRoutines, Lucide.EyeOff, stringResource(Res.string.calendar_hide_routines)) { setHideRoutines(!hideRoutines) }
+            CalendarToggle(showTasks, Lucide.ListChecks, stringResource(Res.string.calendar_show_tasks)) { setShowTasks(!showTasks) }
         }
+    }
+}
+
+/** The web's toolbar toggle: an outlined pill with an icon; lit (surface-2) while on. */
+@Composable
+private fun CalendarToggle(on: Boolean, icon: ImageVector, label: String, onClick: () -> Unit) {
+    val p = nexusPalette()
+    val shape = RoundedCornerShape(NexusRadius.lg)
+    Row(
+        Modifier.clip(shape).background(if (on) p.surface2 else p.surface).border(1.dp, p.border, shape)
+            .clickable(role = Role.Switch, onClick = onClick).padding(horizontal = NexusSpace.md, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm),
+    ) {
+        Icon(icon, contentDescription = null, tint = if (on) p.text else p.muted, modifier = Modifier.size(16.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) p.text else p.muted)
     }
 }
 
@@ -243,29 +268,29 @@ private fun CalendarsCard(model: CalendarModel, data: CalendarData, isOwner: Boo
     val palette = nexusPalette()
     val prefs = LocalDisplayPrefs.current
     val last = parseInstantOrNull(data.account?.lastSyncAt)?.toLocalDateTime(model.zone)
-    NexusCard {
+    NxCard {
         Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.calendar_calendars), style = MaterialTheme.typography.titleMedium)
+                SectionHeader(stringResource(Res.string.calendar_calendars))
                 if (last != null) {
                     Text(
                         stringResource(Res.string.calendar_last_sync, DisplayFormat.numericDate(last.date, prefs.dateFormat) + " " + DisplayFormat.clock(last.hour, last.minute, prefs.timeFormat)),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted,
                     )
                 }
             }
-            Text(if (expanded) "▴" else "▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(if (expanded) Lucide.ChevronUp else Lucide.ChevronDown, contentDescription = null, tint = palette.muted, modifier = Modifier.size(20.dp))
         }
         if (expanded) {
             data.calendars.forEach { c ->
-                Row(Modifier.fillMaxWidth().clickable(enabled = isOwner) { model.setSelected(c.id, !c.selected) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                    Checkbox(checked = c.selected, onCheckedChange = null, enabled = isOwner)
+                Row(Modifier.fillMaxWidth().clickable(enabled = isOwner) { model.setSelected(c.id, !c.selected) }.padding(vertical = NexusSpace.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                    M1RoundCheck(c.selected, enabled = isOwner, size = 22.dp)
                     Box(Modifier.size(12.dp).clip(CircleShape).background(palette.eventColor(c.color?.let { CalendarLogic.nearestColorId(it) } ?: CalendarLogic.FALLBACK_COLOR_ID)))
                     Text(c.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    if (!c.writable) Text(stringResource(Res.string.calendar_read_only), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!c.writable) Text(stringResource(Res.string.calendar_read_only), style = MaterialTheme.typography.labelMedium, color = palette.muted)
                 }
             }
-            if (isOwner) TextButton(onClick = { confirmDisconnect = true }) { Text(stringResource(Res.string.calendar_disconnect), color = MaterialTheme.colorScheme.error) }
+            if (isOwner) NxButton(stringResource(Res.string.calendar_disconnect), { confirmDisconnect = true }, variant = NxButtonVariant.Outline, icon = Lucide.Unplug)
         }
     }
     if (confirmDisconnect) {

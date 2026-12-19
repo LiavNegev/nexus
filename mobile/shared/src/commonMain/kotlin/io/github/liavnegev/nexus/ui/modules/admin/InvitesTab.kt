@@ -2,16 +2,20 @@
 
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
+import io.github.liavnegev.nexus.ui.SettingsCard
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.ui.icons.Lucide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,7 +40,6 @@ import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.NexusCard
 import io.github.liavnegev.nexus.ui.RemoteState
 import io.github.liavnegev.nexus.ui.formatInstant
 import io.github.liavnegev.nexus.ui.modules.shared.ChipChoice
@@ -45,7 +48,6 @@ import io.github.liavnegev.nexus.ui.modules.shared.ErrorLine
 import io.github.liavnegev.nexus.ui.modules.shared.FailedBlock
 import io.github.liavnegev.nexus.ui.modules.shared.MutedText
 import io.github.liavnegev.nexus.ui.modules.shared.PageColumn
-import io.github.liavnegev.nexus.ui.modules.shared.SectionTitle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -70,23 +72,24 @@ internal fun InvitesTab(admin: AdminRepository) {
     val valid = inviteEmailOk(email) && inviteDays(days) != null
 
     PageColumn {
-        NexusCard(title = stringResource(Res.string.admin_invite_create_title)) {
-            OutlinedTextField(
-                value = email, onValueChange = { email = it }, singleLine = true, isError = !inviteEmailOk(email),
-                label = { Text(stringResource(Res.string.admin_invite_email)) },
-                placeholder = { Text(stringResource(Res.string.admin_invite_email_placeholder)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth(),
+        SettingsCard(title = stringResource(Res.string.admin_invite_create_title)) {
+            NxTextField(
+                value = email, onValueChange = { email = it }, isError = !inviteEmailOk(email),
+                label = stringResource(Res.string.admin_invite_email),
+                placeholder = stringResource(Res.string.admin_invite_email_placeholder),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             MutedText(stringResource(Res.string.admin_invite_role))
             ChipChoice(listOf("member", "admin"), role, { roleLabel(it) }) { role = it }
-            OutlinedTextField(
-                value = days, onValueChange = { days = it.filter(Char::isDigit).take(2) }, singleLine = true, isError = inviteDays(days) == null,
-                label = { Text(stringResource(Res.string.admin_invite_days)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
+            NxTextField(
+                value = days, onValueChange = { days = it.filter(Char::isDigit).take(2) }, isError = inviteDays(days) == null,
+                label = stringResource(Res.string.admin_invite_days),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             if (failed) ErrorLine(stringResource(Res.string.admin_invite_error))
-            Button(
-                enabled = valid && !busy, modifier = Modifier.fillMaxWidth(),
+            NxButton(
+                stringResource(Res.string.admin_invite_create), fullWidth = true,
+                enabled = valid && !busy,
                 onClick = {
                     scope.launch {
                         busy = true; failed = false; copied = false
@@ -99,29 +102,32 @@ internal fun InvitesTab(admin: AdminRepository) {
                         finally { busy = false }
                     }
                 },
-            ) { Text(stringResource(Res.string.admin_invite_create)) }
+            )
             link?.let { url ->
-                NexusCard(title = stringResource(Res.string.admin_invite_link_title)) {
+                SettingsCard(title = stringResource(Res.string.admin_invite_link_title)) {
                     MutedText(stringResource(Res.string.admin_invite_link_hint))
-                    Text(url, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers))
-                    OutlinedButton(onClick = { clipboard.setText(AnnotatedString(url)); copied = true }) {
-                        Text(stringResource(if (copied) Res.string.admin_invite_copied else Res.string.admin_invite_copy))
-                    }
+                    Text(url, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = nexusPalette().text)
+                    NxButton(
+                        stringResource(if (copied) Res.string.admin_invite_copied else Res.string.admin_invite_copy),
+                        onClick = { clipboard.setText(AnnotatedString(url)); copied = true },
+                        variant = NxButtonVariant.Outline, icon = if (copied) Lucide.Check else Lucide.Copy,
+                    )
                 }
             }
         }
 
-        SectionTitle(stringResource(Res.string.admin_tab_invites))
+        SectionHeader(stringResource(Res.string.admin_tab_invites))
         val list = invites.data?.invites
         if (list == null) {
             if (invites.failed) FailedBlock({ invites.refresh() }) else MutedText(stringResource(Res.string.loading))
         } else if (list.isEmpty()) {
-            NexusCard { MutedText(stringResource(Res.string.admin_invite_empty)) }
+            NxCard { MutedText(stringResource(Res.string.admin_invite_empty)) }
         } else list.forEach { inv ->
             val status = inviteStatus(inv, Clock.System.now().toEpochMilliseconds())
-            NexusCard {
+            NxCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(inv.email ?: stringResource(Res.string.admin_invite_any_email), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    val who = inv.email ?: stringResource(Res.string.admin_invite_any_email)
+                    Text(who, style = NexusType.cardTitle(who), color = nexusPalette().text, modifier = Modifier.weight(1f))
                     Text(roleLabel(inv.role), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
                 }
                 val exp = runCatching { Instant.parse(inv.expiresAt) }.getOrNull()?.let { formatInstant(it) }.orEmpty()
@@ -130,7 +136,7 @@ internal fun InvitesTab(admin: AdminRepository) {
                         (inv.usedBy?.let { " (${it.name})" } ?: "") + " · " + stringResource(Res.string.admin_invite_expires) + " " + exp,
                     style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted,
                 )
-                TextButton(onClick = { revoking = inv }) { Text(stringResource(Res.string.admin_invite_revoke), color = nexusPalette().danger) }
+                NxButton(stringResource(Res.string.admin_invite_revoke), onClick = { revoking = inv }, variant = NxButtonVariant.Ghost, icon = Lucide.Trash2)
             }
         }
     }

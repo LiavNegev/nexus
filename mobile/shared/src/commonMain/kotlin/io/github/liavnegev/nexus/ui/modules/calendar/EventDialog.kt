@@ -17,12 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +86,11 @@ import io.github.liavnegev.nexus.resources.m1_cancel
 import io.github.liavnegev.nexus.resources.m1_close
 import io.github.liavnegev.nexus.resources.m1_save
 import io.github.liavnegev.nexus.theme.NexusNumbers
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxTextField
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.eventColor
 import io.github.liavnegev.nexus.theme.nexusPalette
@@ -228,9 +230,9 @@ fun EventDialog(
         title = { Text(stringResource(if (editing == null) Res.string.calendar_new_event else if (readOnly) Res.string.calendar_event_details else Res.string.calendar_edit_event)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                OutlinedTextField(titleText, { if (it.length <= 300) titleText = it }, label = { Text(stringResource(Res.string.calendar_title_label)) }, enabled = !readOnly, modifier = Modifier.fillMaxWidth())
+                NxTextField(titleText, { if (it.length <= 300) titleText = it }, label = stringResource(Res.string.calendar_title_label), enabled = !readOnly, singleLine = false)
                 if (editing != null) {
-                    ownCalendar?.let { Text(it.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    ownCalendar?.let { MutedText(it.name) }
                 } else if (!readOnly) {
                     Text(stringResource(Res.string.calendar_calendar), style = MaterialTheme.typography.labelLarge)
                     M1Dropdown(
@@ -240,7 +242,7 @@ fun EventDialog(
                     )
                 }
                 if (event?.isRecurring == true && readOnly) {
-                    Text(stringResource(Res.string.calendar_repeats), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MutedText(stringResource(Res.string.calendar_repeats))
                 }
                 if (event?.isRecurring == true && !readOnly) {
                     Text(stringResource(Res.string.calendar_scope_title), style = MaterialTheme.typography.labelLarge)
@@ -250,7 +252,7 @@ fun EventDialog(
                             Text(stringResource(label))
                         }
                     }
-                    if (wholeSeries) Text(stringResource(Res.string.calendar_scope_all_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (wholeSeries) MutedText(stringResource(Res.string.calendar_scope_all_hint))
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.calendar_all_day), modifier = Modifier.weight(1f))
@@ -259,13 +261,9 @@ fun EventDialog(
                 for ((label, isStart) in listOf(Res.string.calendar_start to true, Res.string.calendar_end to false)) {
                     Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                        OutlinedButton(onClick = { picker = if (isStart) "startDate" else "endDate" }, enabled = !locked, modifier = Modifier.weight(1f)) {
-                            Text(dateLabel(if (isStart) startDate else endDate), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
-                        }
+                        NxButton(dateLabel(if (isStart) startDate else endDate), { picker = if (isStart) "startDate" else "endDate" }, variant = NxButtonVariant.Outline, enabled = !locked, icon = Lucide.CalendarDays, modifier = Modifier.weight(1f))
                         if (!allDay) {
-                            OutlinedButton(onClick = { picker = if (isStart) "startTime" else "endTime" }, enabled = !locked, modifier = Modifier.weight(1f)) {
-                                Text(timeLabel(if (isStart) startTime else endTime), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
-                            }
+                            NxButton(timeLabel(if (isStart) startTime else endTime), { picker = if (isStart) "startTime" else "endTime" }, variant = NxButtonVariant.Outline, enabled = !locked, icon = Lucide.Clock, modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -279,20 +277,20 @@ fun EventDialog(
                 }
                 Text(stringResource(Res.string.calendar_color), style = MaterialTheme.typography.labelLarge)
                 ColorPicker(colorId, enabled = !readOnly) { colorId = it }
-                OutlinedTextField(location, { if (it.length <= 500) location = it }, label = { Text(stringResource(Res.string.calendar_location)) }, enabled = !readOnly, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(description, { if (it.length <= 5000) description = it }, label = { Text(stringResource(Res.string.calendar_description)) }, enabled = !readOnly, minLines = 3, modifier = Modifier.fillMaxWidth())
+                NxTextField(location, { if (it.length <= 500) location = it }, label = stringResource(Res.string.calendar_location), enabled = !readOnly)
+                NxTextField(description, { if (it.length <= 5000) description = it }, label = stringResource(Res.string.calendar_description), enabled = !readOnly, singleLine = false, minLines = 3)
                 error?.let { M1ErrorBanner(calendarErrorText(it)) }
                 model.error?.let { M1ErrorBanner(calendarErrorText(it)) }
                 if (editing != null && !readOnly) {
-                    TextButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.calendar_delete), color = MaterialTheme.colorScheme.error) }
+                    NxButton(stringResource(Res.string.calendar_delete), { confirmDelete = true }, variant = NxButtonVariant.Danger, icon = Lucide.Trash2)
                 }
             }
         },
         confirmButton = {
-            if (readOnly) TextButton(onClick = onClose) { Text(stringResource(Res.string.m1_close)) }
-            else TextButton(enabled = titleText.isNotBlank() && !model.busy && (editing != null || calendarId != null), onClick = { save() }) { Text(stringResource(Res.string.m1_save)) }
+            if (readOnly) NxButton(stringResource(Res.string.m1_close), onClose, variant = NxButtonVariant.Outline)
+            else NxButton(stringResource(Res.string.m1_save), { save() }, enabled = titleText.isNotBlank() && !model.busy && (editing != null || calendarId != null))
         },
-        dismissButton = if (readOnly) null else ({ TextButton(onClick = onClose) { Text(stringResource(Res.string.m1_cancel)) } }),
+        dismissButton = if (readOnly) null else ({ NxButton(stringResource(Res.string.m1_cancel), onClose, variant = NxButtonVariant.Ghost) }),
     )
 
     when (picker) {
@@ -329,7 +327,7 @@ private fun ColorPicker(selected: String?, enabled: Boolean, onSelect: (String?)
     val none = stringResource(Res.string.calendar_color_default)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
         // null = no colour of its own: the event shows in its calendar's colour.
-        ColorDot(null, none, selected == null, enabled, MaterialTheme.colorScheme.surfaceVariant) { onSelect(null) }
+        ColorDot(null, none, selected == null, enabled, palette.surface2) { onSelect(null) }
         for ((id, _) in CalendarLogic.eventColors) {
             ColorDot(id, stringResource(COLOR_NAMES.getValue(id)), selected == id, enabled, palette.eventColor(id)) { onSelect(id) }
         }
@@ -340,7 +338,7 @@ private fun ColorPicker(selected: String?, enabled: Boolean, onSelect: (String?)
 private fun ColorDot(id: String?, label: String, selected: Boolean, enabled: Boolean, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
     Box(
         Modifier.size(32.dp).clip(CircleShape).background(color)
-            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .border(if (selected) 3.dp else 1.dp, if (selected) nexusPalette().text else nexusPalette().border, CircleShape)
             .semantics { contentDescription = label }
             .clickable(enabled = enabled, onClick = onClick),
     )

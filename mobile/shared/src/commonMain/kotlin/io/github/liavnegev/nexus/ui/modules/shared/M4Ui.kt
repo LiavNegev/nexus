@@ -1,6 +1,12 @@
 package io.github.liavnegev.nexus.ui.modules.shared
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,13 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,26 +32,31 @@ import io.github.liavnegev.nexus.resources.error_generic
 import io.github.liavnegev.nexus.resources.retry
 import io.github.liavnegev.nexus.resources.shared_cancel
 import io.github.liavnegev.nexus.resources.shared_password
+import io.github.liavnegev.nexus.theme.NexusRadius
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
+import io.github.liavnegev.nexus.ui.kit.MutedText as NxMuted
 import io.github.liavnegev.nexus.theme.nexusPalette
 import org.jetbrains.compose.resources.stringResource
 
 /* Small pieces the M4 pages (server, apps, admin, notifications, shared, account) have in common. */
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier)
+fun SectionTitle(text: String, modifier: Modifier = Modifier) = SectionHeader(text, modifier)
 
 @Composable
-fun MutedText(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+fun MutedText(text: String, modifier: Modifier = Modifier) = NxMuted(text, modifier)
 
-/** A selectable row of chips (the web's segmented control). The selected chip is the one orange thing. */
+/** The web's segmented control (a pill group); the chosen option is the one highlighted item. */
 @Composable
 fun <T> ChipChoice(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        options.forEach { o -> FilterChip(selected = o == selected, onClick = { onSelect(o) }, label = { Text(label(o)) }) }
-    }
+    NxSegmented(options.map { it to label(it) }, selected, onSelect)
 }
 
 /** Red text line for a failed action. */
@@ -58,11 +64,19 @@ fun <T> ChipChoice(options: List<T>, selected: T, label: @Composable (T) -> Stri
 fun ErrorLine(text: String, modifier: Modifier = Modifier) =
     Text(text, color = nexusPalette().danger, style = MaterialTheme.typography.bodyMedium, modifier = modifier)
 
+/** The web's LoadError: a soft danger row with an icon, the message and an outline Retry. */
 @Composable
 fun FailedBlock(onRetry: () -> Unit, message: String = stringResource(Res.string.error_generic)) {
-    Column(Modifier.fillMaxWidth().padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
+    val p = nexusPalette()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(NexusRadius.lg)).background(p.dangerSoft)
+            .border(1.dp, p.danger.copy(alpha = 0.4f), RoundedCornerShape(NexusRadius.lg)).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Lucide.CircleAlert, null, tint = p.danger, modifier = Modifier.size(16.dp))
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = p.text, modifier = Modifier.weight(1f))
+        NxButton(stringResource(Res.string.retry), onRetry, variant = NxButtonVariant.Outline, icon = Lucide.RotateCw)
     }
 }
 
@@ -87,14 +101,14 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = body?.let { { Text(it) } },
+        containerColor = nexusPalette().surface,
+        shape = RoundedCornerShape(NexusRadius.xl),
+        title = { Text(title, style = NexusType.cardTitle(title), color = nexusPalette().text) },
+        text = body?.let { { Text(it, style = MaterialTheme.typography.bodyMedium, color = nexusPalette().muted) } },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(confirmLabel, color = if (danger) nexusPalette().danger else MaterialTheme.colorScheme.primary)
-            }
+            NxButton(confirmLabel, onConfirm, variant = if (danger) NxButtonVariant.Danger else NxButtonVariant.Primary)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.shared_cancel)) } },
+        dismissButton = { NxButton(stringResource(Res.string.shared_cancel), onDismiss, variant = NxButtonVariant.Ghost) },
     )
 }
 
@@ -116,27 +130,25 @@ fun PasswordDialog(
     var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(title) },
+        containerColor = nexusPalette().surface,
+        shape = RoundedCornerShape(NexusRadius.xl),
+        title = { Text(title, style = NexusType.cardTitle(title), color = nexusPalette().text) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                body?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = nexusPalette().muted) }
+                NxTextField(
                     value = password,
                     onValueChange = { password = it.take(256) },
-                    label = { Text(stringResource(Res.string.shared_password)) },
-                    singleLine = true,
+                    label = stringResource(Res.string.shared_password),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 if (error != null) ErrorLine(error)
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(password) }, enabled = !busy && password.isNotEmpty()) {
-                Text(confirmLabel)
-            }
+            NxButton(confirmLabel, { onConfirm(password) }, variant = if (danger) NxButtonVariant.Danger else NxButtonVariant.Primary, enabled = !busy && password.isNotEmpty())
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(Res.string.shared_cancel)) } },
+        dismissButton = { NxButton(stringResource(Res.string.shared_cancel), onDismiss, variant = NxButtonVariant.Ghost, enabled = !busy) },
     )
 }

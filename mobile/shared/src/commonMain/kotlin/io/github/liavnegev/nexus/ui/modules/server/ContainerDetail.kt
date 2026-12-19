@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,11 +40,16 @@ import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LabelValueRow
-import io.github.liavnegev.nexus.ui.NexusCard
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.MutedText
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxTextField
+import io.github.liavnegev.nexus.ui.kit.SectionHeader
 import io.github.liavnegev.nexus.ui.formatInstant
-import io.github.liavnegev.nexus.ui.modules.shared.MutedText
 import io.github.liavnegev.nexus.ui.modules.shared.PageColumn
-import io.github.liavnegev.nexus.ui.modules.shared.SectionTitle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -68,9 +69,9 @@ fun ContainerDetail(
 ) {
     val palette = nexusPalette()
     PageColumn {
-        Text(name, style = MaterialTheme.typography.headlineSmall)
+        Text(name, style = io.github.liavnegev.nexus.theme.NexusType.pageTitle(name), maxLines = 2)
         if (container == null) {
-            NexusCard { MutedText(stringResource(if (dockerOk) Res.string.server_logs_empty else Res.string.server_docker_down)) }
+            NxCard { MutedText(stringResource(if (dockerOk) Res.string.server_logs_empty else Res.string.server_docker_down)) }
             return@PageColumn
         }
         val since = if (container.state == "running" && container.startedAt != null)
@@ -83,22 +84,23 @@ fun ContainerDetail(
             }
             ContainerButtons(container, busy, onAction)
         }
-        if (failed) Text(stringResource(Res.string.server_action_failed), color = palette.danger)
+        if (failed) Text(stringResource(Res.string.server_action_failed), color = palette.danger, style = MaterialTheme.typography.bodyMedium)
 
         if (container.updateAvailable) {
-            NexusCard(title = stringResource(Res.string.server_update_title)) {
+            NxCard {
+                ServerCardTitle(stringResource(Res.string.server_update_title))
                 MutedText(stringResource(if (container.storeApp != null) Res.string.server_update_in_store else Res.string.server_update_by_hand))
-                if (container.storeApp != null) OutlinedButton(onClick = onOpenStore) { Text(stringResource(Res.string.server_open_store)) }
+                if (container.storeApp != null) NxButton(stringResource(Res.string.server_open_store), onOpenStore, variant = NxButtonVariant.Outline, icon = Lucide.ExternalLink)
             }
         }
 
-        NexusCard {
+        NxCard {
             LabelValueRow(stringResource(Res.string.server_cpu), formatPercent(container.cpuPct, 1))
-            LabelValueRow(stringResource(Res.string.server_memory), formatBytes(container.memUsed))
+            LabelValueRow(stringResource(Res.string.server_memory), ltrBytes(container.memUsed))
             LabelValueRow(stringResource(Res.string.server_restarts), container.restartCount.toString())
             LabelValueRow(stringResource(Res.string.server_restart_policy), container.restartPolicy)
         }
-        NexusCard {
+        NxCard {
             Fact(stringResource(Res.string.server_image), container.image)
             Fact(stringResource(Res.string.server_stack), container.project ?: "–")
             Fact(stringResource(Res.string.server_ports), if (container.ports.isEmpty()) "–" else container.ports.joinToString(", "))
@@ -146,17 +148,17 @@ private fun LogViewer(server: ServerRepository, name: String) {
     LaunchedEffect(state) { snapshotFlow { state.isScrollInProgress }.collect { if (!it) pinned = !state.canScrollForward } }
     LaunchedEffect(visible.size, visible.lastOrNull()?.text) { if (pinned && visible.isNotEmpty()) state.scrollToItem(visible.lastIndex) }
 
-    SectionTitle(stringResource(Res.string.server_logs))
+    SectionHeader(stringResource(Res.string.server_logs))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = follow, onCheckedChange = { follow = it })
         Text(stringResource(Res.string.server_logs_follow), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (!follow) TextButton(onClick = { reload++ }) { Text(stringResource(Res.string.refresh)) }
+        if (!follow) NxIconButton(Lucide.RefreshCw, stringResource(Res.string.refresh), { reload++ })
     }
-    OutlinedTextField(
+    NxTextField(
         value = filter, onValueChange = { filter = it }, singleLine = true,
-        placeholder = { Text(stringResource(Res.string.server_logs_filter)) }, modifier = Modifier.fillMaxWidth(),
+        placeholder = stringResource(Res.string.server_logs_filter), modifier = Modifier.fillMaxWidth(),
     )
-    NexusCard {
+    NxCard {
         // Log text is code: left to right in every language.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             if (failed) Text(stringResource(Res.string.server_logs_error), color = palette.danger)

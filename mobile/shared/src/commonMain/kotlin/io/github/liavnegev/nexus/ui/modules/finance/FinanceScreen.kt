@@ -2,21 +2,31 @@
 
 package io.github.liavnegev.nexus.ui.modules.finance
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import io.github.liavnegev.nexus.theme.NexusRadius
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxIconButton
+import io.github.liavnegev.nexus.ui.kit.NxSegmented
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,28 +72,28 @@ fun FinanceScreen(ctx: ModuleContext) {
 
     ModuleScaffold(
         ctx, stringResource(Res.string.finance_title), offlineSinceMs = model.offlineSinceMs, snackbar = snackbar,
-        actions = { TextButton(onClick = { model.refresh() }) { Text(stringResource(Res.string.refresh)) } },
+        actions = { NxIconButton(Lucide.RefreshCw, stringResource(Res.string.refresh), onClick = { model.refresh() }) },
     ) {
         val state = model.state
         if (state == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (model.failed) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                        Text(stringResource(Res.string.finance_load_failed))
-                        Button(onClick = { model.refresh() }) { Text(stringResource(Res.string.finance_retry)) }
-                    }
-                } else CircularProgressIndicator()
+                    FinanceError(stringResource(Res.string.finance_load_failed), stringResource(Res.string.finance_retry), { model.refresh() }, Modifier.padding(NexusSpace.lg))
+                } else CircularProgressIndicator(color = nexusPalette().accent)
             }
             return@ModuleScaffold
         }
         val problems = state.connections.count { it.status == "error" }
         if (owner) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.finance_tab_overview)) })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = {
-                    Text(stringResource(Res.string.finance_tab_connections) + if (problems > 0) " ($problems)" else "")
-                })
-            }
+            // The web's pill tabs; the problem count rides on the label like its danger badge.
+            NxSegmented(
+                options = listOf(
+                    0 to stringResource(Res.string.finance_tab_overview),
+                    1 to stringResource(Res.string.finance_tab_connections) + if (problems > 0) " ($problems)" else "",
+                ),
+                selected = tab, onSelect = { tab = it },
+                modifier = Modifier.padding(horizontal = NexusSpace.lg).padding(top = NexusSpace.sm),
+            )
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
             if (tab == 0 || !owner) OverviewTab(model, state, snackbar, onGoToConnections = if (owner) ({ tab = 1 }) else null)
@@ -92,7 +102,18 @@ fun FinanceScreen(ctx: ModuleContext) {
     }
 }
 
+/** The web's LoadError: icon, message and an outline retry on the soft danger tint. */
 @Composable
-internal fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = NexusSpace.sm))
+internal fun FinanceError(message: String, retryLabel: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val p = nexusPalette()
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(NexusRadius.lg)).background(p.dangerSoft)
+            .border(1.dp, p.danger.copy(alpha = 0.4f), RoundedCornerShape(NexusRadius.lg)).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Lucide.CircleAlert, null, tint = p.danger, modifier = Modifier.size(16.dp))
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = p.text, modifier = Modifier.weight(1f))
+        NxButton(retryLabel, onRetry, variant = NxButtonVariant.Outline, icon = Lucide.RotateCw)
+    }
 }
