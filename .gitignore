@@ -70,3 +70,6 @@ Thumbs.db
 
 # ---- private notes (server addresses, infrastructure) ----
 HANDOFF.md
+
+# Published Android releases (scripts/publish-apk.sh)
+/mobile-releases/

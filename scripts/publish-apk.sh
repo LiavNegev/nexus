@@ -9,7 +9,8 @@
 #   5. keeps the 3 newest APKs and deletes older ones
 #
 # Usage:  scripts/publish-apk.sh [-n "release notes"]
-# Env:    MOBILE_RELEASES_DIR  target folder (default: $HOME/nexus-mobile-releases)
+# Env:    MOBILE_RELEASES_HOST_DIR  target folder on this machine, the same value docker-compose
+#         mounts into web and worker (default: $HOME/nexus-mobile-releases)
 #         ANDROID_HOME         Android SDK (default: $HOME/Android/Sdk)
 set -euo pipefail
 
@@ -22,7 +23,7 @@ while getopts "n:" opt; do
 done
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-out_dir="${MOBILE_RELEASES_DIR:-$HOME/nexus-mobile-releases}"
+out_dir="${MOBILE_RELEASES_HOST_DIR:-$HOME/nexus-mobile-releases}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 
 # 1. tests + release build

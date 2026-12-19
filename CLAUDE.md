@@ -33,6 +33,7 @@ Android app.
   guide `docs/deploy/trusted-devices.md`). Device certificates and Cloudflare tokens: `~/.config/nexus-secrets/` (never in the repo).
 - Dev stack: separate Compose project, own DB volume and ports (see `docs/PLAN.md`).
 - Secrets: `.env` only (never committed). Template: `.env.example`.
+- Android release signing key: `~/.config/nexus/` (`nexus-release.jks`, `android-signing.properties`), never in the repo. APKs are signed and published to the release folder by `scripts/publish-apk.sh` (see `docs/building-the-apk.md`).
 - Google: Calendar + Tasks share one connection per user (`calendar_accounts`); Tasks has no tables, `packages/core/src/tasks-store.ts` uses the tasks instance owner's tokens. Server-level OAuth client from env: `google-oauth.ts`, docs in `docs/google-oauth.md`. Tests use `packages/core/src/testing/fake-google.ts` via `GOOGLE_API_BASE_URL`/`GOOGLE_OAUTH_TOKEN_URL`.
 - Encryption of stored secrets: `packages/core/src/crypto.ts` (AES-256-GCM, key from
   `APP_ENCRYPTION_KEY`, format `v1:iv:tag:ciphertext`).
@@ -99,7 +100,7 @@ pnpm contract:check              # what CI runs: lint + types up to date
 
 ## Security (ADR-014, WP2)
 - `apps/web/src/proxy.ts` (Next 16 "middleware"): CSRF origin check, `/api/v1` rate limit, CSP with nonce + security headers. Logic and unit tests live in `packages/core/src/{security,rate-limit}.ts`.
-- Mobile sign-in: `/oauth/mobile/authorize` (consent) → `/oauth/mobile/decision` → `POST /api/v1/auth/mobile/token` (PKCE) → bearer session. `docs/security-model.md`, `docs/asvs-l2.md`.
+- Mobile sign-in (ADR-025): in-app `POST /api/v1/auth/mobile/login` (e-mail + password) → optional `/api/v1/auth/mobile/login/two-factor` (TOTP or backup code) → bearer session. The old PKCE endpoints (`/oauth/mobile/authorize`, `/oauth/mobile/decision`, `POST /api/v1/auth/mobile/token`) still exist server-side. `docs/security-model.md`, `docs/asvs-l2.md`.
 - New sensitive action? add `audit(request, user.id, action, target)` (`lib/http.ts`) and the action name to `AuditAction`.
 
 ## Naming
