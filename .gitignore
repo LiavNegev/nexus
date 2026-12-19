@@ -49,7 +49,7 @@ pgdata/
 
 # ---- logs ----
 *.log
-logs/
+/logs/
 
 # ---- Android / Gradle / Kotlin ----
 .gradle/
