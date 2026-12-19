@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app frame: top bars, bottom bar, home greeting (owned by ui/AppShell.kt and ui/Screens.kt). -->
+<resources>
+    <string name="shell_greeting">Hello, %1$s</string>
+    <string name="shell_greeting_anon">Hello</string>
+    <string name="shell_tagline">Run your home from one place</string>
+    <string name="shell_main_nav">Main navigation</string>
+    <string name="shell_switch_language">Switch language</string>
+    <string name="shell_theme_system">Theme: follows the phone</string>
+    <string name="shell_theme_light">Theme: light</string>
+    <string name="shell_theme_dark">Theme: dark</string>
+    <string name="shell_account_menu">Account menu</string>
+</resources>

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import io.github.liavnegev.nexus.data.ThemeChoice
 
 /** Token colors with no Material 3 role (nutrition macros, warning, success). */
@@ -42,17 +43,25 @@ private fun NexusPalette.toScheme(dark: Boolean): ColorScheme {
     )
 }
 
-private fun typography(): Typography {
-    fun st(size: androidx.compose.ui.unit.TextUnit, w: FontWeight = FontWeight.Normal) = TextStyle(fontSize = size, fontWeight = w, lineHeight = size * 1.4f)
+private fun typography(sans: FontFamily): Typography {
+    fun st(size: androidx.compose.ui.unit.TextUnit, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = sans, fontSize = size, fontWeight = w, lineHeight = size * 1.4f)
+    // Every Material role gets Heebo: a role left at its default would fall back to the system font.
     return Typography(
+        displayLarge = st(36.sp, FontWeight.Bold),
+        displayMedium = st(32.sp, FontWeight.Bold),
+        displaySmall = st(NexusFontSize.s2xl, FontWeight.Bold),
+        headlineLarge = st(NexusFontSize.s2xl, FontWeight.Bold),
         headlineMedium = st(NexusFontSize.s2xl, FontWeight.Bold),
+        headlineSmall = st(24.sp, FontWeight.Bold),
         titleLarge = st(NexusFontSize.xl, FontWeight.Bold),
         titleMedium = st(NexusFontSize.lg, FontWeight.Medium),
+        titleSmall = st(NexusFontSize.md, FontWeight.Medium),
         bodyLarge = st(NexusFontSize.md),
         bodyMedium = st(NexusFontSize.sm),
         bodySmall = st(NexusFontSize.xs),
         labelLarge = st(NexusFontSize.sm, FontWeight.Medium),
         labelMedium = st(NexusFontSize.xs, FontWeight.Medium),
+        labelSmall = st(11.sp, FontWeight.Medium),
     )
 }
 
@@ -66,10 +75,11 @@ fun isDark(choice: ThemeChoice): Boolean = when (choice) {
 @Composable
 fun NexusTheme(dark: Boolean, content: @Composable () -> Unit) {
     val palette = if (dark) NexusDarkPalette else NexusLightPalette
-    CompositionLocalProvider(LocalNexusPalette provides palette) {
+    val fonts = rememberNexusFonts()
+    CompositionLocalProvider(LocalNexusPalette provides palette, LocalNexusFonts provides fonts) {
         MaterialTheme(
             colorScheme = palette.toScheme(dark),
-            typography = typography(),
+            typography = typography(fonts.sans),
             shapes = Shapes(
                 extraSmall = RoundedCornerShape(NexusRadius.sm),
                 small = RoundedCornerShape(NexusRadius.sm),
@@ -86,7 +96,8 @@ fun NexusTheme(dark: Boolean, content: @Composable () -> Unit) {
  * Numbers (temperatures, percentages, amounts, times) in a monospace face with tabular figures,
  * so they read like an instrument and do not jump as they change (redesign brief §4).
  */
-val NexusNumbers = TextStyle(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum")
+val NexusNumbers: TextStyle
+    @Composable get() = TextStyle(fontFamily = LocalNexusFonts.current.mono, fontFeatureSettings = "tnum")
 
 @Composable
 @ReadOnlyComposable

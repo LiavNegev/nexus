@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package io.github.liavnegev.nexus.ui
 
@@ -51,6 +51,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import io.github.liavnegev.nexus.resources.shell_greeting
+import io.github.liavnegev.nexus.resources.shell_greeting_anon
+import io.github.liavnegev.nexus.resources.shell_tagline
+import io.github.liavnegev.nexus.ui.kit.PageTitle
+import io.github.liavnegev.nexus.ui.kit.ShortcutChip
+import io.github.liavnegev.nexus.ui.kit.moduleIcon
 
 // ------------------------------------------------------------------ home
 
@@ -88,44 +99,56 @@ fun HomeScreen(app: AppController) {
     val loading = all.any { it.loading }
     val nothingYet = all.all { it.data == null }
 
-    val modules = remember(repo) { RemoteState(scope) { repo.modules() } }
-    LaunchedEffect(repo) { modules.refresh() }
-    val activeModules = modules.data?.modules?.filter { it.status == io.github.liavnegev.nexus.api.models.Module.Status.ACTIVE }?.map { it.id }?.toSet()
-    val drawer = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
-    androidx.compose.material3.ModalNavigationDrawer(
-        drawerState = drawer,
-        drawerContent = { AppDrawerContent(app, activeModules) { scope.launch { drawer.close() } } },
-    ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.home_title)) },
-                navigationIcon = { TextButton(onClick = { scope.launch { drawer.open() } }) { Text(stringResource(Res.string.menu)) } },
-                actions = { TextButton(onClick = { app.navigate(Screen.Settings) }) { Text(stringResource(Res.string.settings_title)) } },
-            )
-        },
-    ) { pad ->
-        Column(Modifier.padding(pad)) {
-            OfflineBanner(offline)
-            PullToRefreshBox(isRefreshing = loading, onRefresh = ::refreshAll, modifier = Modifier.fillMaxSize()) {
-                if (nothingYet && !loading && all.any { it.failed }) {
-                    ErrorState(onRetry = ::refreshAll)
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(NexusSpace.lg),
-                        verticalArrangement = Arrangement.spacedBy(NexusSpace.sm),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        // The module briefs first (ADR-020), as on the web home page.
-                        item { SectionTitle(stringResource(Res.string.home_at_a_glance)) }
-                        val tileList: List<BriefTile> = tiles.data?.briefs.orEmpty()
-                        if (tiles.data == null && tiles.failed) item { Muted(stringResource(Res.string.brief_load_failed)) }
-                        items(tileList, key = { "${it.module}.${it.instanceId ?: "own"}" }) { t -> BriefTileCard(app, repo, t, refreshTick) }
+    Column(Modifier.fillMaxSize()) {
+        HomeTopBar(app)
+        OfflineBanner(offline)
+        PullToRefreshBox(isRefreshing = loading, onRefresh = ::refreshAll, modifier = Modifier.fillMaxSize()) {
+            if (nothingYet && !loading && all.any { it.failed }) {
+                ErrorState(onRetry = ::refreshAll)
+            } else {
+                // The web home page (brief-tiles.tsx): greeting, the main cards full width, the
+                // compact KPI cards two per row, then the shortcut chips.
+                val tileList: List<BriefTile> = tiles.data?.briefs.orEmpty()
+                val briefs = tileList.filter { it.kind != BriefTile.Kind.LINK }
+                val main = briefs.filter { it.module in MAIN_BRIEF_MODULES }
+                val kpis = briefs.filter { it.module !in MAIN_BRIEF_MODULES }
+                val links = tileList.filter { it.kind == BriefTile.Kind.LINK }
+                fun key(t: BriefTile) = "${t.module}.${t.instanceId ?: "own"}"
+                LazyColumn(
+                    contentPadding = PaddingValues(NexusSpace.lg),
+                    verticalArrangement = Arrangement.spacedBy(NexusSpace.md),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item {
+                        val name = app.userName
+                        PageTitle(
+                            if (name.isNullOrBlank()) stringResource(Res.string.shell_greeting_anon) else stringResource(Res.string.shell_greeting, name),
+                            subtitle = stringResource(Res.string.shell_tagline),
+                            modifier = Modifier.padding(top = NexusSpace.sm, bottom = NexusSpace.sm),
+                        )
+                    }
+                    if (tiles.data == null && tiles.failed) item { Muted(stringResource(Res.string.brief_load_failed)) }
+                    items(main, key = ::key) { t -> BriefTileCard(app, repo, t, refreshTick, Modifier.fillMaxWidth()) }
+                    items(kpis.chunked(2), key = { row -> row.joinToString("|", transform = ::key) }) { row ->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                            row.forEach { t -> BriefTileCard(app, repo, t, refreshTick, Modifier.weight(1f).fillMaxHeight()) }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    if (links.isNotEmpty()) item {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                            links.forEach { t ->
+                                ShortcutChip(
+                                    moduleIcon(t.module), t.title ?: moduleName(t.module), onClick = { app.openPage(t.href) },
+                                    hint = t.sharedBy?.name?.let { stringResource(Res.string.brief_shared_by, it) },
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
-    }}
+    }
 }
 
 @Composable

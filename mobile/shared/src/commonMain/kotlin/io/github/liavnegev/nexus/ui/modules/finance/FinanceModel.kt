@@ -79,4 +79,4 @@ class MoneyFormat(private val language: String) {
 @Composable
 fun rememberMoney(): MoneyFormat = MoneyFormat(LocalUiLanguage.current)
 
-val MoneyStyle: TextStyle get() = NexusNumbers
+val MoneyStyle: TextStyle @androidx.compose.runtime.Composable get() = NexusNumbers

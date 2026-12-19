@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.CompositionLocalProvider
@@ -172,15 +173,27 @@ fun Led(tone: LedTone, modifier: Modifier = Modifier) {
  * fixed brand art (brand/svg/nexus-icon.svg), not theme tokens.
  */
 @Composable
-fun Wordmark(modifier: Modifier = Modifier) {
+fun Wordmark(modifier: Modifier = Modifier, compact: Boolean = false, byline: Boolean = false) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BrandTile(Modifier.size(36.dp))
-            Text(
-                "NEXUS",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.2.em),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            BrandTile(Modifier.size(if (compact) 32.dp else 36.dp))
+            Column {
+                Text(
+                    "NEXUS",
+                    style = TextStyle(
+                        fontFamily = io.github.liavnegev.nexus.theme.LocalNexusFonts.current.display,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 18.sp else 22.sp,
+                        letterSpacing = 0.3.em,
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                if (byline) Text(
+                    "BY LIAV LAB",
+                    style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.35.em),
+                    color = io.github.liavnegev.nexus.theme.nexusPalette().accentInk,
+                )
+            }
         }
     }
 }

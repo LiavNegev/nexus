@@ -35,9 +35,13 @@ fun NexusApp(
                         when (val s = app.screen) {
                             Screen.Setup -> SetupScreen(app)
                             Screen.SignIn -> SignInScreen(app)
-                            Screen.Home -> HomeScreen(app)
-                            Screen.Settings -> SettingsScreen(app, versionName, updates, onAutoUpdatesOn)
-                            is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)
+                            Screen.Home, Screen.Settings, is Screen.Module -> io.github.liavnegev.nexus.ui.SignedInFrame(app) {
+                                when (s) {
+                                    Screen.Settings -> SettingsScreen(app, versionName, updates, onAutoUpdatesOn)
+                                    is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)
+                                    else -> HomeScreen(app)
+                                }
+                            }
                         }
                     }
                 }

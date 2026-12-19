@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.api.models.Brief
 import io.github.liavnegev.nexus.api.models.BriefFigure
@@ -58,12 +60,27 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import io.github.liavnegev.nexus.theme.NexusRadius
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.ModuleBadge
+import io.github.liavnegev.nexus.ui.kit.NxButton
+import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxCard
+import io.github.liavnegev.nexus.ui.kit.moduleIcon
 
 /*
  * Module briefs (ADR-020): the same cards as the web home page. Each card loads and refreshes on
- * its own timer, so one slow or failing module never holds up the others. Full module pages,
- * and connecting a module ("Set up"), live in the web panel: the card's Open and Set up buttons
- * open it in the browser.
+ * its own timer, so one slow or failing module never holds up the others. Tapping a card, or its
+ * Set up button, opens the module's page in the app.
  */
 
 /** Meters turn to the warning colour above this, as on the web (and the server's own warning). */
@@ -71,17 +88,14 @@ const val RESOURCE_HIGH_PCT = 85.0
 
 private const val FALLBACK_REFRESH_S = 60
 
-/** One home-screen tile: a live brief, or a plain link for modules that opt out (smart home, apps). */
+/** Calendar and tasks are the big cards (full width, chevron); the rest are compact KPI cards. */
+val MAIN_BRIEF_MODULES = setOf("calendar", "tasks")
+
+/** One home-screen brief card (brief-view.tsx): icon with status dot, title, then the module's body. */
 @Composable
-fun BriefTileCard(app: AppController, repo: Repository, tile: BriefTile, refreshTick: Int) {
+fun BriefTileCard(app: AppController, repo: Repository, tile: BriefTile, refreshTick: Int, modifier: Modifier = Modifier) {
     val title = tile.title ?: moduleName(tile.module)
-    if (tile.kind == BriefTile.Kind.LINK) {
-        NexusCard(Modifier.clickable(role = Role.Button) { app.openPage(tile.href) }) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            moduleDescription(tile.module)?.let { Muted(stringResource(it)) }
-        }
-        return
-    }
+    val main = tile.module in MAIN_BRIEF_MODULES
     val module = BriefModule.entries.firstOrNull { it.value == tile.module } ?: return
     val scope = rememberCoroutineScope()
     val state = remember(repo, tile.module, tile.instanceId) { RemoteState(scope) { repo.brief(module, tile.instanceId) } }
@@ -93,69 +107,98 @@ fun BriefTileCard(app: AppController, repo: Repository, tile: BriefTile, refresh
         }
     }
     val brief = state.data
-    NexusCard {
-        BriefHeader(title, tile.sharedBy?.name) { app.openPage(tile.href) }
+    val refreshFailed = state.failed || state.offlineSinceMs != null
+    NxCard(
+        modifier,
+        onClick = { app.openPage(brief?.href ?: tile.href) },
+        padding = PaddingValues(if (main) 20.dp else 16.dp),
+    ) {
+        BriefHeader(tile.module, title, tile.sharedBy?.name, brief, refreshFailed, showChevron = main)
         when {
-            brief == null && state.failed -> {
-                Muted(stringResource(Res.string.brief_load_failed))
-                TextButton(onClick = { state.refresh() }) { Text(stringResource(Res.string.brief_retry)) }
-            }
+            brief == null && state.failed -> LoadError { state.refresh() }
             brief == null -> Loading()
             brief.status == Brief.Status.NOT_CONFIGURED -> NotConfigured(tile.sharedBy?.name) { app.openPage(brief.href) }
             else -> {
+                Problem(brief, refreshFailed)
                 BriefBody(brief)
-                BriefFooter(brief, refreshFailed = state.failed || state.offlineSinceMs != null)
             }
         }
     }
 }
 
 @Composable
-private fun BriefHeader(title: String, sharedBy: String?, onOpen: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            sharedBy?.let { Text(stringResource(Res.string.brief_shared_by, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+private fun BriefHeader(module: String, title: String, sharedBy: String?, brief: Brief?, refreshFailed: Boolean, showChevron: Boolean) {
+    val p = nexusPalette()
+    val tone = brief?.takeIf { it.status != Brief.Status.NOT_CONFIGURED }?.let {
+        if (refreshFailed) LedTone.Warning else when (it.status) {
+            Brief.Status.OK -> LedTone.Ok
+            Brief.Status.WARNING -> LedTone.Warning
+            else -> LedTone.Danger
         }
-        TextButton(onClick = onOpen) { Text(stringResource(Res.string.brief_open)) }
+    }
+    // "Updated X" is the dot's spoken label, not a line on every card (as on the web).
+    val updated = brief?.let { b -> parseInstantOrNull(b.updatedAt)?.let { stringResource(Res.string.brief_updated, formatInstant(it)) } ?: stringResource(Res.string.brief_never_updated) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ModuleBadge(moduleIcon(module), status = tone, statusLabel = updated)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = NexusType.cardTitle(title), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            sharedBy?.let { Text(stringResource(Res.string.brief_shared_by, it), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        if (showChevron) Icon(Lucide.ChevronRight, contentDescription = stringResource(Res.string.brief_open), tint = p.muted, modifier = Modifier.size(18.dp).graphicsLayer(scaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f))
     }
 }
 
 @Composable
 private fun Loading() {
     val label = stringResource(Res.string.brief_loading)
-    Row(Modifier.semantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-        Muted(label)
+    val p = nexusPalette()
+    // The web's skeleton: three grey bars instead of a spinner.
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(0.33f to 22.dp, 1f to 12.dp, 0.66f to 12.dp).forEach { (w, h) ->
+            Box(Modifier.fillMaxWidth(w).height(h).clip(RoundedCornerShape(4.dp)).background(p.surface2))
+        }
+    }
+}
+
+/** The web's LoadError: an icon, the message and an outline Retry, on the soft danger tint. */
+@Composable
+private fun LoadError(onRetry: () -> Unit) {
+    val p = nexusPalette()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(NexusRadius.lg)).background(p.dangerSoft)
+            .border(1.dp, p.danger.copy(alpha = 0.4f), RoundedCornerShape(NexusRadius.lg)).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Lucide.CircleAlert, null, tint = p.danger, modifier = Modifier.size(16.dp))
+        Text(stringResource(Res.string.brief_load_failed), style = MaterialTheme.typography.bodyMedium, color = p.text, modifier = Modifier.weight(1f))
+        NxButton(stringResource(Res.string.brief_retry), onRetry, variant = NxButtonVariant.Outline, icon = Lucide.RotateCw)
     }
 }
 
 /** "Not connected yet": the owner gets a Set up button; someone it is shared with is told who has to do it. */
 @Composable
 private fun NotConfigured(sharedBy: String?, onSetUp: () -> Unit) {
-    Text(stringResource(Res.string.brief_not_connected), style = MaterialTheme.typography.bodyLarge)
+    Muted(stringResource(Res.string.brief_not_connected))
     if (sharedBy != null) Muted(stringResource(Res.string.brief_not_connected_shared, sharedBy))
-    else Button(onClick = onSetUp) { Text(stringResource(Res.string.brief_set_up)) }
+    else NxButton(stringResource(Res.string.brief_set_up), onSetUp)
 }
 
+/** Only when something is wrong: the status and its reason (the web's Problem row). */
 @Composable
-private fun BriefFooter(brief: Brief, refreshFailed: Boolean) {
+private fun Problem(brief: Brief, refreshFailed: Boolean) {
+    if (brief.status == Brief.Status.OK && !refreshFailed) return
     val (tone, label) = when (brief.status) {
-        Brief.Status.OK -> LedTone.Ok to Res.string.brief_status_ok
         Brief.Status.WARNING -> LedTone.Warning to Res.string.brief_status_warning
         Brief.Status.ERROR -> LedTone.Danger to Res.string.brief_status_error
-        Brief.Status.NOT_CONFIGURED -> LedTone.Off to Res.string.brief_status_not_configured
+        else -> LedTone.Warning to Res.string.brief_status_ok
     }
+    val reason = brief.reason?.let { reasonText(it) }
+    val text = if (brief.status == Brief.Status.OK) stringResource(Res.string.brief_refresh_failed) else listOfNotNull(stringResource(label), reason).joinToString(" · ")
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
         Led(tone)
-        val reason = brief.reason?.let { reasonText(it) }
-        Text(listOfNotNull(stringResource(label), reason).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
     }
-    val updated = parseInstantOrNull(brief.updatedAt)?.let { stringResource(Res.string.brief_updated, formatInstant(it)) } ?: stringResource(Res.string.brief_never_updated)
-    Text(
-        if (refreshFailed) stringResource(Res.string.brief_refresh_failed) + " · " + updated else updated,
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
@@ -303,7 +346,7 @@ private fun FinanceBody(brief: Brief) {
 private fun NutritionBody(brief: Brief) {
     val calories = brief.figure("calories")
     if (calories != null) {
-        Text(figureText(calories), style = MaterialTheme.typography.titleLarge.merge(NexusNumbers))
+        Text(figureText(calories), style = NexusType.kpi.copy(fontSize = 26.sp, lineHeight = 30.sp))
         val goal = calories.max
         if (goal != null && goal > 0) {
             Meter(calories.value?.div(goal), warn = false)
@@ -316,7 +359,8 @@ private fun NutritionBody(brief: Brief) {
     val meals = listOf("breakfast" to Res.string.brief_meal_breakfast, "lunch" to Res.string.brief_meal_lunch, "dinner" to Res.string.brief_meal_dinner, "snack" to Res.string.brief_meal_snack)
     val yes = stringResource(Res.string.brief_meal_logged)
     val no = stringResource(Res.string.brief_meal_not_logged)
-    Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+    // One meal per line, as on the web: the compact card is too narrow for a row of four.
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         meals.forEach { (key, label) ->
             val done = key in logged
             // The mark is visual; the state is also said in words for screen readers.

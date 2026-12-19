@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_greeting">שלום, %1$s</string>
+    <string name="shell_greeting_anon">שלום</string>
+    <string name="shell_tagline">ניהול הבית במקום אחד</string>
+    <string name="shell_main_nav">ניווט ראשי</string>
+    <string name="shell_switch_language">החלפת שפה</string>
+    <string name="shell_theme_system">ערכת נושא: לפי הטלפון</string>
+    <string name="shell_theme_light">ערכת נושא: בהירה</string>
+    <string name="shell_theme_dark">ערכת נושא: כהה</string>
+    <string name="shell_account_menu">תפריט חשבון</string>
+</resources>
