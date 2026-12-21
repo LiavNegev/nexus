@@ -979,11 +979,20 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Instance" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/base-foods:
+    get:
+      tags: [nutrition]
+      operationId: listNutritionBaseFoods
+      x-contract: loose
+      description: "The shared food database (same for every user): {foods: [{id, slug, category, nameHe, nameEn, emoji, per100: {calories, protein, carbs, fat}, servings: [{key, labelHe, labelEn, grams}], sourceUrl}]}. Values per 100 g."
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
   /nutrition/entries:
     post:
       tags: [nutrition]
       operationId: addNutritionEntry
       x-contract: loose
+      description: "Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null."
       parameters: [{ $ref: "#/components/parameters/Instance" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses: { "200": { $ref: "#/components/responses/LooseOk" } }

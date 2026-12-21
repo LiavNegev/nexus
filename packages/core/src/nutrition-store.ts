@@ -1,9 +1,28 @@
 import { schema, type Database } from "@panel/db";
-import type { FoodUnit, MealSlot } from "@panel/db/schema";
-import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
-import { addDays, buildStats, perBasis, scaleExact, streakFrom, sumNutrients, type DayTotal, type Goals, type Nutrients, type NutritionStats } from "./nutrition";
+import type { BaseFoodCategory, FoodUnit, LogMode, MealSlot } from "@panel/db/schema";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+  addDays,
+  buildStats,
+  modeOfUnit,
+  perBasis,
+  scaleExact,
+  streakFrom,
+  sumNutrients,
+  type DayTotal,
+  type Goals,
+  type Nutrients,
+  type NutritionStats,
+  type Serving,
+} from "./nutrition";
 
-const { nutritionEntries, nutritionFoods, nutritionGoals } = schema;
+const { nutritionBaseFoods, nutritionBaseFoodServings, nutritionEntries, nutritionFoods, nutritionGoals } = schema;
+
+/** A name in both languages; screens show the one the app is in. */
+export interface Bilingual {
+  he: string;
+  en: string;
+}
 
 export interface EntryView extends Nutrients {
   id: string;
@@ -17,6 +36,28 @@ export interface EntryView extends Nutrients {
   amount: number;
   unit: FoodUnit;
   unitLabel: string | null;
+  /** Serving or weight (added in v2.x; older clients ignore it). */
+  logMode: LogMode;
+  baseFoodId: string | null;
+  servingKey: string | null;
+  /** Grams in one serving, for serving entries of a base food. */
+  servingGrams: number | null;
+  /** For base foods: the name and serving label in both languages, so they follow the app's language. */
+  names: Bilingual | null;
+  unitLabels: Bilingual | null;
+}
+
+/** A food of the shared database, values per 100 g. */
+export interface BaseFoodView {
+  id: string;
+  slug: string;
+  category: BaseFoodCategory;
+  nameHe: string;
+  nameEn: string;
+  emoji: string | null;
+  per100: Nutrients;
+  servings: Serving[];
+  sourceUrl: string;
 }
 
 export interface FoodView extends Nutrients {
@@ -40,6 +81,11 @@ export interface RecentFood extends Nutrients {
   /** The amount logged last time. */
   lastAmount: number;
   count: number;
+  baseFoodId: string | null;
+  logMode: LogMode;
+  servingKey: string | null;
+  names: Bilingual | null;
+  unitLabels: Bilingual | null;
 }
 
 export interface NutritionDay {
@@ -53,7 +99,35 @@ export interface NutritionDay {
   recent: RecentFood[];
 }
 
-const toEntry = (row: typeof nutritionEntries.$inferSelect): EntryView => ({
+type EntryRow = typeof nutritionEntries.$inferSelect;
+
+/** Names of the base foods (and their servings) the rows came from, in both languages. */
+async function baseFoodNames(db: Database, rows: readonly EntryRow[]) {
+  const ids = [...new Set(rows.map((row) => row.baseFoodId).filter((id): id is string => id !== null))];
+  const names = new Map<string, Bilingual>();
+  const labels = new Map<string, Bilingual>();
+  if (ids.length === 0) return { names, labels };
+  const [foods, servings] = await Promise.all([
+    db.select({ id: nutritionBaseFoods.id, he: nutritionBaseFoods.nameHe, en: nutritionBaseFoods.nameEn }).from(nutritionBaseFoods).where(inArray(nutritionBaseFoods.id, ids)),
+    db
+      .select({ foodId: nutritionBaseFoodServings.foodId, key: nutritionBaseFoodServings.key, he: nutritionBaseFoodServings.labelHe, en: nutritionBaseFoodServings.labelEn })
+      .from(nutritionBaseFoodServings)
+      .where(inArray(nutritionBaseFoodServings.foodId, ids)),
+  ]);
+  for (const food of foods) names.set(food.id, { he: food.he, en: food.en });
+  for (const serving of servings) labels.set(`${serving.foodId}|${serving.key}`, { he: serving.he, en: serving.en });
+  return { names, labels };
+}
+
+type Names = Awaited<ReturnType<typeof baseFoodNames>>;
+
+function localizedOf(row: EntryRow, lookup: Names) {
+  const names = (row.baseFoodId && lookup.names.get(row.baseFoodId)) || null;
+  const unitLabels = (row.baseFoodId && row.servingKey && lookup.labels.get(`${row.baseFoodId}|${row.servingKey}`)) || null;
+  return { names, unitLabels };
+}
+
+const toEntry = (row: EntryRow, lookup: Names): EntryView => ({
   id: row.id,
   day: row.day,
   meal: row.meal,
@@ -69,6 +143,11 @@ const toEntry = (row: typeof nutritionEntries.$inferSelect): EntryView => ({
   protein: row.protein,
   carbs: row.carbs,
   fat: row.fat,
+  logMode: row.logMode ?? modeOfUnit(row.unit),
+  baseFoodId: row.baseFoodId,
+  servingKey: row.servingKey,
+  servingGrams: row.servingGrams,
+  ...localizedOf(row, lookup),
 });
 
 const toFood = (row: typeof nutritionFoods.$inferSelect): FoodView => ({
@@ -113,9 +192,16 @@ export async function recentFoods(db: Database, userId: string): Promise<RecentF
     .where(and(eq(nutritionEntries.userId, userId), gte(nutritionEntries.eatenAt, sql`now() - make_interval(days => ${RECENT_DAYS})`)))
     .orderBy(desc(nutritionEntries.eatenAt))
     .limit(500);
+  const lookup = await baseFoodNames(db, rows);
   const byKey = new Map<string, RecentFood & { last: number }>();
   for (const row of rows) {
-    const key = row.foodId ? `f:${row.foodId}` : row.builtinKey ? `b:${row.builtinKey}` : `n:${row.name.toLowerCase()}|${row.unit}`;
+    const key = row.foodId
+      ? `f:${row.foodId}`
+      : row.baseFoodId
+        ? `s:${row.baseFoodId}`
+        : row.builtinKey
+          ? `b:${row.builtinKey}`
+          : `n:${row.name.toLowerCase()}|${row.unit}`;
     const existing = byKey.get(key);
     if (existing) {
       existing.count += 1;
@@ -131,6 +217,10 @@ export async function recentFoods(db: Database, userId: string): Promise<RecentF
       builtinKey: row.builtinKey,
       lastAmount: row.amount,
       count: 1,
+      baseFoodId: row.baseFoodId,
+      logMode: row.logMode ?? modeOfUnit(row.unit),
+      servingKey: row.servingKey,
+      ...localizedOf(row, lookup),
       last: row.eatenAt.getTime(),
     });
   }
@@ -154,7 +244,8 @@ export async function getNutritionDay(db: Database, userId: string, day: string,
     listFoods(db, userId),
     recentFoods(db, userId),
   ]);
-  const entries = rows.map(toEntry);
+  const lookup = await baseFoodNames(db, rows);
+  const entries = rows.map((row) => toEntry(row, lookup));
   return { day, today, entries, totals: sumNutrients(entries), goals, foods, recent };
 }
 
@@ -171,6 +262,11 @@ export interface NewEntry {
   per: Nutrients;
   foodId?: string | null;
   builtinKey?: string | null;
+  /** Defaults from the unit (units = serving, g/ml = weight). */
+  logMode?: LogMode;
+  baseFoodId?: string | null;
+  servingKey?: string | null;
+  servingGrams?: number | null;
 }
 
 export async function addEntry(db: Database, userId: string, entry: NewEntry): Promise<string> {
@@ -190,6 +286,10 @@ export async function addEntry(db: Database, userId: string, entry: NewEntry): P
       unit: entry.unit,
       unitLabel: entry.unitLabel,
       ...totals,
+      logMode: entry.logMode ?? modeOfUnit(entry.unit),
+      baseFoodId: entry.baseFoodId ?? null,
+      servingKey: entry.servingKey ?? null,
+      servingGrams: entry.servingGrams ?? null,
     })
     .returning({ id: nutritionEntries.id });
   return row!.id;
@@ -332,5 +432,53 @@ export async function getNutritionReport(db: Database, userId: string, last: str
     goals,
     topFoods: foodRows.map((row) => ({ name: row.name, emoji: row.emoji, count: row.count, calories: Math.round(Number(row.calories)) })),
     meals,
+  };
+}
+
+// --- The shared food database -------------------------------------------------
+
+/** Every base food with its servings, ordered by category then English name. */
+export async function listBaseFoods(db: Database): Promise<BaseFoodView[]> {
+  const [foods, servings] = await Promise.all([
+    db.select().from(nutritionBaseFoods).orderBy(asc(nutritionBaseFoods.category), asc(nutritionBaseFoods.nameEn)),
+    db.select().from(nutritionBaseFoodServings).orderBy(asc(nutritionBaseFoodServings.sort), asc(nutritionBaseFoodServings.key)),
+  ]);
+  const byFood = new Map<string, Serving[]>();
+  for (const serving of servings) {
+    const list = byFood.get(serving.foodId) ?? [];
+    list.push({ key: serving.key, labelHe: serving.labelHe, labelEn: serving.labelEn, grams: serving.grams });
+    byFood.set(serving.foodId, list);
+  }
+  return foods.map((food) => ({
+    id: food.id,
+    slug: food.slug,
+    category: food.category,
+    nameHe: food.nameHe,
+    nameEn: food.nameEn,
+    emoji: food.emoji,
+    per100: { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
+    servings: byFood.get(food.id) ?? [],
+    sourceUrl: food.sourceUrl,
+  }));
+}
+
+export async function getBaseFood(db: Database, id: string): Promise<BaseFoodView | null> {
+  const [food] = await db.select().from(nutritionBaseFoods).where(eq(nutritionBaseFoods.id, id));
+  if (!food) return null;
+  const servings = await db
+    .select()
+    .from(nutritionBaseFoodServings)
+    .where(eq(nutritionBaseFoodServings.foodId, id))
+    .orderBy(asc(nutritionBaseFoodServings.sort), asc(nutritionBaseFoodServings.key));
+  return {
+    id: food.id,
+    slug: food.slug,
+    category: food.category,
+    nameHe: food.nameHe,
+    nameEn: food.nameEn,
+    emoji: food.emoji,
+    per100: { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
+    servings: servings.map((serving) => ({ key: serving.key, labelHe: serving.labelHe, labelEn: serving.labelEn, grams: serving.grams })),
+    sourceUrl: food.sourceUrl,
   };
 }

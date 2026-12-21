@@ -4,12 +4,12 @@ import { addDays, MEALS, type Goals, type Nutrients } from "@panel/core/nutritio
 import type { EntryView } from "@panel/core/nutrition-store";
 import type { MealSlot } from "@panel/db/schema";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { AddFoodDialog } from "./add-food-dialog";
-import { amountText, MACROS, useNumber } from "./format";
+import { amountText, entryText, MACROS, useNumber } from "./format";
 import type { MutationError, Nutrition } from "./use-nutrition";
 
 export function DayView({ nutrition, onSetGoals }: { nutrition: Nutrition; onSetGoals: () => void }) {
@@ -153,6 +153,7 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
 function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
   const t = useTranslations("nutrition");
   const number = useNumber();
+  const text = entryText(entry, useLocale() === "en" ? "en" : "he");
   return (
     <li>
       <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 py-2 text-start hover:text-text">
@@ -160,9 +161,11 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
           {entry.emoji ?? "🍽️"}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{entry.name}</span>
+          <span className="block truncate font-medium">
+            <bdi>{text.name}</bdi>
+          </span>
           <span className="block text-xs text-muted">
-            {amountText(t, entry.amount, entry.unit, entry.unitLabel)} · {t("macroLine", { protein: number(entry.protein), carbs: number(entry.carbs), fat: number(entry.fat) })}
+            <bdi>{amountText(t, entry.amount, entry.unit, text.unitLabel)}</bdi> · {t("macroLine", { protein: number(entry.protein), carbs: number(entry.carbs), fat: number(entry.fat) })}
           </span>
         </span>
         <span className="text-sm font-medium font-mono tabular-nums">{t("kcal", { value: Math.round(entry.calories) })}</span>
@@ -173,6 +176,7 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
 
 function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entry: EntryView; onClose: () => void }) {
   const t = useTranslations("nutrition");
+  const text = entryText(entry, useLocale() === "en" ? "en" : "he");
   const opened = useRef(false);
   const [amount, setAmount] = useState(String(entry.amount));
   const [meal, setMeal] = useState<MealSlot>(entry.meal);
@@ -211,11 +215,11 @@ function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entr
         <span className="emoji" aria-hidden>
           {entry.emoji ?? "🍽️"}
         </span>
-        {entry.name}
+        <bdi>{text.name}</bdi>
       </h2>
       <form method="post" onSubmit={save} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          {t("amountIn", { unit: unitName(t, entry.unit, entry.unitLabel) })}
+          {t("amountIn", { unit: unitName(t, entry.unit, text.unitLabel) })}
           <Input type="number" inputMode="decimal" min="0" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} dir="ltr" />
         </label>
         <MealSelect value={meal} onChange={setMeal} />

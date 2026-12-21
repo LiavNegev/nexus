@@ -1,0 +1,6229 @@
+{
+  "source": "Israel Ministry of Health national nutrition database (data.gov.il dataset nutrition-database)",
+  "foods": [
+    {
+      "slug": "rice-white-cooked",
+      "code": 2721,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Rice, white, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "rice-white-raw",
+      "code": 2730,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Rice, white, uncooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "rice-brown-cooked",
+      "code": 2727,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Rice, brown, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "heaping-tbsp",
+          "unit": 302,
+          "labelHe": "כף גדושה",
+          "labelEn": "heaping tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "rice-brown-raw",
+      "code": 2726,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Rice, brown, uncooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "rice-parboiled-cooked",
+      "code": 8825,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Rice, white, parboiled, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        }
+      ]
+    },
+    {
+      "slug": "pasta-cooked",
+      "code": 8552,
+      "category": "grains",
+      "emoji": "🍝",
+      "nameEn": "Pasta, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "pasta-raw",
+      "code": 8823,
+      "category": "grains",
+      "emoji": "🍝",
+      "nameEn": "Pasta, uncooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "pasta-whole-wheat-cooked",
+      "code": 2659,
+      "category": "grains",
+      "emoji": "🍝",
+      "nameEn": "Pasta, whole wheat, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "pasta-whole-wheat-raw",
+      "code": 2620,
+      "category": "grains",
+      "emoji": "🍝",
+      "nameEn": "Pasta, whole wheat, uncooked",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "egg-noodles-cooked",
+      "code": 2621,
+      "category": "grains",
+      "emoji": "🍜",
+      "nameEn": "Egg noodles, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "rice-noodles-cooked",
+      "code": 8818,
+      "category": "grains",
+      "emoji": "🍜",
+      "nameEn": "Rice noodles, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "ptitim-cooked",
+      "code": 2625,
+      "category": "grains",
+      "emoji": "🍝",
+      "nameEn": "Ptitim (Israeli couscous), cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "ptitim-dry",
+      "code": 2622,
+      "category": "grains",
+      "emoji": "🍝",
+      "nameEn": "Ptitim (Israeli couscous), uncooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "couscous-dry",
+      "code": 2768,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Couscous, uncooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "couscous-cooked",
+      "code": 9826,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Couscous, cooked with canola oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "bulgur-cooked",
+      "code": 9550,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Bulgur, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "bulgur-dry",
+      "code": 8812,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Bulgur, uncooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "quinoa-cooked",
+      "code": 2773,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Quinoa, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "quinoa-raw",
+      "code": 2771,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Quinoa, uncooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "oats-rolled",
+      "code": 8199,
+      "category": "grains",
+      "emoji": "🥣",
+      "nameEn": "Oats, rolled, dry",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "oatmeal-cooked",
+      "code": 2710,
+      "category": "grains",
+      "emoji": "🥣",
+      "nameEn": "Oatmeal, cooked with water",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "buckwheat-cooked",
+      "code": 2668,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Buckwheat groats, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "barley-pearled-cooked",
+      "code": 2665,
+      "category": "grains",
+      "emoji": "🍚",
+      "nameEn": "Pearl barley, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "flour-white",
+      "code": 1910,
+      "category": "grains",
+      "emoji": "🌾",
+      "nameEn": "Wheat flour, white",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "flour-whole-wheat",
+      "code": 1915,
+      "category": "grains",
+      "emoji": "🌾",
+      "nameEn": "Wheat flour, whole grain",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "level-tbsp",
+          "unit": 301,
+          "labelHe": "כף שטוחה",
+          "labelEn": "level tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "bread-white",
+      "code": 1919,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, white",
+      "nameHe": "לחם לבן",
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "thin-slice",
+          "unit": 501,
+          "labelHe": "פרוסה דקה",
+          "labelEn": "thin slice"
+        },
+        {
+          "key": "thick-slice",
+          "unit": 503,
+          "labelHe": "פרוסה עבה",
+          "labelEn": "thick slice"
+        }
+      ]
+    },
+    {
+      "slug": "bread-whole-wheat",
+      "code": 8348,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, whole wheat",
+      "nameHe": "לחם מחיטה מלאה",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "bread-semi-whole-wheat",
+      "code": 2062,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, semi-whole wheat (achid)",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "thick-slice",
+          "unit": 503,
+          "labelHe": "פרוסה עבה",
+          "labelEn": "thick slice"
+        }
+      ]
+    },
+    {
+      "slug": "bread-rye",
+      "code": 8354,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, rye 100%",
+      "nameHe": "לחם שיפון 100%",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        },
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "thick-slice",
+          "unit": 503,
+          "labelHe": "פרוסה עבה",
+          "labelEn": "thick slice"
+        }
+      ]
+    },
+    {
+      "slug": "bread-rye-sourdough",
+      "code": 8352,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, whole rye sourdough",
+      "nameHe": "לחם שאור, שיפון מלא",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "bread-multigrain",
+      "code": 8349,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, 5-grain",
+      "nameHe": "לחם 5 דגנים",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "bread-light-white",
+      "code": 1940,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, light (reduced-calorie), white",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "thin-slice",
+          "unit": 501,
+          "labelHe": "פרוסה דקה",
+          "labelEn": "thin slice"
+        },
+        {
+          "key": "thick-slice",
+          "unit": 503,
+          "labelHe": "פרוסה עבה",
+          "labelEn": "thick slice"
+        }
+      ]
+    },
+    {
+      "slug": "bread-light-whole-wheat",
+      "code": 2016,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread, light (reduced-calorie), whole wheat",
+      "nameHe": "לחם קל, מחיטה מלאה",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "challah",
+      "code": 1958,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Challah",
+      "nameHe": "חלה",
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "thin-slice",
+          "unit": 501,
+          "labelHe": "פרוסה דקה",
+          "labelEn": "thin slice"
+        },
+        {
+          "key": "thick-slice",
+          "unit": 503,
+          "labelHe": "פרוסה עבה",
+          "labelEn": "thick slice"
+        }
+      ]
+    },
+    {
+      "slug": "baguette",
+      "code": 1932,
+      "category": "grains",
+      "emoji": "🥖",
+      "nameEn": "Baguette",
+      "nameHe": "לחם בגט",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        },
+        {
+          "key": "whole",
+          "unit": 100,
+          "labelHe": "בגט שלם",
+          "labelEn": "whole baguette"
+        }
+      ]
+    },
+    {
+      "slug": "pita",
+      "code": 1946,
+      "category": "grains",
+      "emoji": "🫓",
+      "nameEn": "Pita",
+      "nameHe": "פיתה",
+      "servings": [
+        {
+          "key": "pita",
+          "unit": 100,
+          "labelHe": "פיתה",
+          "labelEn": "pita"
+        },
+        {
+          "key": "small-pita",
+          "unit": 102,
+          "labelHe": "פיתה קטנה",
+          "labelEn": "small pita"
+        }
+      ]
+    },
+    {
+      "slug": "pita-whole-wheat",
+      "code": 8588,
+      "category": "grains",
+      "emoji": "🫓",
+      "nameEn": "Pita, whole wheat",
+      "nameHe": "פיתה מקמח מלא",
+      "servings": [
+        {
+          "key": "pita",
+          "unit": 100,
+          "labelHe": "פיתה",
+          "labelEn": "pita"
+        }
+      ]
+    },
+    {
+      "slug": "roll-whole-wheat",
+      "code": 2014,
+      "category": "grains",
+      "emoji": "🍞",
+      "nameEn": "Bread roll, whole wheat",
+      "nameHe": "לחמניה מחיטה מלאה",
+      "servings": [
+        {
+          "key": "roll",
+          "unit": 100,
+          "labelHe": "לחמניה",
+          "labelEn": "roll"
+        }
+      ]
+    },
+    {
+      "slug": "tortilla-wheat",
+      "code": 9729,
+      "category": "grains",
+      "emoji": "🫓",
+      "nameEn": "Tortilla, wheat flour",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "טורטיה בינונית",
+          "labelEn": "medium tortilla"
+        }
+      ]
+    },
+    {
+      "slug": "tortilla-whole-wheat",
+      "code": 2052,
+      "category": "grains",
+      "emoji": "🫓",
+      "nameEn": "Tortilla, whole wheat",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tortilla",
+          "unit": 100,
+          "labelHe": "טורטיה",
+          "labelEn": "tortilla"
+        }
+      ]
+    },
+    {
+      "slug": "rice-cakes",
+      "code": 2552,
+      "category": "grains",
+      "emoji": "🍘",
+      "nameEn": "Rice cakes, unsalted",
+      "nameHe": "פריכיות אורז, ללא מלח",
+      "servings": [
+        {
+          "key": "cake",
+          "unit": 100,
+          "labelHe": "פריכייה",
+          "labelEn": "rice cake"
+        }
+      ]
+    },
+    {
+      "slug": "potato-raw",
+      "code": 3449,
+      "category": "grains",
+      "emoji": "🥔",
+      "nameEn": "Potato, raw, with skin",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "potato-boiled",
+      "code": 3459,
+      "category": "grains",
+      "emoji": "🥔",
+      "nameEn": "Potato, boiled, peeled",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "potato-baked-skin",
+      "code": 3456,
+      "category": "grains",
+      "emoji": "🥔",
+      "nameEn": "Potato, baked, skin eaten",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "potato-baked",
+      "code": 3453,
+      "category": "grains",
+      "emoji": "🥔",
+      "nameEn": "Potato, baked, skin not eaten",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "potato-mashed",
+      "code": 3505,
+      "category": "grains",
+      "emoji": "🥔",
+      "nameEn": "Mashed potatoes with milk and butter",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        }
+      ]
+    },
+    {
+      "slug": "french-fries-oven",
+      "code": 3489,
+      "category": "grains",
+      "emoji": "🍟",
+      "nameEn": "French fries, frozen, oven-baked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "piece",
+          "unit": 100,
+          "labelHe": "יחידה",
+          "labelEn": "piece"
+        }
+      ]
+    },
+    {
+      "slug": "sweet-potato-raw",
+      "code": 3656,
+      "category": "grains",
+      "emoji": "🍠",
+      "nameEn": "Sweet potato, raw, with skin",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "sweet-potato-baked",
+      "code": 3654,
+      "category": "grains",
+      "emoji": "🍠",
+      "nameEn": "Sweet potato, baked, skin eaten",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "sweet-potato-boiled",
+      "code": 3660,
+      "category": "grains",
+      "emoji": "🍠",
+      "nameEn": "Sweet potato, boiled, peeled",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup-mashed",
+          "unit": 208,
+          "labelHe": "כוס מעוך",
+          "labelEn": "cup, mashed"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-breast-raw",
+      "code": 8803,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken breast, skinless, raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "chicken-breast-roasted",
+      "code": 805,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken breast, skinless, roasted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "חזה קטן",
+          "labelEn": "small breast"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "חזה גדול",
+          "labelEn": "large breast"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-breast-stewed",
+      "code": 807,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken breast, skinless, stewed",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "חזה קטן",
+          "labelEn": "small breast"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "חזה גדול",
+          "labelEn": "large breast"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-thigh-raw",
+      "code": 883,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken thigh, meat only, raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "chicken-thigh-roasted",
+      "code": 8186,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken thigh, skinless, roasted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-thigh-grilled",
+      "code": 873,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken thigh, skinless, grilled",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-thigh-roasted-skin",
+      "code": 876,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken thigh, roasted, with skin",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-drumstick-roasted",
+      "code": 853,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken drumstick, roasted, with skin",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-wing-roasted",
+      "code": 893,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken wing, roasted, with skin",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-liver-braised",
+      "code": 1053,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken liver, braised",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "piece",
+          "unit": 100,
+          "labelHe": "כבד",
+          "labelEn": "liver"
+        }
+      ]
+    },
+    {
+      "slug": "chicken-schnitzel",
+      "code": 9094,
+      "category": "protein",
+      "emoji": "🍗",
+      "nameEn": "Chicken schnitzel, sesame-coated, fried in canola oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "turkey-breast-raw",
+      "code": 946,
+      "category": "protein",
+      "emoji": "🦃",
+      "nameEn": "Turkey breast, raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "turkey-breast-cooked",
+      "code": 944,
+      "category": "protein",
+      "emoji": "🦃",
+      "nameEn": "Turkey breast, stewed",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "turkey-white-roasted",
+      "code": 963,
+      "category": "protein",
+      "emoji": "🦃",
+      "nameEn": "Turkey, white meat, skinless, roasted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "turkey-dark-roasted",
+      "code": 981,
+      "category": "protein",
+      "emoji": "🦃",
+      "nameEn": "Turkey, dark meat, skinless, roasted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "turkey-breast-deli",
+      "code": 1010,
+      "category": "protein",
+      "emoji": "🦃",
+      "nameEn": "Turkey breast, smoked, sliced (deli)",
+      "nameHe": "חזה הודו מעושן, צלוי",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "beef-ground-raw",
+      "code": 655,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Ground beef, raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "beef-ground-cooked",
+      "code": 1478,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Ground beef, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "beef-sirloin-raw",
+      "code": 605,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Beef sirloin (sinta), raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "beef-steak-cooked",
+      "code": 609,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Beef steak, broiled, lean only",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "beef-entrecote-grilled",
+      "code": 610,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Beef entrecote (rib eye) steak, grilled",
+      "nameHe": "סטייק אנטריקוט, צלוי",
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "beef-roast",
+      "code": 625,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Roast beef",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "thin-slice",
+          "unit": 501,
+          "labelHe": "פרוסה דקה",
+          "labelEn": "thin slice"
+        }
+      ]
+    },
+    {
+      "slug": "beef-stew-cooked",
+      "code": 636,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Beef stew meat, cooked, lean only",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "lamb-chop-cooked",
+      "code": 713,
+      "category": "protein",
+      "emoji": "🥩",
+      "nameEn": "Lamb chop, cooked, lean only",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "tuna-canned-water",
+      "code": 1360,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Tuna, canned in water",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "can",
+          "unit": 906,
+          "labelHe": "קופסה",
+          "labelEn": "can"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "tuna-canned-oil",
+      "code": 1358,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Tuna, canned in oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "can",
+          "unit": 906,
+          "labelHe": "קופסה",
+          "labelEn": "can"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "tuna-raw",
+      "code": 1344,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Tuna, fresh, raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "salmon-raw",
+      "code": 1297,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Salmon, raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "salmon-baked",
+      "code": 1298,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Salmon, baked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "fillet",
+          "unit": 502,
+          "labelHe": "נתח בינוני",
+          "labelEn": "medium fillet"
+        },
+        {
+          "key": "small-fillet",
+          "unit": 501,
+          "labelHe": "נתח קטן",
+          "labelEn": "small fillet"
+        },
+        {
+          "key": "large-fillet",
+          "unit": 503,
+          "labelHe": "נתח גדול",
+          "labelEn": "large fillet"
+        }
+      ]
+    },
+    {
+      "slug": "salmon-smoked",
+      "code": 1311,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Salmon, smoked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "sardines-canned-oil",
+      "code": 1322,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Sardines, canned in oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "סרדין בינוני",
+          "labelEn": "medium sardine"
+        },
+        {
+          "key": "can",
+          "unit": 906,
+          "labelHe": "קופסה",
+          "labelEn": "can"
+        }
+      ]
+    },
+    {
+      "slug": "sardines-grilled",
+      "code": 1316,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Sardines, grilled",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "סרדין בינוני",
+          "labelEn": "medium sardine"
+        }
+      ]
+    },
+    {
+      "slug": "tilapia-raw",
+      "code": 8259,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Tilapia (St. Peter's fish), raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "tilapia-baked",
+      "code": 8260,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Tilapia (St. Peter's fish), baked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "hake-raw",
+      "code": 1211,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "White fish (hake, pollock), raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "hake-steamed",
+      "code": 1220,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "White fish (hake, haddock), steamed",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        },
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "sea-bass-raw",
+      "code": 8518,
+      "category": "protein",
+      "emoji": "🐟",
+      "nameEn": "Sea bass (levrak), raw",
+      "nameHe": null,
+      "servings": []
+    },
+    {
+      "slug": "egg-whole-raw",
+      "code": 1561,
+      "category": "protein",
+      "emoji": "🥚",
+      "nameEn": "Egg, whole, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "ביצה בינונית",
+          "labelEn": "medium egg"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "ביצה גדולה",
+          "labelEn": "large egg"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "ביצה קטנה",
+          "labelEn": "small egg"
+        }
+      ]
+    },
+    {
+      "slug": "egg-hard-boiled",
+      "code": 1564,
+      "category": "protein",
+      "emoji": "🥚",
+      "nameEn": "Egg, hard-boiled",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "ביצה בינונית",
+          "labelEn": "medium egg"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "ביצה גדולה",
+          "labelEn": "large egg"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "ביצה קטנה",
+          "labelEn": "small egg"
+        }
+      ]
+    },
+    {
+      "slug": "egg-soft-boiled",
+      "code": 1566,
+      "category": "protein",
+      "emoji": "🥚",
+      "nameEn": "Egg, soft-boiled or poached",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "ביצה בינונית",
+          "labelEn": "medium egg"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "ביצה גדולה",
+          "labelEn": "large egg"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "ביצה קטנה",
+          "labelEn": "small egg"
+        }
+      ]
+    },
+    {
+      "slug": "egg-fried-no-oil",
+      "code": 1573,
+      "category": "protein",
+      "emoji": "🍳",
+      "nameEn": "Egg or omelet, fried without oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "portion",
+          "unit": 800,
+          "labelHe": "מנה",
+          "labelEn": "portion"
+        }
+      ]
+    },
+    {
+      "slug": "egg-fried-olive-oil",
+      "code": 1570,
+      "category": "protein",
+      "emoji": "🍳",
+      "nameEn": "Egg or omelet, fried in olive oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "small-portion",
+          "unit": 801,
+          "labelHe": "מנה קטנה",
+          "labelEn": "small portion"
+        },
+        {
+          "key": "large-portion",
+          "unit": 803,
+          "labelHe": "מנה גדולה",
+          "labelEn": "large portion"
+        }
+      ]
+    },
+    {
+      "slug": "egg-white-raw",
+      "code": 1574,
+      "category": "protein",
+      "emoji": "🥚",
+      "nameEn": "Egg white, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "white",
+          "unit": 100,
+          "labelHe": "חלבון",
+          "labelEn": "egg white"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "egg-yolk-raw",
+      "code": 1578,
+      "category": "protein",
+      "emoji": "🥚",
+      "nameEn": "Egg yolk, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "yolk",
+          "unit": 100,
+          "labelHe": "חלמון",
+          "labelEn": "egg yolk"
+        }
+      ]
+    },
+    {
+      "slug": "milk-3",
+      "code": 15,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Milk 3%",
+      "nameHe": "חלב 3% שומן",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "milk-1",
+      "code": 25,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Milk 1%",
+      "nameHe": "חלב 1% שומן",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "milk-2",
+      "code": 31,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Milk 2%",
+      "nameHe": "חלב 2% שומן, כולל דל לקטוז",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "milk-whole",
+      "code": 8616,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Milk, whole 3.6%",
+      "nameHe": "חלב מלא 3.6% שומן",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "milk-goat",
+      "code": 32,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Goat milk 4%",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "soy-drink-unsweetened",
+      "code": 1760,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Soy drink, unsweetened",
+      "nameHe": "משקה סויה, ללא סוכר וללא מלח",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "soy-drink",
+      "code": 1755,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Soy drink, fortified",
+      "nameHe": "משקה סויה מועשר",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "almond-drink-unsweetened",
+      "code": 9549,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Almond drink, unsweetened",
+      "nameHe": "משקה שקדים, לא ממותק",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "oat-drink",
+      "code": 10148,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Oat drink 3.5%",
+      "nameHe": "משקה שיבולת שועל, 3.5% שומן",
+      "servings": []
+    },
+    {
+      "slug": "cottage-cheese-1",
+      "code": 9902,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Cottage cheese 1%",
+      "nameHe": "גבינת קוטג' 1% שומן",
+      "servings": []
+    },
+    {
+      "slug": "cottage-cheese-0-5",
+      "code": 493,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Cottage cheese 0.5%",
+      "nameHe": "גבינת קוטג' 0.5% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "cottage-cheese-3",
+      "code": 500,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Cottage cheese 3%",
+      "nameHe": "גבינת קוטג' 3% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "cottage-cheese-5",
+      "code": 494,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Cottage cheese 5%",
+      "nameHe": "גבינת קוטג' 5% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "cottage-cheese-9",
+      "code": 496,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Cottage cheese 9%",
+      "nameHe": "גבינת קוטג' 9% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "white-cheese-0-5",
+      "code": 525,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "White cheese 0.5%",
+      "nameHe": "גבינה לבנה 0.5% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "white-cheese-3",
+      "code": 8595,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "White cheese 3%",
+      "nameHe": "גבינה לבנה 3% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "white-cheese-5",
+      "code": 532,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "White cheese 5%",
+      "nameHe": "גבינה לבנה 5% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "white-cheese-9",
+      "code": 542,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "White cheese 9%",
+      "nameHe": "גבינה לבנה 9% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "cream-cheese-35",
+      "code": 549,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Cream cheese 35% (Philadelphia type)",
+      "nameHe": "גבינת שמנת 35% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "yellow-cheese-28",
+      "code": 8606,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Yellow cheese 28% (Emek)",
+      "nameHe": "גבינה צהובה 28% שומן, עמק",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "yellow-cheese-22",
+      "code": 431,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Yellow cheese 22% (Gilboa)",
+      "nameHe": "גבינה צהובה 22% שומן, גלבוע",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "yellow-cheese-15",
+      "code": 8609,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Yellow cheese 15% (Emek)",
+      "nameHe": "גבינה צהובה 15% שומן, עמק",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "yellow-cheese-9",
+      "code": 472,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Yellow cheese 9%, light",
+      "nameHe": "גבינה צהובה 9% שומן, לייט",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "cheddar",
+      "code": 413,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Cheddar cheese 32%",
+      "nameHe": "גבינה צהובה 32% שומן, צ'דר",
+      "servings": [
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "parmesan",
+      "code": 415,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Parmesan cheese, grated 29%",
+      "nameHe": "גבינה צהובה 29% שומן, פדנו/פרמזן, מגורד",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "mozzarella",
+      "code": 423,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Mozzarella 22%",
+      "nameHe": "גבינת מוצרלה 22% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "feta-20",
+      "code": 8599,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Feta cheese 20%, sheep milk",
+      "nameHe": "גבינת פטה 20% שומן, מחלב כבשים",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "feta-5",
+      "code": 8598,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Feta cheese 5%, sheep milk",
+      "nameHe": "גבינת פטה 5% שומן, מחלב כבשים",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "bulgarian-cheese-5",
+      "code": 435,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Bulgarian cheese 5%",
+      "nameHe": "גבינה בולגרית 5% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "bulgarian-cheese-16",
+      "code": 443,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Bulgarian cheese 16%",
+      "nameHe": "גבינה בולגרית 16% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "bulgarian-cheese-24",
+      "code": 444,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Bulgarian cheese 24%",
+      "nameHe": "גבינה בולגרית 24% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "labneh-9",
+      "code": 127,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Labneh 9%",
+      "nameHe": "לאבנה 9% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        },
+        {
+          "key": "level-tbsp",
+          "unit": 301,
+          "labelHe": "כף שטוחה",
+          "labelEn": "level tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "ricotta-9",
+      "code": 510,
+      "category": "dairy",
+      "emoji": "🧀",
+      "nameEn": "Ricotta 9%",
+      "nameHe": "גבינת ריקוטה 9% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "yogurt-3",
+      "code": 62,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Yogurt 3%, plain",
+      "nameHe": "יוגורט 3% שומן",
+      "servings": [
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "yogurt-4-5",
+      "code": 40,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Yogurt 4.5%, plain",
+      "nameHe": "יוגורט 4.5% שומן",
+      "servings": [
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "yogurt-1-5",
+      "code": 52,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Yogurt 1.5%, plain, bio",
+      "nameHe": "יוגורט ביו 1.5% שומן",
+      "servings": [
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "yogurt-0",
+      "code": 56,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Yogurt 0%, plain",
+      "nameHe": "יוגורט 0% שומן, טבעי",
+      "servings": [
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "yogurt-high-protein",
+      "code": 9707,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Yogurt, high-protein 2.9%",
+      "nameHe": "יוגורט עשיר בחלבון, 2.9% שומן",
+      "servings": [
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        }
+      ]
+    },
+    {
+      "slug": "leben-3",
+      "code": 94,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Leben 3%",
+      "nameHe": "לבן 3% שומן",
+      "servings": [
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "eshel-4-5",
+      "code": 84,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Eshel (leben) 4.5%",
+      "nameHe": "לבן 4.5% שומן, אשל",
+      "servings": [
+        {
+          "key": "container",
+          "unit": 600,
+          "labelHe": "גביע",
+          "labelEn": "container"
+        }
+      ]
+    },
+    {
+      "slug": "rivyon-1-5",
+      "code": 43,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Rivyon (cultured milk) 1.5%",
+      "nameHe": "יוגורט 1.5% שומן, רויון",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "sour-cream-15",
+      "code": 285,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Sour cream 15%",
+      "nameHe": "שמנת חמוצה 15% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "cooking-cream-15",
+      "code": 268,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Cooking cream 15%",
+      "nameHe": "שמנת לבישול 15% שומן",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "whipping-cream-38",
+      "code": 269,
+      "category": "dairy",
+      "emoji": "🥛",
+      "nameEn": "Whipping cream 38%",
+      "nameHe": "שמנת מתוקה 38% שומן, לקצפת",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "hummus-spread",
+      "code": 1641,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Hummus spread, store-bought",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "level-tbsp",
+          "unit": 301,
+          "labelHe": "כף שטוחה",
+          "labelEn": "level tbsp"
+        },
+        {
+          "key": "heaping-tbsp",
+          "unit": 302,
+          "labelHe": "כף גדושה",
+          "labelEn": "heaping tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "hummus-homemade",
+      "code": 1640,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Hummus spread, homemade",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "level-tbsp",
+          "unit": 301,
+          "labelHe": "כף שטוחה",
+          "labelEn": "level tbsp"
+        },
+        {
+          "key": "heaping-tbsp",
+          "unit": 302,
+          "labelHe": "כף גדושה",
+          "labelEn": "heaping tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "chickpeas-cooked",
+      "code": 1653,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Chickpeas, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "chickpeas-canned",
+      "code": 1657,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Chickpeas, canned",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "chickpeas-dry",
+      "code": 1655,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Chickpeas, dry",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "lentils-cooked",
+      "code": 1669,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Lentils, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "lentils-dry",
+      "code": 1672,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Lentils, dry",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "white-beans-cooked",
+      "code": 1605,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "White beans, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "white-beans-dry",
+      "code": 1607,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "White beans, dry",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "red-beans-canned",
+      "code": 8262,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Red kidney beans, canned",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "red-beans-dry",
+      "code": 1627,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Red kidney beans, dry",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "black-beans-cooked",
+      "code": 1615,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Black beans, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "lima-beans-cooked",
+      "code": 1624,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Lima beans, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "fava-beans-cooked",
+      "code": 1629,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Fava beans (ful), dried, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "tofu-firm",
+      "code": 10141,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Tofu, firm",
+      "nameHe": "טופו במרקם קשה",
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "cube",
+          "unit": 1207,
+          "labelHe": "קובייה",
+          "labelEn": "cube"
+        },
+        {
+          "key": "thin-slice",
+          "unit": 501,
+          "labelHe": "פרוסה דקה",
+          "labelEn": "thin slice"
+        }
+      ]
+    },
+    {
+      "slug": "tofu-soft",
+      "code": 1704,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Tofu, soft",
+      "nameHe": "טופו במרקם רך",
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "cube",
+          "unit": 1207,
+          "labelHe": "קובייה",
+          "labelEn": "cube"
+        },
+        {
+          "key": "thin-slice",
+          "unit": 501,
+          "labelHe": "פרוסה דקה",
+          "labelEn": "thin slice"
+        }
+      ]
+    },
+    {
+      "slug": "tofu-silken",
+      "code": 10145,
+      "category": "legumes",
+      "emoji": "🫘",
+      "nameEn": "Tofu, silken, soft",
+      "nameHe": "טופו משי, במרקם רך",
+      "servings": []
+    },
+    {
+      "slug": "edamame-cooked",
+      "code": 8221,
+      "category": "legumes",
+      "emoji": "🫛",
+      "nameEn": "Edamame, shelled, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "olive-oil",
+      "code": 4443,
+      "category": "fats-nuts",
+      "emoji": "🫒",
+      "nameEn": "Olive oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "canola-oil",
+      "code": 4446,
+      "category": "fats-nuts",
+      "emoji": "🫙",
+      "nameEn": "Canola oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "sunflower-oil",
+      "code": 4451,
+      "category": "fats-nuts",
+      "emoji": "🫙",
+      "nameEn": "Sunflower oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "vegetable-oil",
+      "code": 4432,
+      "category": "fats-nuts",
+      "emoji": "🫙",
+      "nameEn": "Vegetable oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "coconut-oil",
+      "code": 4438,
+      "category": "fats-nuts",
+      "emoji": "🥥",
+      "nameEn": "Coconut oil",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "butter",
+      "code": 4388,
+      "category": "fats-nuts",
+      "emoji": "🧈",
+      "nameEn": "Butter",
+      "nameHe": "חמאה",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "ghee",
+      "code": 4424,
+      "category": "fats-nuts",
+      "emoji": "🧈",
+      "nameEn": "Ghee (clarified butter)",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "mayonnaise",
+      "code": 4466,
+      "category": "fats-nuts",
+      "emoji": "🫙",
+      "nameEn": "Mayonnaise",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "peanut-butter",
+      "code": 1858,
+      "category": "fats-nuts",
+      "emoji": "🥜",
+      "nameEn": "Peanut butter",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "peanut-butter-natural",
+      "code": 1859,
+      "category": "fats-nuts",
+      "emoji": "🥜",
+      "nameEn": "Peanut butter, natural",
+      "nameHe": "חמאת בוטנים טבעית",
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "almond-butter",
+      "code": 8246,
+      "category": "fats-nuts",
+      "emoji": "🥜",
+      "nameEn": "Almond butter, unsalted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "tahini-raw",
+      "code": 1898,
+      "category": "fats-nuts",
+      "emoji": "🫙",
+      "nameEn": "Tahini, raw paste",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        },
+        {
+          "key": "heaping-tbsp",
+          "unit": 302,
+          "labelHe": "כף גדושה",
+          "labelEn": "heaping tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "tahini-sauce",
+      "code": 1886,
+      "category": "fats-nuts",
+      "emoji": "🫙",
+      "nameEn": "Tahini sauce, prepared (diluted)",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        },
+        {
+          "key": "heaping-tbsp",
+          "unit": 302,
+          "labelHe": "כף גדושה",
+          "labelEn": "heaping tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "almonds-raw",
+      "code": 1815,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Almonds, raw, unsalted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "almond",
+          "unit": 100,
+          "labelHe": "שקד",
+          "labelEn": "almond"
+        }
+      ]
+    },
+    {
+      "slug": "almonds-roasted",
+      "code": 1822,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Almonds, roasted, unsalted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "almond",
+          "unit": 100,
+          "labelHe": "שקד",
+          "labelEn": "almond"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "walnuts",
+      "code": 1854,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Walnuts, shelled",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "walnut",
+          "unit": 100,
+          "labelHe": "אגוז",
+          "labelEn": "walnut"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        }
+      ]
+    },
+    {
+      "slug": "cashews-roasted",
+      "code": 8847,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Cashews, roasted, unsalted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cashew",
+          "unit": 100,
+          "labelHe": "קשיו",
+          "labelEn": "cashew"
+        }
+      ]
+    },
+    {
+      "slug": "peanuts-roasted",
+      "code": 1843,
+      "category": "fats-nuts",
+      "emoji": "🥜",
+      "nameEn": "Peanuts, dry-roasted, unsalted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "peanut",
+          "unit": 100,
+          "labelHe": "בוטן",
+          "labelEn": "peanut"
+        }
+      ]
+    },
+    {
+      "slug": "pistachios-roasted",
+      "code": 1852,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Pistachios, shelled, roasted, unsalted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "pistachio",
+          "unit": 100,
+          "labelHe": "פיסטוק",
+          "labelEn": "pistachio"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "hazelnuts",
+      "code": 1834,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Hazelnuts, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "hazelnut",
+          "unit": 100,
+          "labelHe": "אגוז לוז",
+          "labelEn": "hazelnut"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "pecans",
+      "code": 1845,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Pecans, shelled",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "pecan",
+          "unit": 100,
+          "labelHe": "פקאן",
+          "labelEn": "pecan"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "brazil-nuts",
+      "code": 1825,
+      "category": "fats-nuts",
+      "emoji": "🌰",
+      "nameEn": "Brazil nuts",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "nut",
+          "unit": 100,
+          "labelHe": "אגוז",
+          "labelEn": "nut"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "pumpkin-seeds",
+      "code": 1869,
+      "category": "fats-nuts",
+      "emoji": "🎃",
+      "nameEn": "Pumpkin seeds, shelled, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "sunflower-seeds",
+      "code": 1873,
+      "category": "fats-nuts",
+      "emoji": "🌻",
+      "nameEn": "Sunflower seeds, hulled, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "sesame-seeds",
+      "code": 8242,
+      "category": "fats-nuts",
+      "emoji": "🫙",
+      "nameEn": "Sesame seeds, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "flax-seeds",
+      "code": 1899,
+      "category": "fats-nuts",
+      "emoji": "🌾",
+      "nameEn": "Flax seeds",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "coconut-flakes",
+      "code": 1833,
+      "category": "fats-nuts",
+      "emoji": "🥥",
+      "nameEn": "Coconut flakes",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "coconut-fresh",
+      "code": 1832,
+      "category": "fats-nuts",
+      "emoji": "🥥",
+      "nameEn": "Coconut meat, fresh",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "segment",
+          "unit": 1205,
+          "labelHe": "פלח",
+          "labelEn": "segment"
+        }
+      ]
+    },
+    {
+      "slug": "coconut-milk",
+      "code": 1864,
+      "category": "fats-nuts",
+      "emoji": "🥥",
+      "nameEn": "Coconut milk",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "olives-green",
+      "code": 4279,
+      "category": "fats-nuts",
+      "emoji": "🫒",
+      "nameEn": "Olives, green",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "olive",
+          "unit": 104,
+          "labelHe": "זית גדול",
+          "labelEn": "large olive"
+        },
+        {
+          "key": "small-olive",
+          "unit": 102,
+          "labelHe": "זית קטן",
+          "labelEn": "small olive"
+        }
+      ]
+    },
+    {
+      "slug": "olives-black",
+      "code": 4282,
+      "category": "fats-nuts",
+      "emoji": "🫒",
+      "nameEn": "Olives, black",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "olive",
+          "unit": 104,
+          "labelHe": "זית גדול",
+          "labelEn": "large olive"
+        },
+        {
+          "key": "small-olive",
+          "unit": 102,
+          "labelHe": "זית קטן",
+          "labelEn": "small olive"
+        }
+      ]
+    },
+    {
+      "slug": "tomato",
+      "code": 3663,
+      "category": "vegetables",
+      "emoji": "🍅",
+      "nameEn": "Tomato, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "cucumber",
+      "code": 3793,
+      "category": "vegetables",
+      "emoji": "🥒",
+      "nameEn": "Cucumber, raw, with peel",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "carrot-raw",
+      "code": 3626,
+      "category": "vegetables",
+      "emoji": "🥕",
+      "nameEn": "Carrot, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "carrot-cooked",
+      "code": 3636,
+      "category": "vegetables",
+      "emoji": "🥕",
+      "nameEn": "Carrot, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup-sliced",
+          "unit": 206,
+          "labelHe": "כוס פרוסות",
+          "labelEn": "cup, sliced"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "bell-pepper-red",
+      "code": 3839,
+      "category": "vegetables",
+      "emoji": "🫑",
+      "nameEn": "Bell pepper, red, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "bell-pepper-green",
+      "code": 3837,
+      "category": "vegetables",
+      "emoji": "🫑",
+      "nameEn": "Bell pepper, green, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "roasted-peppers",
+      "code": 4040,
+      "category": "vegetables",
+      "emoji": "🫑",
+      "nameEn": "Peppers, roasted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "onion-raw",
+      "code": 3820,
+      "category": "vegetables",
+      "emoji": "🧅",
+      "nameEn": "Onion, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "onion-cooked",
+      "code": 4009,
+      "category": "vegetables",
+      "emoji": "🧅",
+      "nameEn": "Onion, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "green-onion",
+      "code": 3819,
+      "category": "vegetables",
+      "emoji": "🧅",
+      "nameEn": "Green onion (scallion), raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "stalk",
+          "unit": 100,
+          "labelHe": "בצל ירוק",
+          "labelEn": "stalk"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "garlic",
+      "code": 3798,
+      "category": "vegetables",
+      "emoji": "🧄",
+      "nameEn": "Garlic, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "clove",
+          "unit": 1211,
+          "labelHe": "שן",
+          "labelEn": "clove"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "lettuce-romaine",
+      "code": 3588,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Lettuce, romaine",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "leaf",
+          "unit": 1203,
+          "labelHe": "עלה",
+          "labelEn": "leaf"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        }
+      ]
+    },
+    {
+      "slug": "lettuce-iceberg",
+      "code": 3807,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Lettuce, iceberg",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "leaf",
+          "unit": 1203,
+          "labelHe": "עלה",
+          "labelEn": "leaf"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        }
+      ]
+    },
+    {
+      "slug": "cabbage-white",
+      "code": 3767,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Cabbage, white, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "cabbage-red",
+      "code": 3774,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Cabbage, red, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "leaf",
+          "unit": 1203,
+          "labelHe": "עלה",
+          "labelEn": "leaf"
+        }
+      ]
+    },
+    {
+      "slug": "brussels-sprouts",
+      "code": 3766,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Brussels sprouts, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "piece",
+          "unit": 100,
+          "labelHe": "יחידה",
+          "labelEn": "piece"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "broccoli-raw",
+      "code": 3612,
+      "category": "vegetables",
+      "emoji": "🥦",
+      "nameEn": "Broccoli, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "broccoli-cooked",
+      "code": 3615,
+      "category": "vegetables",
+      "emoji": "🥦",
+      "nameEn": "Broccoli, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "floret",
+          "unit": 1212,
+          "labelHe": "פרח",
+          "labelEn": "floret"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "cauliflower-raw",
+      "code": 3776,
+      "category": "vegetables",
+      "emoji": "🥦",
+      "nameEn": "Cauliflower, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "cauliflower-cooked",
+      "code": 3953,
+      "category": "vegetables",
+      "emoji": "🥦",
+      "nameEn": "Cauliflower, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "floret",
+          "unit": 1212,
+          "labelHe": "פרח",
+          "labelEn": "floret"
+        }
+      ]
+    },
+    {
+      "slug": "zucchini-raw",
+      "code": 3849,
+      "category": "vegetables",
+      "emoji": "🥒",
+      "nameEn": "Zucchini, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "zucchini-cooked",
+      "code": 4067,
+      "category": "vegetables",
+      "emoji": "🥒",
+      "nameEn": "Zucchini, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "eggplant-raw",
+      "code": 3794,
+      "category": "vegetables",
+      "emoji": "🍆",
+      "nameEn": "Eggplant, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup-cubes",
+          "unit": 205,
+          "labelHe": "כוס קוביות",
+          "labelEn": "cup, cubed"
+        }
+      ]
+    },
+    {
+      "slug": "eggplant-roasted",
+      "code": 3982,
+      "category": "vegetables",
+      "emoji": "🍆",
+      "nameEn": "Eggplant, roasted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "spinach-raw",
+      "code": 3590,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Spinach, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "spinach-cooked",
+      "code": 3594,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Spinach, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "mushrooms-raw",
+      "code": 3812,
+      "category": "vegetables",
+      "emoji": "🍄",
+      "nameEn": "Mushrooms, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "piece",
+          "unit": 100,
+          "labelHe": "יחידה",
+          "labelEn": "piece"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "mushrooms-cooked",
+      "code": 3986,
+      "category": "vegetables",
+      "emoji": "🍄",
+      "nameEn": "Mushrooms, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "beet-raw",
+      "code": 3762,
+      "category": "vegetables",
+      "emoji": "🟣",
+      "nameEn": "Beet, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "piece",
+          "unit": 100,
+          "labelHe": "יחידה",
+          "labelEn": "piece"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "beet-cooked",
+      "code": 3928,
+      "category": "vegetables",
+      "emoji": "🟣",
+      "nameEn": "Beet, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        }
+      ]
+    },
+    {
+      "slug": "pumpkin-cooked",
+      "code": 8240,
+      "category": "vegetables",
+      "emoji": "🎃",
+      "nameEn": "Pumpkin, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup-mashed",
+          "unit": 208,
+          "labelHe": "כוס מעוך",
+          "labelEn": "cup, mashed"
+        }
+      ]
+    },
+    {
+      "slug": "butternut-squash-raw",
+      "code": 8230,
+      "category": "vegetables",
+      "emoji": "🎃",
+      "nameEn": "Butternut squash, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup-cubes",
+          "unit": 205,
+          "labelHe": "כוס קוביות",
+          "labelEn": "cup, cubed"
+        }
+      ]
+    },
+    {
+      "slug": "butternut-squash-cooked",
+      "code": 8231,
+      "category": "vegetables",
+      "emoji": "🎃",
+      "nameEn": "Butternut squash, baked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup-cubes",
+          "unit": 205,
+          "labelHe": "כוס קוביות",
+          "labelEn": "cup, cubed"
+        }
+      ]
+    },
+    {
+      "slug": "celery",
+      "code": 3778,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Celery, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "stalk",
+          "unit": 1201,
+          "labelHe": "גבעול",
+          "labelEn": "stalk"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        }
+      ]
+    },
+    {
+      "slug": "radish",
+      "code": 3843,
+      "category": "vegetables",
+      "emoji": "🥕",
+      "nameEn": "Radish, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "kohlrabi",
+      "code": 3801,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Kohlrabi, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        }
+      ]
+    },
+    {
+      "slug": "green-beans-raw",
+      "code": 3756,
+      "category": "vegetables",
+      "emoji": "🫛",
+      "nameEn": "Green beans, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "green-beans-cooked",
+      "code": 3918,
+      "category": "vegetables",
+      "emoji": "🫛",
+      "nameEn": "Green beans, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "peas-green-raw",
+      "code": 3833,
+      "category": "vegetables",
+      "emoji": "🫛",
+      "nameEn": "Green peas, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "peas-green-canned",
+      "code": 4024,
+      "category": "vegetables",
+      "emoji": "🫛",
+      "nameEn": "Green peas, canned",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "corn-kernels-cooked",
+      "code": 3961,
+      "category": "vegetables",
+      "emoji": "🌽",
+      "nameEn": "Corn kernels, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "corn-on-cob-cooked",
+      "code": 3959,
+      "category": "vegetables",
+      "emoji": "🌽",
+      "nameEn": "Corn on the cob, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "קלח בינוני",
+          "labelEn": "medium ear"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "קלח קטן",
+          "labelEn": "small ear"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "קלח גדול",
+          "labelEn": "large ear"
+        }
+      ]
+    },
+    {
+      "slug": "asparagus-raw",
+      "code": 3752,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Asparagus, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "spear",
+          "unit": 103,
+          "labelHe": "גבעול בינוני",
+          "labelEn": "medium spear"
+        }
+      ]
+    },
+    {
+      "slug": "artichoke-cooked",
+      "code": 3903,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Artichoke, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "leek-raw",
+      "code": 3802,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Leek, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "piece",
+          "unit": 100,
+          "labelHe": "יחידה",
+          "labelEn": "piece"
+        },
+        {
+          "key": "slice",
+          "unit": 500,
+          "labelHe": "פרוסה",
+          "labelEn": "slice"
+        }
+      ]
+    },
+    {
+      "slug": "parsley",
+      "code": 3823,
+      "category": "vegetables",
+      "emoji": "🌿",
+      "nameEn": "Parsley, fresh",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        }
+      ]
+    },
+    {
+      "slug": "cilantro",
+      "code": 3785,
+      "category": "vegetables",
+      "emoji": "🌿",
+      "nameEn": "Cilantro (coriander), fresh",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        }
+      ]
+    },
+    {
+      "slug": "dill",
+      "code": 3825,
+      "category": "vegetables",
+      "emoji": "🌿",
+      "nameEn": "Dill, fresh",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "cup-chopped",
+          "unit": 207,
+          "labelHe": "כוס קצוץ",
+          "labelEn": "cup, chopped"
+        }
+      ]
+    },
+    {
+      "slug": "arugula",
+      "code": 3811,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Arugula (rocket)",
+      "nameHe": "עלי רוקט/עלי בייבי, ארוז",
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "kale-raw",
+      "code": 8222,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Kale, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "leaf",
+          "unit": 1203,
+          "labelHe": "עלה",
+          "labelEn": "leaf"
+        }
+      ]
+    },
+    {
+      "slug": "fennel",
+      "code": 3779,
+      "category": "vegetables",
+      "emoji": "🥬",
+      "nameEn": "Fennel bulb, raw",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "okra-cooked",
+      "code": 4000,
+      "category": "vegetables",
+      "emoji": "🫛",
+      "nameEn": "Okra, cooked",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-portion",
+          "unit": 802,
+          "labelHe": "מנה בינונית",
+          "labelEn": "medium portion"
+        }
+      ]
+    },
+    {
+      "slug": "pickled-cucumber",
+      "code": 4261,
+      "category": "vegetables",
+      "emoji": "🥒",
+      "nameEn": "Pickled cucumber, dill",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "apple",
+      "code": 3201,
+      "category": "fruits",
+      "emoji": "🍎",
+      "nameEn": "Apple, with peel",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "banana",
+      "code": 3225,
+      "category": "fruits",
+      "emoji": "🍌",
+      "nameEn": "Banana",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "orange",
+      "code": 3120,
+      "category": "fruits",
+      "emoji": "🍊",
+      "nameEn": "Orange",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "clementine",
+      "code": 3127,
+      "category": "fruits",
+      "emoji": "🍊",
+      "nameEn": "Clementine / mandarin",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "grapefruit",
+      "code": 3106,
+      "category": "fruits",
+      "emoji": "🍊",
+      "nameEn": "Grapefruit",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        },
+        {
+          "key": "segment",
+          "unit": 1205,
+          "labelHe": "פלח",
+          "labelEn": "segment"
+        }
+      ]
+    },
+    {
+      "slug": "pomelo",
+      "code": 3107,
+      "category": "fruits",
+      "emoji": "🍊",
+      "nameEn": "Pomelo",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "segment",
+          "unit": 1205,
+          "labelHe": "פלח",
+          "labelEn": "segment"
+        }
+      ]
+    },
+    {
+      "slug": "lemon",
+      "code": 3115,
+      "category": "fruits",
+      "emoji": "🍋",
+      "nameEn": "Lemon",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        },
+        {
+          "key": "segment",
+          "unit": 1205,
+          "labelHe": "פלח",
+          "labelEn": "segment"
+        }
+      ]
+    },
+    {
+      "slug": "pear",
+      "code": 3283,
+      "category": "fruits",
+      "emoji": "🍐",
+      "nameEn": "Pear",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "peach",
+      "code": 3276,
+      "category": "fruits",
+      "emoji": "🍑",
+      "nameEn": "Peach",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "nectarine",
+      "code": 3269,
+      "category": "fruits",
+      "emoji": "🍑",
+      "nameEn": "Nectarine",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "plum",
+      "code": 3301,
+      "category": "fruits",
+      "emoji": "🍑",
+      "nameEn": "Plum",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "apricot",
+      "code": 3216,
+      "category": "fruits",
+      "emoji": "🍑",
+      "nameEn": "Apricot",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "cherries",
+      "code": 3240,
+      "category": "fruits",
+      "emoji": "🍒",
+      "nameEn": "Cherries, sweet",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cherry",
+          "unit": 100,
+          "labelHe": "דובדבן",
+          "labelEn": "cherry"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "grapes",
+      "code": 3250,
+      "category": "fruits",
+      "emoji": "🍇",
+      "nameEn": "Grapes",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "grape",
+          "unit": 103,
+          "labelHe": "ענב",
+          "labelEn": "grape"
+        }
+      ]
+    },
+    {
+      "slug": "watermelon",
+      "code": 3322,
+      "category": "fruits",
+      "emoji": "🍉",
+      "nameEn": "Watermelon",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "thick-slice",
+          "unit": 503,
+          "labelHe": "פרוסה עבה",
+          "labelEn": "thick slice"
+        }
+      ]
+    },
+    {
+      "slug": "cantaloupe",
+      "code": 3228,
+      "category": "fruits",
+      "emoji": "🍈",
+      "nameEn": "Melon, cantaloupe",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup-cubes",
+          "unit": 205,
+          "labelHe": "כוס קוביות",
+          "labelEn": "cup, cubed"
+        },
+        {
+          "key": "medium-slice",
+          "unit": 502,
+          "labelHe": "פרוסה בינונית",
+          "labelEn": "medium slice"
+        },
+        {
+          "key": "whole-medium",
+          "unit": 103,
+          "labelHe": "מלון בינוני שלם",
+          "labelEn": "whole medium melon"
+        }
+      ]
+    },
+    {
+      "slug": "honeydew",
+      "code": 3261,
+      "category": "fruits",
+      "emoji": "🍈",
+      "nameEn": "Melon, honeydew",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup-cubes",
+          "unit": 205,
+          "labelHe": "כוס קוביות",
+          "labelEn": "cup, cubed"
+        },
+        {
+          "key": "whole-medium",
+          "unit": 103,
+          "labelHe": "מלון בינוני שלם",
+          "labelEn": "whole medium melon"
+        }
+      ]
+    },
+    {
+      "slug": "strawberries",
+      "code": 3339,
+      "category": "fruits",
+      "emoji": "🍓",
+      "nameEn": "Strawberries",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "תות בינוני",
+          "labelEn": "medium strawberry"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "תות גדול",
+          "labelEn": "large strawberry"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "blueberries",
+      "code": 3327,
+      "category": "fruits",
+      "emoji": "🫐",
+      "nameEn": "Blueberries",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "blackberries",
+      "code": 3325,
+      "category": "fruits",
+      "emoji": "🫐",
+      "nameEn": "Blackberries",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "raspberries-frozen",
+      "code": 3337,
+      "category": "fruits",
+      "emoji": "🫐",
+      "nameEn": "Raspberries, frozen, unsweetened",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "mixed-berries-frozen",
+      "code": 8561,
+      "category": "fruits",
+      "emoji": "🫐",
+      "nameEn": "Mixed berries, frozen, unsweetened",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "mango",
+      "code": 3263,
+      "category": "fruits",
+      "emoji": "🥭",
+      "nameEn": "Mango",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "pineapple",
+      "code": 3294,
+      "category": "fruits",
+      "emoji": "🍍",
+      "nameEn": "Pineapple",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "ring",
+          "unit": 1204,
+          "labelHe": "טבעת",
+          "labelEn": "ring"
+        }
+      ]
+    },
+    {
+      "slug": "kiwi",
+      "code": 3255,
+      "category": "fruits",
+      "emoji": "🥝",
+      "nameEn": "Kiwi",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "pomegranate",
+      "code": 3308,
+      "category": "fruits",
+      "emoji": "🔴",
+      "nameEn": "Pomegranate seeds",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        }
+      ]
+    },
+    {
+      "slug": "persimmon",
+      "code": 3292,
+      "category": "fruits",
+      "emoji": "🟠",
+      "nameEn": "Persimmon",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "fig",
+      "code": 3247,
+      "category": "fruits",
+      "emoji": "🍐",
+      "nameEn": "Fig, fresh",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "guava",
+      "code": 3253,
+      "category": "fruits",
+      "emoji": "🍐",
+      "nameEn": "Guava",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "lychee",
+      "code": 3256,
+      "category": "fruits",
+      "emoji": "🍒",
+      "nameEn": "Lychee",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "passion-fruit",
+      "code": 3274,
+      "category": "fruits",
+      "emoji": "🟣",
+      "nameEn": "Passion fruit",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "piece",
+          "unit": 100,
+          "labelHe": "יחידה",
+          "labelEn": "piece"
+        }
+      ]
+    },
+    {
+      "slug": "papaya",
+      "code": 3272,
+      "category": "fruits",
+      "emoji": "🥭",
+      "nameEn": "Papaya",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "large",
+          "unit": 104,
+          "labelHe": "יחידה גדולה",
+          "labelEn": "large"
+        }
+      ]
+    },
+    {
+      "slug": "avocado",
+      "code": 3223,
+      "category": "fruits",
+      "emoji": "🥑",
+      "nameEn": "Avocado",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "medium",
+          "unit": 103,
+          "labelHe": "יחידה בינונית",
+          "labelEn": "medium"
+        },
+        {
+          "key": "small",
+          "unit": 102,
+          "labelHe": "יחידה קטנה",
+          "labelEn": "small"
+        },
+        {
+          "key": "cup-mashed",
+          "unit": 208,
+          "labelHe": "כוס מעוך",
+          "labelEn": "cup, mashed"
+        }
+      ]
+    },
+    {
+      "slug": "dates-medjool",
+      "code": 8213,
+      "category": "fruits",
+      "emoji": "🌴",
+      "nameEn": "Dates, Medjool",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "date",
+          "unit": 100,
+          "labelHe": "תמר",
+          "labelEn": "date"
+        }
+      ]
+    },
+    {
+      "slug": "dates-dried",
+      "code": 3171,
+      "category": "fruits",
+      "emoji": "🌴",
+      "nameEn": "Dates, dried, pitted",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "date",
+          "unit": 100,
+          "labelHe": "תמר",
+          "labelEn": "date"
+        }
+      ]
+    },
+    {
+      "slug": "figs-dried",
+      "code": 3180,
+      "category": "fruits",
+      "emoji": "🍐",
+      "nameEn": "Figs, dried",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "fig",
+          "unit": 100,
+          "labelHe": "תאנה",
+          "labelEn": "fig"
+        }
+      ]
+    },
+    {
+      "slug": "raisins",
+      "code": 3199,
+      "category": "fruits",
+      "emoji": "🍇",
+      "nameEn": "Raisins",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        }
+      ]
+    },
+    {
+      "slug": "apricots-dried",
+      "code": 3165,
+      "category": "fruits",
+      "emoji": "🍑",
+      "nameEn": "Apricots, dried",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "apricot",
+          "unit": 100,
+          "labelHe": "משמש",
+          "labelEn": "apricot"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    },
+    {
+      "slug": "prunes",
+      "code": 3193,
+      "category": "fruits",
+      "emoji": "🍑",
+      "nameEn": "Prunes (dried plums)",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "prune",
+          "unit": 100,
+          "labelHe": "שזיף",
+          "labelEn": "prune"
+        }
+      ]
+    },
+    {
+      "slug": "cranberries-dried",
+      "code": 3170,
+      "category": "fruits",
+      "emoji": "🍒",
+      "nameEn": "Cranberries, dried, sweetened",
+      "nameHe": null,
+      "servings": [
+        {
+          "key": "tbsp",
+          "unit": 300,
+          "labelHe": "כף",
+          "labelEn": "tbsp"
+        },
+        {
+          "key": "tsp",
+          "unit": 400,
+          "labelHe": "כפית",
+          "labelEn": "tsp"
+        },
+        {
+          "key": "cup",
+          "unit": 200,
+          "labelHe": "כוס",
+          "labelEn": "cup"
+        }
+      ]
+    }
+  ]
+}

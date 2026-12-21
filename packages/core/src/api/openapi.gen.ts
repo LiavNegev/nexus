@@ -1150,6 +1150,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/nutrition/base-foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The shared food database (same for every user): {foods: [{id, slug, category, nameHe, nameEn, emoji, per100: {calories, protein, carbs, fat}, servings: [{key, labelHe, labelEn, grams}], sourceUrl}]}. Values per 100 g. */
+        get: operations["listNutritionBaseFoods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nutrition/entries": {
         parameters: {
             query?: never;
@@ -1159,6 +1176,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null. */
         post: operations["addNutritionEntry"];
         delete?: never;
         options?: never;
@@ -4604,6 +4622,21 @@ export interface operations {
                 "application/json": Record<string, never>;
             };
         };
+        responses: {
+            200: components["responses"]["LooseOk"];
+        };
+    };
+    listNutritionBaseFoods: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: components["responses"]["LooseOk"];
         };

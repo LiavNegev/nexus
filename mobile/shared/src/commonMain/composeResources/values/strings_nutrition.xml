@@ -124,4 +124,12 @@
     <string name="nutrition_wd_short_5">Fri</string>
     <string name="nutrition_wd_long_6">Saturday</string>
     <string name="nutrition_wd_short_6">Sat</string>
+    <string name="nutrition_log_by">Log by</string>
+    <string name="nutrition_by_serving">By serving</string>
+    <string name="nutrition_by_weight">By weight</string>
+    <string name="nutrition_serving_choice">Serving</string>
+    <string name="nutrition_serving_grams">%1$s · %2$s g</string>
+    <string name="nutrition_equals_grams">= %1$s g</string>
+    <string name="nutrition_base_source">Values per 100 g from the Ministry of Health national nutrition database.</string>
+    <string name="nutrition_source_link">Source</string>
 </resources>

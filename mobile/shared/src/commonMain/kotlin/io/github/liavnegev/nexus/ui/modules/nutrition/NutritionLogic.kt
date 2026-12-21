@@ -1,7 +1,10 @@
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
+import io.github.liavnegev.nexus.data.repo.BaseFood
+import io.github.liavnegev.nexus.data.repo.Bilingual
 import io.github.liavnegev.nexus.data.repo.DayTotal
 import io.github.liavnegev.nexus.data.repo.Nutrients
+import io.github.liavnegev.nexus.data.repo.Serving
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -69,6 +72,49 @@ fun matchScore(name: String, query: String): Int {
     if (n.split(" ").any { it.startsWith(q) }) return 2
     return if (n.contains(q)) 1 else 0
 }
+
+// --- Serving or weight (packages/core/src/nutrition.ts) ---------------------------------
+
+/** The name in the app's language, or the other one when that is missing. */
+fun localized(he: String?, en: String?, language: String): String {
+    val first = if (language == "en") en else he
+    val second = if (language == "en") he else en
+    return if (!first.isNullOrBlank()) first else second ?: ""
+}
+
+/** A stored name shown in the app's language when the entry came from a base food. */
+fun localizedOr(stored: String?, both: Bilingual?, language: String): String? =
+    both?.let { localized(it.he, it.en, language).ifEmpty { null } } ?: stored
+
+/** A food with servings opens on its first serving; one without is logged by weight. */
+fun defaultLogMode(food: BaseFood): String = if (food.servings.isNotEmpty()) "serving" else "weight"
+
+/** The mode an entry was logged in; rows from before modes existed follow their unit. */
+fun modeOfUnit(unit: String): String = if (unit == "unit") "serving" else "weight"
+
+/** Whether a stored unit fits a mode: servings are counted as units, weight in grams or ml. */
+fun unitFitsMode(unit: String, mode: String): Boolean = if (mode == "serving") unit == "unit" else unit != "unit"
+
+/** How an entry of a base food is stored. [per] is per one serving (serving mode) or per 100 g (weight). */
+data class BaseFoodLog(val mode: String, val unit: String, val amount: Double, val per: Nutrients, val serving: Serving?, val grams: Double)
+
+/**
+ * Turns "2 slices" or "60 g" of a base food into an entry. A serving is stored as a unit whose
+ * values are the 100 g values scaled to its weight, so both add up to the same totals.
+ * Null when the amount is not positive or the serving is not the food's.
+ */
+fun baseFoodLog(food: BaseFood, mode: String, quantity: Double, servingKey: String?): BaseFoodLog? {
+    if (!(quantity > 0)) return null
+    if (mode == "weight") return BaseFoodLog(mode, "g", quantity, food.per100, null, quantity)
+    val serving = food.servings.firstOrNull { it.key == servingKey } ?: return null
+    if (!(serving.grams > 0)) return null
+    val f = serving.grams / 100.0
+    val p = food.per100
+    return BaseFoodLog(mode, "unit", quantity, Nutrients(p.calories * f, p.protein * f, p.carbs * f, p.fat * f), serving, quantity * serving.grams)
+}
+
+/** Best match of either name, so a food is found in Hebrew or English whatever the UI language. */
+fun bilingualMatchScore(nameHe: String, nameEn: String, query: String): Int = maxOf(matchScore(nameHe, query), matchScore(nameEn, query))
 
 /**
  * Days folded into weeks of seven counted back from the last day, so the newest week is whole.

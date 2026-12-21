@@ -871,7 +871,15 @@
       "topFoods": "מה אכלת הכי הרבה",
       "times": "{count, plural, one {פעם אחת} other {# פעמים}}",
       "note": "{days, plural, one {הממוצעים לפי יום אחד עם רישום} other {הממוצעים לפי # ימים עם רישום}}, עד {today}. היום עצמו נכנס לממוצע רק כשהוא נגמר."
-    }
+    },
+    "logBy": "רישום לפי",
+    "byServing": "לפי מנה",
+    "byWeight": "לפי משקל",
+    "servingChoice": "מנה",
+    "servingGrams": "{label} · {value} גרם",
+    "equalsGrams": "= {value} גרם",
+    "baseSource": "הערכים ל-100 גרם, ממאגר התזונה הלאומי של משרד הבריאות.",
+    "sourceLink": "מקור"
   },
   "apps": {
     "title": "חנות אפליקציות",

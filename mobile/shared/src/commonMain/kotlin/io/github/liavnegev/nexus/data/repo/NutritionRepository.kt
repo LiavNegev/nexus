@@ -44,7 +44,39 @@ data class NutritionEntry(
     val protein: Double = 0.0,
     val carbs: Double = 0.0,
     val fat: Double = 0.0,
+    // Serving or weight logging; older servers send none of these, so all have defaults.
+    val logMode: String? = null,
+    val baseFoodId: String? = null,
+    val servingKey: String? = null,
+    val servingGrams: Double? = null,
+    /** For base foods: name and serving label in both languages, so they follow the app's language. */
+    val names: Bilingual? = null,
+    val unitLabels: Bilingual? = null,
 )
+
+@Serializable
+data class Bilingual(val he: String = "", val en: String = "")
+
+/** A named serving of a base food and what it weighs. */
+@Serializable
+data class Serving(val key: String, val labelHe: String = "", val labelEn: String = "", val grams: Double = 0.0)
+
+/** A food of the shared database, values per 100 g (mirrors BaseFoodView). */
+@Serializable
+data class BaseFood(
+    val id: String,
+    val slug: String = "",
+    val category: String = "",
+    val nameHe: String = "",
+    val nameEn: String = "",
+    val emoji: String? = null,
+    val per100: Nutrients = Nutrients(),
+    val servings: List<Serving> = emptyList(),
+    val sourceUrl: String = "",
+)
+
+@Serializable
+data class BaseFoodsResponse(val foods: List<BaseFood> = emptyList())
 
 @Serializable
 data class NutritionFood(
@@ -75,6 +107,11 @@ data class RecentFood(
     val protein: Double = 0.0,
     val carbs: Double = 0.0,
     val fat: Double = 0.0,
+    val baseFoodId: String? = null,
+    val logMode: String? = null,
+    val servingKey: String? = null,
+    val names: Bilingual? = null,
+    val unitLabels: Bilingual? = null,
 )
 
 @Serializable
@@ -129,6 +166,10 @@ data class NewEntry(
     val foodId: String?,
     val builtinKey: String?,
     val saveFood: Boolean,
+    /** "serving" or "weight"; for a base food the server takes its values, not [per]. */
+    val mode: String? = null,
+    val baseFoodId: String? = null,
+    val servingKey: String? = null,
 )
 
 data class FoodDraft(
@@ -162,6 +203,22 @@ class NutritionRepository(private val repo: Repository, private val instanceId: 
             }.wrap()
         }
 
+    /**
+     * The shared food database. A server from before base foods (404) or any failure without a
+     * cached copy gives an empty list, so the add sheet still offers recent, saved and built-in foods.
+     */
+    suspend fun baseFoods(): List<BaseFood> = try {
+        repo.cached("nutrition.baseFoods", BaseFoodsResponse.serializer()) {
+            repo.client.get(repo.base + "/nutrition/base-foods") {
+                instanceId?.let { parameter("instance", it) }
+            }.wrap()
+        }.value.foods
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
+
     suspend fun addEntry(e: NewEntry, shownDay: String): NutritionDay = write("POST", "/entries", shownDay, buildJsonObject {
         put("day", e.day)
         put("meal", e.meal)
@@ -174,6 +231,10 @@ class NutritionRepository(private val repo: Repository, private val instanceId: 
         put("foodId", e.foodId)
         put("builtinKey", e.builtinKey)
         put("saveFood", e.saveFood)
+        // Only when set: the server's `mode` may be left out but not null.
+        e.mode?.let { put("mode", it) }
+        e.baseFoodId?.let { put("baseFoodId", it) }
+        e.servingKey?.let { put("servingKey", it) }
     })
 
     suspend fun updateEntry(id: String, amount: Double, meal: String, shownDay: String): NutritionDay =

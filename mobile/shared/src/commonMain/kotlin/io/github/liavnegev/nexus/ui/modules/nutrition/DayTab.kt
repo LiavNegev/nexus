@@ -49,6 +49,7 @@ import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
+import io.github.liavnegev.nexus.ui.LocalUiLanguage
 import io.github.liavnegev.nexus.ui.modules.finance.RequestError
 import io.github.liavnegev.nexus.ui.modules.finance.addDays
 import kotlinx.coroutines.launch
@@ -171,11 +172,15 @@ private fun Summary(isToday: Boolean, totals: Nutrients, goals: Goals?, onSetGoa
 
 @Composable
 private fun EntryRow(e: NutritionEntry, onOpen: () -> Unit) {
+    // A base food's name and serving follow the app's language; other entries show what was stored.
+    val language = LocalUiLanguage.current
+    val name = localizedOr(e.name, e.names, language) ?: e.name
+    val unitLabel = localizedOr(e.unitLabel, e.unitLabels, language)
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
         Text(e.emoji ?: "🍽️", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.weight(1f)) {
-            Text(e.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(amountText(e.amount, e.unit, e.unitLabel) + " · " + macroLine(e.protein, e.carbs, e.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
+            Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(amountText(e.amount, e.unit, unitLabel) + " · " + macroLine(e.protein, e.carbs, e.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
         }
         Text(kcalText(kotlin.math.floor(e.calories + 0.5)), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold))
     }
@@ -199,6 +204,9 @@ private fun EntryDialog(model: NutritionModel, entry: NutritionEntry, onClose: (
     var error by remember { mutableStateOf<RequestError?>(null) }
     var confirm by remember { mutableStateOf(false) }
     val value = parseNum(amount)
+    val language = LocalUiLanguage.current
+    val name = localizedOr(entry.name, entry.names, language) ?: entry.name
+    val unitLabel = localizedOr(entry.unitLabel, entry.unitLabels, language)
     fun run(block: suspend (String) -> NutritionDay) {
         busy = true
         scope.launch {
@@ -209,12 +217,12 @@ private fun EntryDialog(model: NutritionModel, entry: NutritionEntry, onClose: (
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text((entry.emoji ?: "🍽️") + " " + entry.name) },
+        title = { Text((entry.emoji ?: "🍽️") + " " + name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                 NxTextField(
                     amount, { amount = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(Res.string.nutrition_amount_in, unitName(entry.unit, entry.unitLabel)),
+                    label = stringResource(Res.string.nutrition_amount_in, unitName(entry.unit, unitLabel)),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 MealChooser(meal) { meal = it }

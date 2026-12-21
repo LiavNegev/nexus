@@ -1,9 +1,9 @@
 import "server-only";
-import { addDays, FOOD_UNITS, isDay, MEALS, todayIn, type Nutrients } from "@panel/core/nutrition";
+import { addDays, FOOD_UNITS, isDay, LOG_MODES, MEALS, todayIn, type Nutrients } from "@panel/core/nutrition";
 import { getNutritionDay } from "@panel/core/nutrition-store";
 import { isSingleEmoji } from "@panel/core/shopping-emoji";
 import { getDb } from "@panel/db";
-import type { FoodUnit, MealSlot } from "@panel/db/schema";
+import type { FoodUnit, LogMode, MealSlot } from "@panel/db/schema";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -49,6 +49,13 @@ export const entryCreateSchema = z.object({
   builtinKey: z.string().max(40).nullable().optional(),
   /** Also keep it in "my foods" for next time. */
   saveFood: z.boolean().optional(),
+  // Added with serving/weight logging. All optional, so older apps that never send them keep working.
+  /** Serving or weight; defaults from `unit` ("unit" = serving). */
+  mode: z.enum(LOG_MODES as [LogMode, ...LogMode[]]).optional(),
+  /** A food of the shared database: the server takes its values, not `per`. */
+  baseFoodId: z.uuid().nullable().optional(),
+  /** Which of the base food's servings (serving mode). */
+  servingKey: z.string().max(40).nullable().optional(),
 }).refine((entry) => plausiblePer(entry.unit, entry.per), "implausible_values");
 
 export const entryPatchSchema = z

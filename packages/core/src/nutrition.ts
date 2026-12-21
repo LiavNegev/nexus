@@ -1,9 +1,10 @@
-import type { FoodUnit, MealSlot } from "@panel/db/schema";
+import type { FoodUnit, LogMode, MealSlot } from "@panel/db/schema";
 
 // Pure nutrition helpers shared by the store, the API and the screens.
 
 export const MEALS: readonly MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
 export const FOOD_UNITS: readonly FoodUnit[] = ["g", "ml", "unit"];
+export const LOG_MODES: readonly LogMode[] = ["serving", "weight"];
 
 export interface Nutrients {
   calories: number;
@@ -64,6 +65,77 @@ export function macroSplit(n: Pick<Nutrients, "protein" | "carbs" | "fat">): { p
   const protein = Math.round((p / total) * 100);
   const carbs = Math.round((c / total) * 100);
   return { protein, carbs, fat: Math.max(0, 100 - protein - carbs) };
+}
+
+// --- Serving or weight --------------------------------------------------------
+
+export type Lang = "he" | "en";
+
+/** A named serving of a base food and what it weighs. */
+export interface Serving {
+  key: string;
+  labelHe: string;
+  labelEn: string;
+  grams: number;
+}
+
+/** What logging needs from a base food: values per 100 g and its servings. */
+export interface ServingFood {
+  per100: Nutrients;
+  servings: readonly Serving[];
+}
+
+/** The name in the app's language, or the other one when that is missing. */
+export function localized(he: string | null | undefined, en: string | null | undefined, lang: Lang): string {
+  const first = lang === "en" ? en : he;
+  const second = lang === "en" ? he : en;
+  return first?.trim() ? first : (second ?? "");
+}
+
+/** A food with servings opens on its first serving; one without is logged by weight. */
+export function defaultLogMode(food: Pick<ServingFood, "servings">): LogMode {
+  return food.servings.length > 0 ? "serving" : "weight";
+}
+
+/** The mode an entry was logged in; rows from before modes existed follow their unit. */
+export function modeOfUnit(unit: FoodUnit): LogMode {
+  return unit === "unit" ? "serving" : "weight";
+}
+
+/** Whether a stored unit fits a mode: servings are counted as units, weight in grams or ml. */
+export function unitFitsMode(unit: FoodUnit, mode: LogMode): boolean {
+  return mode === "serving" ? unit === "unit" : unit !== "unit";
+}
+
+/** How an entry of a base food is stored: the same shape as every other entry. */
+export interface BaseFoodLog {
+  mode: LogMode;
+  unit: FoodUnit;
+  /** Servings, or grams. */
+  amount: number;
+  /** Values per one serving (serving mode) or per 100 g (weight mode). */
+  per: Nutrients;
+  serving: Serving | null;
+  /** Total weight eaten. */
+  grams: number;
+}
+
+/**
+ * Turns "2 slices" or "60 g" of a base food into an entry. A serving is stored as a unit
+ * whose values are the 100 g values scaled to its weight, so "2 × slice (30 g)" and
+ * "60 g" add up to exactly the same totals. Null when the serving is not the food's.
+ */
+export function baseFoodLog(food: ServingFood, mode: LogMode, quantity: number, servingKey?: string | null): BaseFoodLog | null {
+  if (!(quantity > 0)) return null;
+  if (mode === "weight") return { mode, unit: "g", amount: quantity, per: { ...food.per100 }, serving: null, grams: quantity };
+  const serving = food.servings.find((item) => item.key === servingKey);
+  if (!serving || !(serving.grams > 0)) return null;
+  return { mode, unit: "unit", amount: quantity, per: scaleExact(food.per100, "g", serving.grams), serving, grams: quantity * serving.grams };
+}
+
+/** Best match of either name, so a food is found in Hebrew or English whatever the UI language. */
+export function bilingualMatchScore(nameHe: string, nameEn: string, query: string): number {
+  return Math.max(matchScore(nameHe, query), matchScore(nameEn, query));
 }
 
 /** Folds case, Hebrew points and punctuation so "קוטג'" finds "קוטג" and "Cottage" finds "cottage". */

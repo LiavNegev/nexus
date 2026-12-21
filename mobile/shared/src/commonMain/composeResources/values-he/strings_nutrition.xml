@@ -124,4 +124,12 @@
     <string name="nutrition_wd_short_5">ו׳</string>
     <string name="nutrition_wd_long_6">יום שבת</string>
     <string name="nutrition_wd_short_6">ש׳</string>
+    <string name="nutrition_log_by">רישום לפי</string>
+    <string name="nutrition_by_serving">לפי מנה</string>
+    <string name="nutrition_by_weight">לפי משקל</string>
+    <string name="nutrition_serving_choice">מנה</string>
+    <string name="nutrition_serving_grams">%1$s · %2$s גרם</string>
+    <string name="nutrition_equals_grams">= %1$s גרם</string>
+    <string name="nutrition_base_source">הערכים ל-100 גרם, ממאגר התזונה הלאומי של משרד הבריאות.</string>
+    <string name="nutrition_source_link">מקור</string>
 </resources>
