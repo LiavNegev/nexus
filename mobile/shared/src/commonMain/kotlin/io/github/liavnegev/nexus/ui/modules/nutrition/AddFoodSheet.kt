@@ -27,6 +27,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,9 +35,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import io.github.liavnegev.nexus.data.repo.BaseFood
 import io.github.liavnegev.nexus.data.repo.NewEntry
+import io.github.liavnegev.nexus.data.repo.Serving
 import io.github.liavnegev.nexus.data.repo.Nutrients
 import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.resources.*
@@ -47,19 +51,38 @@ import io.github.liavnegev.nexus.ui.modules.finance.RequestError
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Anything that can be logged: a recent food, a saved one or one from the built-in list. */
-internal class Candidate(
+/** Anything that can be logged: a recent food, a saved one, a base food or one from the built-in list. */
+internal data class Candidate(
     val id: String, val source: String, val name: String, val emoji: String?, val unit: String, val unitLabel: String?,
     val serving: Double, val per: Nutrients, val foodId: String?, val builtinKey: String?,
+    /** Every name it can be found by: both languages for base and built-in foods. */
+    val search: List<String> = listOf(name),
+    /** Set for foods of the shared database, which are logged by serving or by weight. */
+    val base: BaseFood? = null,
+    /** How it was logged last time (recent base foods). */
+    val mode: String? = null,
+    val servingKey: String? = null,
 )
 
 private const val MAX_RESULTS = 30
 
-/** Builds the searchable list: recent first, then saved, then built-in; the same food shows once, the recent way. */
-internal fun buildCandidates(data: NutritionDay, language: String, query: String): List<Candidate> {
+private fun fromBase(food: BaseFood, id: String, source: String, language: String) = Candidate(
+    id, source, localized(food.nameHe, food.nameEn, language), food.emoji, "g", null, 100.0, food.per100, null, null,
+    search = listOf(food.nameHe, food.nameEn), base = food,
+)
+
+/** Builds the searchable list: recent, saved, base, then built-in; the same food shows once, the recent way. */
+internal fun buildCandidates(data: NutritionDay, baseFoods: List<BaseFood>, language: String, query: String): List<Candidate> {
     val saved = data.foods.associateBy { it.id }
+    val baseById = baseFoods.associateBy { it.id }
     val list = buildList {
         data.recent.forEachIndexed { i, r ->
+            // A recent base food opens like the base food, on the mode, serving and amount used last time.
+            val base = r.baseFoodId?.let { baseById[it] }
+            if (base != null) {
+                add(fromBase(base, "r$i", "recent", language).copy(mode = r.logMode, servingKey = r.servingKey, serving = r.lastAmount))
+                return@forEachIndexed
+            }
             // A recent food that came from a saved or built-in one shows that food's current values: the server logs with them.
             val s = r.foodId?.let { saved[it] }
             val b = r.builtinKey?.let { builtinFood(it) }
@@ -68,17 +91,28 @@ internal fun buildCandidates(data: NutritionDay, language: String, query: String
                 b != null && b.unit == r.unit -> b.per
                 else -> Nutrients(r.calories, r.protein, r.carbs, r.fat)
             }
-            add(Candidate("r$i", "recent", r.name, r.emoji, r.unit, r.unitLabel, r.lastAmount, per, r.foodId, r.builtinKey))
+            val name = localizedOr(r.name, r.names, language) ?: r.name
+            add(
+                Candidate(
+                    "r$i", "recent", name, r.emoji, r.unit, localizedOr(r.unitLabel, r.unitLabels, language), r.lastAmount, per, r.foodId, r.builtinKey,
+                    search = r.names?.let { listOf(it.he, it.en) } ?: listOf(name),
+                ),
+            )
         }
         data.foods.forEach { add(Candidate("m${it.id}", "mine", it.name, it.emoji, it.unit, it.unitLabel, it.serving, Nutrients(it.calories, it.protein, it.carbs, it.fat), it.id, null)) }
-        BUILTIN_FOODS.forEach { add(Candidate("b${it.key}", "builtin", it.name(language), it.emoji, it.unit, it.unitLabel(language), it.serving, it.per, null, it.key)) }
+        baseFoods.forEach { add(fromBase(it, "s${it.id}", "base", language)) }
+        BUILTIN_FOODS.forEach {
+            add(Candidate("b${it.key}", "builtin", it.name(language), it.emoji, it.unit, it.unitLabel(language), it.serving, it.per, null, it.key, search = listOf(it.he, it.en)))
+        }
     }
-    val order = mapOf("recent" to 0, "mine" to 1, "builtin" to 2)
+    val order = mapOf("recent" to 0, "mine" to 1, "base" to 2, "builtin" to 3)
     val seen = mutableSetOf<String>()
     val out = mutableListOf<Candidate>()
-    for (c in list.map { it to matchScore(it.name, query) }.filter { it.second > 0 }
+    // Hebrew or English finds a food whatever language the app is in.
+    for (c in list.map { c -> c to c.search.maxOf { matchScore(it, query) } }.filter { it.second > 0 }
         .sortedWith(compareByDescending<Pair<Candidate, Int>> { it.second }.thenBy { order[it.first.source] }).map { it.first }) {
-        if (!seen.add(c.name.lowercase() + "|" + c.unit)) continue
+        val key = c.base?.let { "s:${it.id}" } ?: (c.name.lowercase() + "|" + c.unit)
+        if (!seen.add(key)) continue
         out += c
         if (out.size >= MAX_RESULTS) break
     }
@@ -91,12 +125,15 @@ internal fun AddFoodSheet(model: NutritionModel, data: NutritionDay, meal: Strin
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<Candidate?>(null) }
     var manual by remember { mutableStateOf(false) }
-    val results = remember(data, language, query) { buildCandidates(data, language, query) }
+    LaunchedEffect(Unit) { model.loadBaseFoods() }
+    val baseFoods = model.baseFoods
+    val results = remember(data, baseFoods, language, query) { buildCandidates(data, baseFoods, language, query) }
     ModalBottomSheet(onDismissRequest = onClose, containerColor = nexusPalette().surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = NexusSpace.lg).padding(bottom = NexusSpace.xl).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             stringResource(Res.string.nutrition_add_to, mealName(meal)).let { Text(it, style = NexusType.pageTitle(it)) }
             val p = picked
             when {
+                p?.base != null -> BaseAmountStep(model, p, p.base, meal, onBack = { picked = null }, onDone = onClose)
                 p != null -> AmountStep(model, p, meal, onBack = { picked = null }, onDone = onClose)
                 manual -> ManualStep(model, meal, query, onBack = { manual = false }, onDone = onClose)
                 else -> {
@@ -186,6 +223,108 @@ private fun AmountStep(model: NutritionModel, c: Candidate, initialMeal: String,
                     NewEntry(
                         day = shown, meal = meal, name = c.name, emoji = c.emoji, amount = value!!, unit = c.unit, unitLabel = c.unitLabel,
                         per = c.per, foodId = c.foodId, builtinKey = if (c.foodId != null) null else c.builtinKey, saveFood = canSave && saveFood,
+                    ),
+                    shown,
+                )
+            }
+            busy = false
+            if (r == null) onDone() else error = r
+        }
+    })
+}
+
+private val SERVING_PRESETS = listOf(0.5, 1.0, 1.5, 2.0, 3.0)
+private fun round1(v: Double) = kotlin.math.floor(v * 10 + 0.5) / 10
+
+/** A base food: by serving (how many of which serving) or by weight (grams), with a live preview. */
+@Composable
+private fun BaseAmountStep(model: NutritionModel, c: Candidate, base: BaseFood, initialMeal: String, onBack: () -> Unit, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val language = LocalUiLanguage.current
+    val uri = LocalUriHandler.current
+    val hasServings = base.servings.isNotEmpty()
+    // A food without servings can only be weighed; a recent one opens the way it was logged.
+    val startMode = c.mode?.takeIf { it == "weight" || (it == "serving" && hasServings) } ?: defaultLogMode(base)
+    val remembered = c.servingKey?.takeIf { key -> base.servings.any { it.key == key } }
+    var mode by remember { mutableStateOf(startMode) }
+    var servingKey by remember { mutableStateOf(remembered ?: base.servings.firstOrNull()?.key) }
+    var quantity by remember { mutableStateOf(plainNumber(if (c.mode == startMode) c.serving else if (startMode == "serving") 1.0 else 100.0)) }
+    var meal by remember { mutableStateOf(initialMeal) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<RequestError?>(null) }
+    fun label(s: Serving) = localized(s.labelHe, s.labelEn, language)
+    val value = parseNum(quantity)
+    val log = if (value != null && value > 0) baseFoodLog(base, mode, value, servingKey) else null
+    val totals = log?.let { scaleNutrients(it.per, it.unit, it.amount) }
+    val serving = base.servings.firstOrNull { it.key == servingKey }
+
+    // Switching keeps the same amount of food: 2 slices of 30 g become 60 g and back.
+    fun switchMode(next: String) {
+        if (next == mode) return
+        if (log != null && next == "weight") quantity = plainNumber(round1(log.grams))
+        if (log != null && next == "serving" && serving != null) quantity = plainNumber(round1(log.grams / serving.grams).takeIf { it > 0 } ?: 1.0)
+        mode = next
+    }
+
+    BackLink(onBack)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+        Text(base.emoji ?: "🍽️", style = MaterialTheme.typography.headlineMedium)
+        Column {
+            Text(c.name, style = MaterialTheme.typography.titleMedium)
+            Text(kcalText(kotlin.math.floor(base.per100.calories + 0.5)) + " " + stringResource(Res.string.nutrition_per100_g), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
+        }
+    }
+    if (hasServings) Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
+        Text(stringResource(Res.string.nutrition_log_by), style = NexusType.label, color = nexusPalette().muted)
+        NxSegmented(listOf("serving" to stringResource(Res.string.nutrition_by_serving), "weight" to stringResource(Res.string.nutrition_by_weight)), mode, { switchMode(it) })
+    }
+    if (mode == "serving" && serving != null) {
+        if (base.servings.size > 1) Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
+            Text(stringResource(Res.string.nutrition_serving_choice), style = NexusType.label, color = nexusPalette().muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                base.servings.forEach { s ->
+                    NxButton(stringResource(Res.string.nutrition_serving_grams, label(s), plainNumber(s.grams)), { servingKey = s.key }, variant = if (s.key == servingKey) NxButtonVariant.Outline else NxButtonVariant.Ghost)
+                }
+            }
+        }
+        NxTextField(
+            quantity, { quantity = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = stringResource(Res.string.nutrition_amount_in, label(serving)),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        log?.let { MutedText(stringResource(Res.string.nutrition_equals_grams, plainNumber(it.grams))) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+            SERVING_PRESETS.forEach { p ->
+                NxButton(amountText(p, "unit", label(serving)), { quantity = plainNumber(p) }, variant = if (value == p) NxButtonVariant.Outline else NxButtonVariant.Ghost)
+            }
+        }
+    } else {
+        NxTextField(
+            quantity, { quantity = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = stringResource(Res.string.nutrition_amount_in, stringResource(Res.string.nutrition_unit_g)),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+            amountPresets("g", 100.0).forEach { p ->
+                NxButton(amountText(p, "g", null), { quantity = plainNumber(p) }, variant = if (value == p) NxButtonVariant.Outline else NxButtonVariant.Ghost)
+            }
+        }
+    }
+    TotalsRow(totals)
+    MealChooser(meal) { meal = it }
+    MutedText(stringResource(Res.string.nutrition_base_source))
+    if (base.sourceUrl.isNotBlank()) NxButton(stringResource(Res.string.nutrition_source_link), { uri.openUri(base.sourceUrl) }, variant = NxButtonVariant.Ghost, icon = Lucide.ExternalLink)
+    error?.let { Text(errorText(it), color = nexusPalette().danger) }
+    NxButton(stringResource(Res.string.nutrition_add_to, mealName(meal)), fullWidth = true, enabled = !busy && totals != null, onClick = {
+        val l = log ?: return@NxButton
+        busy = true
+        scope.launch {
+            val r = model.mutate { shown ->
+                model.repo.addEntry(
+                    NewEntry(
+                        day = shown, meal = meal, name = c.name, emoji = base.emoji, amount = l.amount, unit = l.unit,
+                        unitLabel = l.serving?.let { label(it) }, per = l.per, foodId = null, builtinKey = null, saveFood = false,
+                        mode = l.mode, baseFoodId = base.id, servingKey = l.serving?.key,
                     ),
                     shown,
                 )

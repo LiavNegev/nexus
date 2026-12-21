@@ -8,3 +8,6 @@
 !.env.example
 docs
 *.md
+
+# Downloaded source data for the base-food seed (git-ignored too)
+data/

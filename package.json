@@ -14,6 +14,7 @@
     "test": "vitest run",
     "db:generate": "pnpm --filter @panel/db generate",
     "db:migrate": "pnpm --filter @panel/db migrate",
+    "db:seed-foods": "pnpm --filter @panel/db exec tsx --env-file-if-exists=../../apps/web/.env.local ../core/src/nutrition-seed/seed-base-foods.ts",
     "contract:lint": "redocly lint contracts/openapi.yaml",
     "contract:types": "openapi-typescript contracts/openapi.yaml -o packages/core/src/api/openapi.gen.ts",
     "contract:check": "pnpm contract:lint && pnpm contract:types && git diff --exit-code -- packages/core/src/api/openapi.gen.ts && pnpm tokens:check",

@@ -120,6 +120,13 @@
       "when": 1797699033767,
       "tag": "0016_mobile_standalone",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797837921356,
+      "tag": "0017_nutrition_servings_base_foods",
+      "breakpoints": true
     }
   ]
 }

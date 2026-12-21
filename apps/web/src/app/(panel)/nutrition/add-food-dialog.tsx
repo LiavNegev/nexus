@@ -1,23 +1,32 @@
 "use client";
 
-import { basisOf, matchScore, scaleNutrients, type Nutrients } from "@panel/core/nutrition";
+import { baseFoodLog, basisOf, defaultLogMode, localized, matchScore, scaleNutrients, type Nutrients, type Serving } from "@panel/core/nutrition";
 import { BUILTIN_FOODS } from "@panel/core/nutrition-foods";
+import type { BaseFoodView } from "@panel/core/nutrition-store";
 import { guessItemEmoji } from "@panel/core/shopping-emoji";
-import type { FoodUnit, MealSlot } from "@panel/db/schema";
+import type { FoodUnit, LogMode, MealSlot } from "@panel/db/schema";
 import { ArrowRight, PencilLine, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { MealSelect, unitName } from "./day-view";
-import { amountText, MACROS, useNumber } from "./format";
+import { amountText, entryText, MACROS, useNumber } from "./format";
+import { useBaseFoods } from "./use-base-foods";
 import type { MutationError, Nutrition } from "./use-nutrition";
 
-/** Anything that can be logged: a recent food, a saved one or one from the built-in list. */
+/** Anything that can be logged: a recent food, a saved one, a base food or one from the built-in list. */
 interface Candidate {
   id: string;
-  source: "recent" | "mine" | "builtin";
+  source: "recent" | "mine" | "base" | "builtin";
   name: string;
+  /** Every name it can be found by: both languages for base and built-in foods. */
+  search: string[];
+  /** Set for foods of the shared database, which are logged by serving or by weight. */
+  base: BaseFoodView | null;
+  /** How it was logged last time (recent base foods). */
+  mode: LogMode | null;
+  servingKey: string | null;
   emoji: string | null;
   unit: FoodUnit;
   unitLabel: string | null;
@@ -37,6 +46,7 @@ export function AddFoodDialog({ nutrition, meal, onClose }: { nutrition: Nutriti
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Candidate | null>(null);
   const [manual, setManual] = useState(false);
+  const baseFoods = useBaseFoods();
   const attach = (element: HTMLDialogElement | null) => {
     if (element && !opened.current) {
       opened.current = true;
@@ -53,23 +63,54 @@ export function AddFoodDialog({ nutrition, meal, onClose }: { nutrition: Nutriti
       const source = (food.foodId && saved.get(food.foodId)) || (food.builtinKey && BUILTIN_FOODS.find((item) => item.key === food.builtinKey));
       return source && source.unit === food.unit ? source : food;
     };
+    const baseById = new Map(baseFoods.map((food) => [food.id, food]));
+    const fromBase = (food: BaseFoodView, id: string, source: "recent" | "base"): Candidate => ({
+      id,
+      source,
+      name: localized(food.nameHe, food.nameEn, locale),
+      search: [food.nameHe, food.nameEn],
+      base: food,
+      mode: null,
+      servingKey: null,
+      emoji: food.emoji,
+      unit: "g",
+      unitLabel: null,
+      serving: 100,
+      per: food.per100,
+      foodId: null,
+      builtinKey: null,
+    });
     const list: Candidate[] = [
-      ...recent.map((food, index) => ({
-        id: `r${index}`,
-        source: "recent" as const,
-        name: food.name,
-        emoji: food.emoji,
-        unit: food.unit,
-        unitLabel: food.unitLabel,
-        serving: food.lastAmount,
-        per: currentValues(food),
-        foodId: food.foodId,
-        builtinKey: food.builtinKey,
-      })),
+      ...recent.map((food, index) => {
+        const base = food.baseFoodId ? baseById.get(food.baseFoodId) : undefined;
+        // A recent base food opens like the base food, on the mode and amount used last time.
+        if (base) return { ...fromBase(base, `r${index}`, "recent"), mode: food.logMode, servingKey: food.servingKey, serving: food.lastAmount };
+        const text = entryText(food, locale);
+        return {
+          id: `r${index}`,
+          source: "recent" as const,
+          name: text.name,
+          search: food.names ? [food.names.he, food.names.en] : [text.name],
+          base: null,
+          mode: null,
+          servingKey: null,
+          emoji: food.emoji,
+          unit: food.unit,
+          unitLabel: text.unitLabel,
+          serving: food.lastAmount,
+          per: currentValues(food),
+          foodId: food.foodId,
+          builtinKey: food.builtinKey,
+        };
+      }),
       ...foods.map((food) => ({
         id: `m${food.id}`,
         source: "mine" as const,
         name: food.name,
+        search: [food.name],
+        base: null,
+        mode: null,
+        servingKey: null,
         emoji: food.emoji,
         unit: food.unit,
         unitLabel: food.unitLabel,
@@ -78,10 +119,15 @@ export function AddFoodDialog({ nutrition, meal, onClose }: { nutrition: Nutriti
         foodId: food.id,
         builtinKey: null,
       })),
+      ...baseFoods.map((food) => fromBase(food, `s${food.id}`, "base")),
       ...BUILTIN_FOODS.map((food) => ({
         id: `b${food.key}`,
         source: "builtin" as const,
         name: food[locale],
+        search: [food.he, food.en],
+        base: null,
+        mode: null,
+        servingKey: null,
         emoji: food.emoji,
         unit: food.unit,
         unitLabel: food.unitLabel?.[locale] ?? null,
@@ -92,18 +138,20 @@ export function AddFoodDialog({ nutrition, meal, onClose }: { nutrition: Nutriti
       })),
     ];
     return list;
-  }, [nutrition.data, locale]);
+  }, [nutrition.data, locale, baseFoods]);
 
   const results = useMemo(() => {
     const seen = new Set<string>();
-    const order = { recent: 0, mine: 1, builtin: 2 };
+    const order = { recent: 0, mine: 1, base: 2, builtin: 3 };
+    // Hebrew or English finds a food whatever language the app is in.
     const scored = candidates
-      .map((candidate) => ({ candidate, score: matchScore(candidate.name, query) }))
+      .map((candidate) => ({ candidate, score: Math.max(...candidate.search.map((name) => matchScore(name, query))) }))
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || order[a.candidate.source] - order[b.candidate.source]);
     const out: Candidate[] = [];
     for (const { candidate } of scored) {
-      // The same food can be both recent and saved: show it once, the recent way.
+      // The same food can be both recent and saved: show it once, the recent way. A base food
+      // also hides the built-in food of the same name (the base food ranks first and has servings).
       const key = `${candidate.name.toLowerCase()}|${candidate.unit}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -127,7 +175,9 @@ export function AddFoodDialog({ nutrition, meal, onClose }: { nutrition: Nutriti
           {t("close")}
         </Button>
       </div>
-      {picked ? (
+      {picked?.base ? (
+        <BaseAmountStep nutrition={nutrition} candidate={picked} base={picked.base} meal={meal} onBack={() => setPicked(null)} onDone={onClose} />
+      ) : picked ? (
         <AmountStep nutrition={nutrition} candidate={picked} meal={meal} onBack={() => setPicked(null)} onDone={onClose} />
       ) : manual ? (
         <ManualStep nutrition={nutrition} meal={meal} initialName={query} onBack={() => setManual(false)} onDone={onClose} />
@@ -167,12 +217,14 @@ function CandidateRow({ candidate, onPick }: { candidate: Candidate; onPick: () 
         {candidate.emoji ?? "🍽️"}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{candidate.name}</span>
+        <span className="block truncate font-medium">
+          <bdi>{candidate.name}</bdi>
+        </span>
         <span className="block text-xs text-muted">
           {t("kcal", { value: Math.round(candidate.per.calories) })} {basis} · {t("macroLine", { protein: number(candidate.per.protein), carbs: number(candidate.per.carbs), fat: number(candidate.per.fat) })}
         </span>
       </span>
-      {candidate.source !== "builtin" && (
+      {(candidate.source === "recent" || candidate.source === "mine") && (
         <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t(`source.${candidate.source}`)}</span>
       )}
     </button>
@@ -258,6 +310,172 @@ function AmountStep({ nutrition, candidate, meal: initialMeal, onBack, onDone }:
           {t("saveToMine")}
         </label>
       )}
+      {error && <p className="text-sm text-danger">{t(`errors.${error}`)}</p>}
+      <Button type="submit" disabled={busy || !totals}>
+        {t("addTo", { meal: t(`meals.${meal}`) })}
+      </Button>
+    </form>
+  );
+}
+
+const SERVING_PRESETS = [0.5, 1, 1.5, 2, 3];
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** A base food: by serving (how many of which serving) or by weight (grams), with a live preview. */
+function BaseAmountStep({
+  nutrition,
+  candidate,
+  base,
+  meal: initialMeal,
+  onBack,
+  onDone,
+}: {
+  nutrition: Nutrition;
+  candidate: Candidate;
+  base: BaseFoodView;
+  meal: MealSlot;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const t = useTranslations("nutrition");
+  const locale = useLocale() === "en" ? "en" : "he";
+  const number = useNumber();
+  const hasServings = base.servings.length > 0;
+  // A food without servings can only be weighed; a recent one opens the way it was logged.
+  const startMode: LogMode = candidate.mode && (candidate.mode === "weight" || hasServings) ? candidate.mode : defaultLogMode(base);
+  const remembered = candidate.servingKey && base.servings.some((serving) => serving.key === candidate.servingKey) ? candidate.servingKey : null;
+  const [mode, setMode] = useState<LogMode>(startMode);
+  const [servingKey, setServingKey] = useState<string | null>(remembered ?? base.servings[0]?.key ?? null);
+  const [quantity, setQuantity] = useState(String(candidate.mode === startMode ? candidate.serving : startMode === "serving" ? 1 : 100));
+  const [meal, setMeal] = useState(initialMeal);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MutationError | null>(null);
+
+  const label = (serving: Serving) => localized(serving.labelHe, serving.labelEn, locale);
+  const value = Number(quantity);
+  const log = value > 0 ? baseFoodLog(base, mode, value, servingKey) : null;
+  const totals = log ? scaleNutrients(log.per, log.unit, log.amount) : null;
+  const serving = base.servings.find((item) => item.key === servingKey) ?? null;
+
+  // Switching keeps the same amount of food: 2 slices of 30 g become 60 g and back.
+  const switchMode = (next: LogMode) => {
+    if (next === mode) return;
+    if (log && next === "weight") setQuantity(String(round1(log.grams)));
+    if (log && next === "serving" && serving) setQuantity(String(round1(log.grams / serving.grams) || 1));
+    setMode(next);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!log) return;
+    setBusy(true);
+    const result = await nutrition.mutate("POST", "/entries", {
+      day: nutrition.day,
+      meal,
+      name: candidate.name,
+      emoji: base.emoji,
+      amount: log.amount,
+      unit: log.unit,
+      unitLabel: log.serving ? label(log.serving) : null,
+      per: log.per,
+      baseFoodId: base.id,
+      mode: log.mode,
+      servingKey: log.serving?.key ?? null,
+    });
+    setBusy(false);
+    if (result) setError(result);
+    else onDone();
+  };
+
+  const chip = (active: boolean) =>
+    cn("cursor-pointer rounded-full border px-3 py-1 text-xs font-medium", active ? "border-accent bg-accent-soft text-accent-soft-fg" : "border-border text-muted hover:text-text");
+
+  return (
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto p-5">
+      <button type="button" onClick={onBack} className="inline-flex cursor-pointer items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-text">
+        <ArrowRight aria-hidden className="size-4 ltr:-scale-x-100" />
+        {t("backToSearch")}
+      </button>
+      <div className="flex items-center gap-3">
+        <span className="emoji text-3xl" aria-hidden>
+          {base.emoji ?? "🍽️"}
+        </span>
+        <div className="min-w-0">
+          <div className="truncate text-lg font-semibold">
+            <bdi>{candidate.name}</bdi>
+          </div>
+          <div className="text-xs text-muted">
+            {t("kcal", { value: Math.round(base.per100.calories) })} {t("units.per100_g")}
+          </div>
+        </div>
+      </div>
+      {hasServings && (
+        <div className="grid grid-cols-2 gap-1 rounded-full border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("logBy")}>
+          {(["serving", "weight"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={mode === option}
+              onClick={() => switchMode(option)}
+              className={cn("cursor-pointer glow rounded-full py-1.5 text-xs font-medium", mode === option ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
+            >
+              {option === "serving" ? t("byServing") : t("byWeight")}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === "serving" && serving ? (
+        <>
+          {base.servings.length > 1 && (
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("servingChoice")}>
+              {base.servings.map((item) => (
+                <button key={item.key} type="button" role="radio" aria-checked={item.key === servingKey} onClick={() => setServingKey(item.key)} className={chip(item.key === servingKey)}>
+                  <bdi>{t("servingGrams", { label: label(item), value: number(item.grams) })}</bdi>
+                </button>
+              ))}
+            </div>
+          )}
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {t("amountIn", { unit: label(serving) })}
+            <Input type="number" inputMode="decimal" min="0" step="any" required autoFocus value={quantity} onChange={(event) => setQuantity(event.target.value)} dir="ltr" />
+            {log && (
+              <span className="text-xs font-normal text-muted">
+                <bdi>{t("equalsGrams", { value: number(log.grams) })}</bdi>
+              </span>
+            )}
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {SERVING_PRESETS.map((preset) => (
+              <button key={preset} type="button" onClick={() => setQuantity(String(preset))} className={chip(value === preset)}>
+                <bdi>{amountText(t, preset, "unit", label(serving))}</bdi>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {t("amountIn", { unit: t("units.g") })}
+            <Input type="number" inputMode="decimal" min="0" step="any" required autoFocus value={quantity} onChange={(event) => setQuantity(event.target.value)} dir="ltr" />
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {presets("g", 100).map((preset) => (
+              <button key={preset} type="button" onClick={() => setQuantity(String(preset))} className={chip(value === preset)}>
+                {amountText(t, preset, "g", null)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <Totals totals={totals} number={number} />
+      <MealSelect value={meal} onChange={setMeal} />
+      <p className="text-xs text-muted">
+        {t("baseSource")}{" "}
+        <a href={base.sourceUrl} target="_blank" rel="noreferrer noopener" className="underline hover:text-text">
+          {t("sourceLink")}
+        </a>
+      </p>
       {error && <p className="text-sm text-danger">{t(`errors.${error}`)}</p>}
       <Button type="submit" disabled={busy || !totals}>
         {t("addTo", { meal: t(`meals.${meal}`) })}

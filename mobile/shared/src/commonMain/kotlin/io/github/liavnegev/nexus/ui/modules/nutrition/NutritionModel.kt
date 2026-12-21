@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.liavnegev.nexus.data.ApiException
 import io.github.liavnegev.nexus.data.UnauthorizedException
+import io.github.liavnegev.nexus.data.repo.BaseFood
 import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.data.repo.NutritionRepository
 import io.github.liavnegev.nexus.resources.*
@@ -32,6 +33,21 @@ class NutritionModel(val repo: NutritionRepository, private val scope: Coroutine
     var offlineSinceMs: Long? by mutableStateOf(null)
         private set
     private var latest = 0
+
+    /** The shared food database, or empty while it loads (or when the server has none). */
+    var baseFoods: List<BaseFood> by mutableStateOf(emptyList())
+        private set
+    private var baseFoodsLoading = false
+
+    /** Loads the base foods once; it is the same for everyone and only changes when the seed runs. */
+    fun loadBaseFoods() {
+        if (baseFoods.isNotEmpty() || baseFoodsLoading) return
+        baseFoodsLoading = true
+        scope.launch {
+            // An empty answer (old server, offline) is tried again the next time the sheet opens.
+            try { baseFoods = repo.baseFoods() } finally { baseFoodsLoading = false }
+        }
+    }
 
     val today get() = data?.today
 
