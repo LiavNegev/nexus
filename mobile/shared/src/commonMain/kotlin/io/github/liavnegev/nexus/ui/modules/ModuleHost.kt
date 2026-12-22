@@ -1,7 +1,13 @@
 package io.github.liavnegev.nexus.ui.modules
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.liavnegev.nexus.ui.LocalPageReload
 import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.ui.modules.shopping.ShoppingScreen
 import io.github.liavnegev.nexus.ui.modules.calendar.CalendarScreen
@@ -20,8 +26,18 @@ import io.github.liavnegev.nexus.ui.modules.account.AccountScreen
 /** Shows the native page for [destination]. One file per module under `ui/modules/<module>/`. */
 @Composable
 fun ModuleHost(app: AppController, destination: Destination, instanceId: String?) {
-    key(destination, instanceId) {
+    // Bumped by "Try again" on a page that took too long: re-keying throws the screen away (its
+    // coroutines and stuck requests are cancelled) and builds it fresh, like a browser reload.
+    var reloads by remember(destination, instanceId) { mutableIntStateOf(0) }
+    key(destination, instanceId, reloads) {
         val ctx = ModuleContext(app, instanceId)
+        CompositionLocalProvider(LocalPageReload provides { reloads++ }) { ModulePage(destination, ctx) }
+    }
+}
+
+@Composable
+private fun ModulePage(destination: Destination, ctx: ModuleContext) {
+    run {
         when (destination) {
             Destination.SHOPPING -> ShoppingScreen(ctx)
             Destination.CALENDAR -> CalendarScreen(ctx)

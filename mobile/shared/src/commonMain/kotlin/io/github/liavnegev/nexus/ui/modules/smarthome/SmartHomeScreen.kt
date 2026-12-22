@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.smarthome
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -158,7 +160,7 @@ fun SmartHomeScreen(ctx: ModuleContext) {
                 }
             }
             when {
-                phase == Phase.Loading -> item { MutedText(stringResource(Res.string.smarthome_loading)) }
+                phase == Phase.Loading -> item { LoadingSkeleton(SkeletonKind.Tiles) }
                 phase == Phase.Problem -> item { ProblemCard(problem, isOwner && problem == HaProblem.Unauthorized, { reload++ }) { scope.launch { try { home.disconnect(); connection = null; rooms = emptyList(); reload++ } catch (e: CancellationException) { throw e } catch (e: Exception) { actionError = true } } } }
                 conn == null || !conn.configured -> item {
                     if (isOwner) ConnectForm { url, token ->

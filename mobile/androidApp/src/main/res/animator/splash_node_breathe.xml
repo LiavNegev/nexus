@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fade to 45% and back over 1.6 s, the "breathe" every Nexus loader uses. -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:propertyName="fillAlpha" android:valueFrom="1" android:valueTo="0.45"
+    android:startOffset="0" android:duration="800" android:repeatCount="1" android:repeatMode="reverse"
+    android:interpolator="@android:interpolator/accelerate_decelerate" />

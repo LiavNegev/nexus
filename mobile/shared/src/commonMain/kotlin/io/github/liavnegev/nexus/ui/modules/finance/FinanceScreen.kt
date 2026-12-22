@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.finance
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +81,7 @@ fun FinanceScreen(ctx: ModuleContext) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (model.failed) {
                     FinanceError(stringResource(Res.string.finance_load_failed), stringResource(Res.string.finance_retry), { model.refresh() }, Modifier.padding(NexusSpace.lg))
-                } else CircularProgressIndicator(color = nexusPalette().accent)
+                } else LoadingSkeleton(SkeletonKind.Dashboard, Modifier.align(Alignment.TopStart).padding(NexusSpace.lg))
             }
             return@ModuleScaffold
         }

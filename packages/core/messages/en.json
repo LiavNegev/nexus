@@ -1583,5 +1583,13 @@
     "revokeConfirm": "Stop sharing \"{item}\" with {name}? They lose access immediately.",
     "error": "That did not work. Try again.",
     "permission": "Permission for {name}"
+  },
+  "loading": {
+    "label": "Loading",
+    "slowTitle": "This is taking longer than usual",
+    "slowBody": "Nexus did not finish loading within 10 seconds. Check that you are on the home network or the VPN, then try again.",
+    "errorTitle": "This page could not be loaded",
+    "errorBody": "Something went wrong on the way. Your data is safe; try again in a moment.",
+    "retry": "Try again"
   }
 }

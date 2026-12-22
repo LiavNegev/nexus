@@ -1,9 +1,12 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Nexus" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/nexus_bg</item>
-        <!-- Android 12+ launch splash: the mark on Lab Black, whatever the light/dark theme. -->
-        <item name="android:windowSplashScreenBackground">#0D0D0D</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <!-- Android 8-11: the tile on the theme background while the app starts (drawable/splash_window). -->
+        <item name="android:windowBackground">@drawable/splash_window</item>
+        <!-- Android 12+ launch splash: the mark on Lab Black, whatever the light/dark theme; the link draws
+             while the app starts (drawable/splash_icon_animated). -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">#0D0D0D</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_icon_animated</item>
+        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">1600</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -151,12 +152,15 @@ private fun BriefHeader(module: String, title: String, sharedBy: String?, brief:
 @Composable
 private fun Loading() {
     val label = stringResource(Res.string.brief_loading)
-    val p = nexusPalette()
-    // The web's skeleton: three grey bars instead of a spinner.
+    // The web's skeleton: three grey bars instead of a spinner, breathing like every other skeleton,
+    // and only after 200 ms so a card that answers fast never flashes it (ui/Loading.kt).
     Column(Modifier.fillMaxWidth().semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(0.33f to 22.dp, 1f to 12.dp, 0.66f to 12.dp).forEach { (w, h) ->
-            Box(Modifier.fillMaxWidth(w).height(h).clip(RoundedCornerShape(4.dp)).background(p.surface2))
-        }
+        if (afterSkeletonDelay()) {
+            val a = breathe()
+            listOf(0.33f to 22.dp, 1f to 12.dp, 0.66f to 12.dp).forEach { (w, h) ->
+                Bone(Modifier.fillMaxWidth(w).height(h), a, radius = 4.dp)
+            }
+        } else Spacer(Modifier.height(66.dp)) // the bars' height, so the card does not grow at 200 ms
     }
 }
 

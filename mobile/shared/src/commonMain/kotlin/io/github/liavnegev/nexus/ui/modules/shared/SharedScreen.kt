@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.shared
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import io.github.liavnegev.nexus.ui.kit.NxButton
 import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
 import io.github.liavnegev.nexus.ui.kit.NxCard
@@ -107,7 +109,7 @@ fun SharedScreen(ctx: ModuleContext) {
     ModuleScaffold(ctx, title = stringResource(Res.string.module_shared), offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         if (data == null) {
-            if (overview.failed) FailedBlock({ overview.refresh() }) else MutedText(stringResource(Res.string.loading), Modifier.padding(NexusSpace.lg))
+            if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Cards, Modifier.padding(NexusSpace.lg))
         } else PageColumn {
             MutedText(stringResource(Res.string.shared_intro))
             if (failed) ErrorLine(stringResource(Res.string.shared_error))

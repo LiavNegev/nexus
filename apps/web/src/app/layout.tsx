@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
+import { Splash } from "@/components/splash";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { ThemeSync } from "@/components/theme-sync";
 import { direction, type Locale } from "@/i18n/config";
@@ -46,9 +47,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // signed-out pages follow the OS (ADR-013).
   const user = await getCurrentUser().catch(() => null);
   const theme = resolveTheme(user?.theme);
+  const [t, tBrand] = await Promise.all([getTranslations("loading"), getTranslations("brand")]);
   return (
     <html lang={locale} dir={direction(locale)} className={`${heebo.variable} ${mono.variable} ${spaceGrotesk.variable} h-full antialiased`} suppressHydrationWarning {...initialHtmlTheme(theme)}>
       <body className="min-h-full font-sans">
+        {/* First thing in <body>: painted before the page under it and before any script runs. */}
+        <Splash text={{ wordmark: tBrand("wordmark"), label: t("label"), slowTitle: t("slowTitle"), slowBody: t("slowBody"), retry: t("retry") }} />
         <ThemeProvider nonce={nonce} attribute={THEME_ATTRIBUTE} defaultTheme={theme} enableSystem disableTransitionOnChange>
           {user && <ThemeSync theme={theme} />}
           <NextIntlClientProvider>{children}</NextIntlClientProvider>

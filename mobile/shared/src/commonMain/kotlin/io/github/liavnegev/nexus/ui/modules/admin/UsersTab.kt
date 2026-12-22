@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.layout.Arrangement
 import io.github.liavnegev.nexus.ui.kit.NxButton
 import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
@@ -57,7 +59,7 @@ internal fun UsersTab(admin: AdminRepository, myId: String?) {
         error?.let { ErrorLine(stringResource(it)) }
         val list = users.data?.users
         if (list == null) {
-            if (users.failed) FailedBlock({ users.refresh() }) else MutedText(stringResource(Res.string.loading))
+            if (users.failed) FailedBlock({ users.refresh() }) else LoadingSkeleton(SkeletonKind.Cards)
         } else list.forEach { u ->
             NxCard {
                 val heading = u.name + if (u.id == myId) " " + stringResource(Res.string.admin_you) else ""

@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import io.github.liavnegev.nexus.ui.kit.NxButton
 import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
 import io.github.liavnegev.nexus.ui.kit.NxCard
@@ -60,7 +62,7 @@ internal fun AuditTab(admin: AdminRepository) {
         if (failed) ErrorLine(stringResource(Res.string.admin_audit_error))
         val list = entries
         if (list != null && list.isEmpty()) NxCard { MutedText(stringResource(Res.string.admin_audit_empty)) }
-        if (list == null && !failed) MutedText(stringResource(Res.string.loading))
+        if (list == null && !failed) LoadingSkeleton(SkeletonKind.Cards)
         list?.forEach { e ->
             val p = nexusPalette()
             NxCard {
