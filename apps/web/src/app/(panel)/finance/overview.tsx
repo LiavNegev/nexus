@@ -5,6 +5,7 @@ import { CreditCard, Landmark, LineChart } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, Card, Input } from "@/components/ui";
+import { useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { formatNumericDate, relativeTime } from "@/lib/format";
 import { useDisplayPrefs } from "@/components/display-prefs";
@@ -24,7 +25,7 @@ export function Overview({ finance, onGoToConnections }: { finance: Finance; onG
   const now = useNow();
   const money = useMoney();
   const { accounts, cardMonths, bankMonths, bankDays, today, connections } = finance.state;
-  const [accountId, setAccountId] = useState("");
+  const [accountId, setAccountId] = useRemembered("finance.account", "", ["", ...accounts.map((account) => account.id)]);
   const [search, setSearch] = useState("");
 
   // Reload the list when a sync finishes.

@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -78,9 +78,13 @@ import io.github.liavnegev.nexus.ui.icons.Lucide
 import io.github.liavnegev.nexus.ui.kit.NxIconButton
 import io.github.liavnegev.nexus.ui.kit.destinationIcon
 import io.github.liavnegev.nexus.ui.modules.Destination
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 /*
  * The app frame, like the web panel's app-shell.tsx on a phone: a top bar (the brand and icon
@@ -115,9 +119,20 @@ val LocalShell = compositionLocalOf { ShellState() }
 
 private const val UNREAD_POLL_MS = 60_000L
 
+/**
+ * The tab bar's own state. It is held above ProvideLanguage, which rebuilds everything under it
+ * when the language changes: the bar must stay exactly where it was, with the same tabs.
+ */
+class TabBarState {
+    val scroll = ScrollState(0)
+    /** The tab the bar last scrolled to; it follows a change of page, not a rebuild. */
+    internal var followed = -1
+    internal var active: List<Module>? = null
+}
+
 /** Wraps every signed-in screen: the page above, the tab bar below. */
 @Composable
-fun SignedInFrame(app: AppController, content: @Composable () -> Unit) {
+fun SignedInFrame(app: AppController, bar: TabBarState, content: @Composable () -> Unit) {
     val repo = app.repository
     val scope = rememberCoroutineScope()
     val shell = remember { ShellState() }
@@ -134,11 +149,13 @@ fun SignedInFrame(app: AppController, content: @Composable () -> Unit) {
     }
     shell.unread = notifications?.data?.unread ?: shell.unread
 
-    val active = modules?.data?.modules?.filter { it.status == Module.Status.ACTIVE }
+    modules?.data?.let { data -> bar.active = data.modules.filter { it.status == Module.Status.ACTIVE } }
     CompositionLocalProvider(LocalShell provides shell) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-            BottomTabBar(app, tabsFor(app, active))
+            // The same arrangement in every language, the Hebrew one: Home on the far right. Only the
+            // labels are translated; the pages above keep their language's direction.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { BottomTabBar(app, bar, tabsFor(app, bar.active)) }
         }
     }
 }
@@ -169,7 +186,7 @@ private fun tabsFor(app: AppController, active: List<Module>?): List<Tab> {
  * the current tab is orange (`accent-ink`) with a short bar on its top edge.
  */
 @Composable
-private fun BottomTabBar(app: AppController, tabs: List<Tab>) {
+private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Tab>) {
     val p = nexusPalette()
     val current: Tab? = when (val s = app.screen) {
         Screen.Home -> Tab.Home
@@ -181,14 +198,22 @@ private fun BottomTabBar(app: AppController, tabs: List<Tab>) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.border))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val tabWidth = maxWidth / 5
-            val scroll = rememberScrollState()
+            val scroll = bar.scroll
             val tabPx = with(androidx.compose.ui.platform.LocalDensity.current) { tabWidth.roundToPx() }
             // Keep the open page's tab in view (the web does scrollIntoView on the current tab).
             val index = tabs.indexOf(current)
             LaunchedEffect(index, tabPx, tabs.size) {
-                if (index < 0) return@LaunchedEffect
+                if (index == bar.followed) return@LaunchedEffect
                 val visibleFrom = scroll.value / tabPx
-                if (index < visibleFrom || index > visibleFrom + 4) scroll.animateScrollTo(((index - 4).coerceAtLeast(0)) * tabPx)
+                if (index >= 0 && (index < visibleFrom || index > visibleFrom + 4)) {
+                    try {
+                        scroll.animateScrollTo(((index - 4).coerceAtLeast(0)) * tabPx)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        // Tabs still arriving restart this effect, which then scrolls again; a finger on the bar wins.
+                        if (!currentCoroutineContext().isActive) throw e
+                    }
+                }
+                bar.followed = index
             }
             Row(Modifier.horizontalScroll(scroll)) {
                 tabs.forEach { tab ->

@@ -40,7 +40,8 @@ declare global {
 export type { SplashText };
 
 function pageHasData(): boolean {
-  return !document.querySelector("[data-nx-page-loader], [data-nx-standin]");
+  // data-nx-reopening: the last screen is about to replace Home (components/last-screen.tsx).
+  return !document.querySelector("[data-nx-page-loader], [data-nx-standin], html[data-nx-reopening]");
 }
 
 export function Splash({ text }: { text: SplashText }) {

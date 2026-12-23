@@ -118,8 +118,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
+import io.github.liavnegev.nexus.ui.choice
+import io.github.liavnegev.nexus.ui.LocalViewState
 
 private const val REFRESH_MS = 30_000L
+private const val COMPLETED_KEY = "tasks.completed"
 
 @Composable
 private fun errorMessage(code: String): String = stringResource(
@@ -140,7 +143,15 @@ private fun errorMessage(code: String): String = stringResource(
 @Composable
 fun TasksScreen(ctx: ModuleContext) {
     val scope = rememberCoroutineScope()
-    val model = remember(ctx.instanceId) { TasksModel(scope, TasksRepository(ctx.repo!!, ctx.instanceId)) }
+    val views = LocalViewState.current
+    val model = remember(ctx.instanceId) {
+        val listKey = "tasks.list.${ctx.instanceId ?: "own"}"
+        TasksModel(
+            scope, TasksRepository(ctx.repo!!, ctx.instanceId),
+            initialListId = views?.get(listKey), initialShowCompleted = views.choice(COMPLETED_KEY, false, listOf(true, false)),
+            onList = { views?.put(listKey, it) }, onShowCompleted = { views?.put(COMPLETED_KEY, it.toString()) },
+        )
+    }
     val access = rememberM1Access(ctx)
     LaunchedEffect(model) {
         model.refresh()

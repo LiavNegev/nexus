@@ -39,13 +39,16 @@ class CalendarModel(
     private val repo: CalendarRepository,
     private val tasks: TasksRepository?,
     val zone: TimeZone = TimeZone.currentSystemDefault(),
+    initialView: CalView = CalView.Agenda,
+    /** Told about every change of view, to remember it. */
+    private val onView: (CalView) -> Unit = {},
 ) {
     var state by mutableStateOf<CalendarData?>(null)
         private set
     private var loadedEvents by mutableStateOf<LoadedEvents?>(null)
     var dueTasks by mutableStateOf<List<Task>>(emptyList())
         private set
-    var view by mutableStateOf(CalView.Agenda)
+    var view by mutableStateOf(initialView)
         private set
     var anchor by mutableStateOf(today())
         private set
@@ -139,6 +142,7 @@ class CalendarModel(
 
     fun changeView(v: CalView) {
         view = v
+        onView(v)
         anchor = if (v == CalView.Agenda) today() else selectedDay
         reloadEvents()
     }

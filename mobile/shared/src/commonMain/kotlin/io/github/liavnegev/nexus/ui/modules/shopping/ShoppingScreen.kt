@@ -136,6 +136,8 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import io.github.liavnegev.nexus.ui.rememberFlag
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 private const val REFRESH_MS = 10_000L
 private const val RETRY_MS = 5_000L
@@ -146,8 +148,10 @@ fun ShoppingScreen(ctx: ModuleContext) {
     val scope = rememberCoroutineScope()
     val model = remember(ctx.instanceId) { ShoppingModel(scope, ShoppingRepository(ctx.repo!!, ctx.instanceId)) }
     val access = rememberM1Access(ctx)
-    var tab by rememberSaveable { mutableStateOf(0) }
-    var storeMode by rememberSaveable { mutableStateOf(false) }
+    // Per list: your own and each one shared with you keep their own tab and store mode.
+    val list = ctx.instanceId ?: "own"
+    var savedTab by rememberChoice("shopping.tab.$list", 0, listOf(0, 1, 2))
+    var storeMode by rememberFlag("shopping.store.$list", false)
 
     LaunchedEffect(model) { model.refresh() }
     // Other people may edit the same list: ask again while the page is open (ADR-022).
@@ -165,6 +169,8 @@ fun ShoppingScreen(ctx: ModuleContext) {
     }
 
     val tabs = if (access.canEdit) listOf(0, 1, 2) else listOf(0, 1)
+    // A saved "Sections" on a list that became view-only shows the list.
+    val tab = savedTab.takeIf { it in tabs } ?: 0
     val data = model.data
     ModuleScaffold(
         ctx, onRefresh = { model.refresh() }, worksOffline = true,
@@ -175,7 +181,7 @@ fun ShoppingScreen(ctx: ModuleContext) {
             NxIconButton(
                 if (storeMode) Lucide.X else Lucide.Store,
                 stringResource(if (storeMode) Res.string.shopping_exit_store_mode else Res.string.shopping_store_mode),
-                onClick = { storeMode = !storeMode; tab = 0 },
+                onClick = { storeMode = !storeMode; savedTab = 0 },
             )
         },
     ) {
@@ -197,7 +203,7 @@ fun ShoppingScreen(ctx: ModuleContext) {
             NxSegmented(
                 options = tabs.map { it to stringResource(labels[it]) },
                 selected = tab,
-                onSelect = { tab = it },
+                onSelect = { savedTab = it },
                 modifier = Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm),
             )
         }

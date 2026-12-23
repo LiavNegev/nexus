@@ -58,6 +58,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import io.github.liavnegev.nexus.ui.rememberFlag
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 private enum class Range(val key: String, val days: Int?, val label: StringResource) {
     M1("1m", 30, Res.string.finance_range_1m),
@@ -79,7 +81,7 @@ internal fun OverviewTab(model: FinanceModel, state: FinanceState, snackbar: Sna
     }
     // New data may have arrived whenever a sync finishes.
     val version = state.connections.joinToString(",") { it.lastSuccessAt.orEmpty() }
-    var accountId by remember { mutableStateOf("") }
+    var accountId by rememberChoice("finance.account", "", listOf("") + state.accounts.map { it.id })
     var search by remember { mutableStateOf("") }
     var items by remember { mutableStateOf<List<FinanceTransaction>?>(null) }
     var total by remember { mutableStateOf(0) }
@@ -271,9 +273,9 @@ private fun NetWorthCard(model: FinanceModel, version: String) {
         }
         if (pts.isEmpty()) { MutedText(stringResource(Res.string.finance_nw_empty)); return@NxCard }
 
-        var range by remember { mutableStateOf<Range?>(null) }
-        var showAssets by remember { mutableStateOf(false) }
-        var showLiabilities by remember { mutableStateOf(false) }
+        var range by rememberChoice("finance.networth.range", null, listOf<Range?>(null) + Range.entries) { it?.key ?: "auto" }
+        var showAssets by rememberFlag("finance.networth.assets", false)
+        var showLiabilities by rememberFlag("finance.networth.liabilities", false)
         val span = pts.size - 1
         fun available(r: Range) = r == Range.ALL || span >= r.days!!
         val active = range?.takeIf { available(it) } ?: if (available(Range.M3)) Range.M3 else Range.ALL
@@ -339,7 +341,7 @@ private fun CashFlowCard(state: FinanceState) {
     val money = rememberMoney()
     val palette = nexusPalette()
     val prefs = LocalDisplayPrefs.current
-    var range by remember { mutableStateOf(Range.M3) }
+    var range by rememberChoice("finance.cashflow.range", Range.M3, Range.entries) { it.key }
     NxCard {
         CardTitle(stringResource(Res.string.finance_cf_title))
         if (state.bankMonths.isEmpty()) { MutedText(stringResource(Res.string.finance_cf_empty)); return@NxCard }

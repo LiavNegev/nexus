@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { AuditTab } from "./audit-tab";
 import { InvitesPanel as InvitesTab } from "../settings/invites-panel";
@@ -12,7 +12,7 @@ const TABS: Tab[] = ["users", "invites", "audit"];
 
 export function AdminApp({ currentUserId }: { currentUserId: string }) {
   const t = useTranslations("admin");
-  const [tab, setTab] = useState<Tab>("users");
+  const [tab, setTab] = useRemembered<Tab>("admin.tab", "users", TABS);
   return (
     <div className="flex flex-col gap-5">
       <h1 className="type-page-title">{t("title")}</h1>

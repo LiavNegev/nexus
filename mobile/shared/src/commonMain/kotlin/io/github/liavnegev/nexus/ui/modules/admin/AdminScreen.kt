@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.liavnegev.nexus.data.ApiException
@@ -24,6 +23,7 @@ import io.github.liavnegev.nexus.ui.kit.NxTabs
 import io.github.liavnegev.nexus.ui.modules.shared.FailedBlock
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 private enum class AdminTab { Users, Invites, Audit, Settings }
 
@@ -32,7 +32,7 @@ private enum class AdminTab { Users, Invites, Audit, Settings }
 fun AdminScreen(ctx: ModuleContext) {
     val repo = ctx.repo ?: return
     val admin = remember(repo) { AdminRepository(repo) }
-    var tab by rememberSaveable { mutableStateOf(AdminTab.Users) }
+    var tab by rememberChoice("admin.tab", AdminTab.Users, AdminTab.entries)
     // Who is signed in, so the list can mark "you" and hide self-delete (from the cached /me).
     var myId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(repo) { try { myId = repo.me().value.user.id } catch (e: CancellationException) { throw e } catch (e: Exception) { } }

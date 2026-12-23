@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +66,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 // The worker samples every 30 seconds; after three misses the numbers are called stale.
 private const val STALE_MS = 100_000L
@@ -107,6 +107,8 @@ fun ServerScreen(ctx: ModuleContext) {
             if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Dashboard, Modifier.padding(NexusSpace.lg))
         } else {
             val open = openName?.let { n -> data.containers.firstOrNull { it.name == n } }
+            // Reopened on a container that was removed since: back to the list.
+            LaunchedEffect(open == null) { if (openName != null && open == null && data.dockerOk) ctx.app.restoredIsGone(ctx.instanceId) }
             if (openName != null) {
                 ContainerDetail(server, openName!!, open, data.dockerOk, busy, failed, request, onOpenStore = { ctx.app.navigate(io.github.liavnegev.nexus.Screen.Module(io.github.liavnegev.nexus.ui.modules.Destination.APPS)) })
             } else {
@@ -138,7 +140,7 @@ private fun Dashboard(
 ) {
     val host = data.host
     val palette = nexusPalette()
-    var sortOrdinal by rememberSaveable { mutableStateOf(0) }
+    var sortOrdinal by rememberChoice("server.sort", 0, SortMode.entries.indices.toList())
     val sort = SortMode.entries[sortOrdinal]
     // A heaviest-first order that holds still between the 10-second refreshes.
     var names by remember { mutableStateOf<List<String>?>(null) }

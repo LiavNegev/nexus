@@ -50,6 +50,7 @@ import io.github.liavnegev.nexus.ui.modules.shared.FailedBlock
 import io.github.liavnegev.nexus.ui.modules.shared.PageColumn
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 private enum class StoreTab { Store, Installed }
 
@@ -67,6 +68,9 @@ fun AppsScreen(ctx: ModuleContext) {
     val openId = ctx.instanceId?.takeIf { it.startsWith("app:") }?.removePrefix("app:")
     val open = overview.data?.apps?.firstOrNull { it.id == openId }
 
+    // Reopened on an app that is not in the store any more: the catalog, without a dead page above it.
+    LaunchedEffect(overview.data, openId) { if (openId != null && overview.data != null && open == null) ctx.app.restoredIsGone(ctx.instanceId) }
+
     ModuleScaffold(ctx, onRefresh = { overview.refresh() }, title = open?.name ?: stringResource(Res.string.module_apps), offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         when {
@@ -80,8 +84,8 @@ fun AppsScreen(ctx: ModuleContext) {
 @Composable
 private fun Catalog(all: List<StoreApp>, dockerOk: Boolean, onOpen: (String) -> Unit) {
     val lang = LocalUiLanguage.current
-    var tab by rememberSaveable { mutableStateOf(StoreTab.Store) }
-    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    var tab by rememberChoice("apps.tab", StoreTab.Store, StoreTab.entries)
+    var category by rememberChoice("apps.category", null, listOf<String?>(null) + APP_CATEGORIES)
     var query by rememberSaveable { mutableStateOf("") }
     val installed = all.filter { it.install != null }
     val suggested = all.filter { it.suggestion != null }

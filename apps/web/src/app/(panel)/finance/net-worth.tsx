@@ -2,9 +2,9 @@
 
 import type { NetWorthPoint } from "@panel/core/finance";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { LineChart, type ChartSeries } from "@/components/line-chart";
 import { Button, Card } from "@/components/ui";
+import { useRemembered, useRememberedFlag } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { Money, useMoney } from "@/lib/money";
 import { evenlySpaced } from "./sampling";
@@ -27,8 +27,10 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
   const wholeMoney = useMoney("whole");
   const signedWholeMoney = useMoney("whole", { signed: true });
   const { points, failed, retry } = useNetWorth(version, instanceId);
-  const [range, setRange] = useState<Range | null>(null);
-  const [extra, setExtra] = useState<{ assets: boolean; liabilities: boolean }>({ assets: false, liabilities: false });
+  const [range, setRange] = useRemembered<Range | "auto">("finance.networth.range", "auto", ["auto", ...RANGES]);
+  const [assets, setAssets] = useRememberedFlag("finance.networth.assets", false);
+  const [liabilities, setLiabilities] = useRememberedFlag("finance.networth.liabilities", false);
+  const extra = { assets, liabilities };
 
   if (points === null && failed) {
     return (
@@ -53,7 +55,7 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
   // One point per day, so the number of points tells how much history there is.
   const spanDays = points.length - 1;
   const available = (value: Range) => value === "all" || spanDays >= RANGE_DAYS[value];
-  const active: Range = range && available(range) ? range : available("3m") ? "3m" : "all";
+  const active: Range = range !== "auto" && available(range) ? range : available("3m") ? "3m" : "all";
   const visible = active === "all" ? points : points.slice(-(RANGE_DAYS[active] + 1));
   const latest = points[points.length - 1]!;
   const monthAgo = points.length > 30 ? points[points.length - 31]! : null;
@@ -104,7 +106,7 @@ export function NetWorthCard({ version, instanceId }: { version: string; instanc
               key={key}
               type="button"
               aria-pressed={extra[key]}
-              onClick={() => setExtra((current) => ({ ...current, [key]: !current[key] }))}
+              onClick={() => (key === "assets" ? setAssets : setLiabilities)(!extra[key])}
               className={cn(
                 "flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
                 extra[key] ? "border-transparent bg-accent-soft text-text" : "border-border text-muted hover:text-text",

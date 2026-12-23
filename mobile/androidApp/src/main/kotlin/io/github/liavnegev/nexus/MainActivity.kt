@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // First "was the app away too long" (which may go to Home), then the page the notification asks for.
+        controller.onForeground()
         handleUpdateIntent(intent)
     }
 

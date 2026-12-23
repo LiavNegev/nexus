@@ -31,6 +31,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import io.github.liavnegev.nexus.ui.modules.Destination
+import io.github.liavnegev.nexus.data.ViewState
+import io.github.liavnegev.nexus.data.REOPEN_WINDOW_MS
 
 sealed interface Screen {
     data object Setup : Screen
@@ -56,6 +59,8 @@ class AppController(
 ) {
     private val prefsStore = PlainStore(context, "prefs")
     private val cacheStore = PlainStore(context, "cache")
+    /** Each screen's last mode and the last screen, on this phone (data/ViewState.kt). */
+    val viewState = ViewState(PlainStore(context, "view")) { now() }
     private val secure = SecureStore(context)
     private val browser = BrowserLauncher(context)
     private val network = NetworkMonitor(context)
@@ -134,9 +139,14 @@ class AppController(
 
     val screen: Screen get() = backStack.last()
 
+    /** The entry reopened from the last visit, until it has proved to still exist. */
+    private var restored: Screen.Module? = null
+    private var lastTouchMs = 0L
+
     init {
         openRepository()
         backStack.add(startScreen())
+        if (screen == Screen.Home) reopenLastScreen()
         if (connection.origins.isNotEmpty()) {
             scope.launch { connection.probe() }
             network.start { onNetworkChange() }
@@ -150,6 +160,8 @@ class AppController(
             delay(OFFLINE_PROBE_MS)
             val repo = repository ?: continue
             if (!inFront || token == null || launching) continue
+            // In use: the 3 hours count from here even if the phone kills the app without telling it.
+            if (now() - lastTouchMs >= TOUCH_EVERY_MS) touchScreen()
             if (repo.offline) { if (serverAnswers()) refreshAll() }
             else if (now() - lastRefreshMs >= REFRESH_EVERY_MS) refreshAll()
         }
@@ -169,7 +181,11 @@ class AppController(
     }
 
     /** A new launch of the app's window (MainActivity without saved state): show the splash again. */
-    fun startLaunch() { launching = true; preloadReady = false }
+    fun startLaunch() {
+        launching = true; preloadReady = false
+        // The process outlived the window: same rule as a cold start.
+        if (homeIfAwayTooLong()) backgroundAtMs = 0L
+    }
 
     /** The splash's Retry: look for the server again and start the preload over. */
     fun retryLaunch() {
@@ -182,11 +198,69 @@ class AppController(
     /** The activity came to the front (MainActivity.onStart). */
     fun onForeground() {
         inFront = true
+        homeIfAwayTooLong()
         if (backgroundAtMs > 0 && now() - backgroundAtMs >= AWAY_MS && token != null && !launching) refreshAll()
+        backgroundAtMs = 0L // handled: a second call (a notification tap, then onStart) does nothing
     }
 
     /** The activity went to the background (MainActivity.onStop). */
-    fun onBackground() { inFront = false; backgroundAtMs = now() }
+    fun onBackground() { inFront = false; backgroundAtMs = now(); if (token != null) touchScreen() }
+
+    // ---- the last screen: reopened within REOPEN_WINDOW_MS, Home after that ----
+
+    private fun touchScreen() { lastTouchMs = now(); viewState.touchScreen() }
+
+    private fun homeIfAwayTooLong(): Boolean {
+        if (token == null || backgroundAtMs <= 0 || now() - backgroundAtMs < REOPEN_WINDOW_MS) return false
+        if (backStack.size > 1) openTab(Screen.Home)
+        return true
+    }
+
+    private fun saveScreen() {
+        if (token == null) return
+        when (val s = screen) {
+            Screen.Home -> viewState.saveScreen(HOME_PAGE, null)
+            Screen.Settings -> viewState.saveScreen(SETTINGS_PAGE, null)
+            is Screen.Module -> viewState.saveScreen(s.destination.name, s.instanceId)
+            else -> return
+        }
+        lastTouchMs = now()
+    }
+
+    /** Puts the last screen on top of Home, so back works as if the user had walked there. */
+    private fun reopenLastScreen() {
+        val last = viewState.recentScreen() ?: return
+        if (last.page == SETTINGS_PAGE) { backStack.add(Screen.Settings); return }
+        val d = Destination.entries.firstOrNull { it.name == last.page } ?: return
+        val s = Screen.Module(d, last.instanceId)
+        // A container's or an app's own page sits on its list.
+        if (isDetail(last.instanceId)) backStack.add(Screen.Module(d))
+        backStack.add(s)
+        restored = s
+    }
+
+    /** "container:<name>" and "app:<id>" are pages inside a module, not a shared instance. */
+    private fun isDetail(instanceId: String?) = instanceId?.contains(':') == true
+
+    /**
+     * Startup has read what this account can open: leaves a reopened page that is not among them
+     * (a module turned off, admin rights gone, a share revoked). Null = not known (offline).
+     */
+    fun checkRestored(allowed: List<Destination>?, instances: Set<String>?) {
+        val s = restored ?: return
+        val shared = s.instanceId?.takeIf { !isDetail(it) }
+        val gone = (allowed != null && s.destination !in allowed) || (shared != null && instances != null && shared !in instances)
+        if (gone) { restored = null; if (screen == s) openTab(Screen.Home) }
+        else if (!isDetail(s.instanceId)) restored = null
+    }
+
+    /** A detail page found its item missing. Only a reopened page steps back by itself. */
+    fun restoredIsGone(instanceId: String?) {
+        val s = restored ?: return
+        if (s.instanceId != instanceId) return
+        restored = null
+        if (screen == s) back()
+    }
 
     /**
      * Reloads the open page's data. Silent (old data stays) unless [manual], which shows the
@@ -267,7 +341,7 @@ class AppController(
 
     // Every move between screens marks an entry: the new page's first reads come from memory
     // when fresh (Repository.cached), so it opens at once with no loader and no request.
-    fun navigate(s: Screen) { repository?.markEntry(); backStack.add(s) }
+    fun navigate(s: Screen) { repository?.markEntry(); backStack.add(s); saveScreen() }
 
     /**
      * A bottom-bar tab: the tab's page sits right on top of Home, so system back from any tab
@@ -278,10 +352,11 @@ class AppController(
         backStack.clear()
         backStack.add(Screen.Home)
         if (s != Screen.Home) backStack.add(s)
+        saveScreen()
     }
-    fun back() { if (backStack.size > 1) { repository?.markEntry(); backStack.removeAt(backStack.lastIndex) } }
+    fun back() { if (backStack.size > 1) { repository?.markEntry(); backStack.removeAt(backStack.lastIndex); saveScreen() } }
 
-    private fun resetTo(s: Screen) { repository?.markEntry(); backStack.clear(); backStack.add(s) }
+    private fun resetTo(s: Screen) { repository?.markEntry(); backStack.clear(); backStack.add(s); saveScreen() }
 
     // ---- server setup ----
 
@@ -369,6 +444,8 @@ class AppController(
         signIn.reset()
         // The account's data must not outlive the session: saved answers on disk and in memory.
         cacheStore.clear()
+        viewState.clear()
+        restored = null
         repository?.clearMemory()
         if (!keepServer) {
             saveServers(emptyList())
@@ -420,6 +497,9 @@ class AppController(
     private companion object {
         const val TOKEN_KEY = "access_token"
         const val REFRESH_EVERY_MS = 5 * 60_000L
+        const val TOUCH_EVERY_MS = 60_000L
+        const val HOME_PAGE = "home"
+        const val SETTINGS_PAGE = "settings"
         const val AWAY_MS = 3 * 60_000L
         const val OFFLINE_PROBE_MS = 15_000L
         const val MANUAL_REFRESH_MIN_MS = 700L

@@ -7,17 +7,20 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AppIconView } from "@/components/app-icon";
 import { Card, Input } from "@/components/ui";
+import { useRemembered } from "@/components/use-remembered";
 import type { StoreApp, StoreOverview } from "@/lib/apps-api";
 import { cn } from "@/lib/cn";
 import { useAppUrl, useStore } from "./use-apps";
 
 type Tab = "store" | "installed";
+const TABS: Tab[] = ["store", "installed"];
+const CATEGORIES: (AppCategory | "all")[] = ["all", ...APP_CATEGORIES];
 
 export function AppStore({ initial }: { initial: StoreOverview }) {
   const t = useTranslations("apps");
   const { overview } = useStore(initial);
-  const [tab, setTab] = useState<Tab>("store");
-  const [category, setCategory] = useState<AppCategory | "all">("all");
+  const [tab, setTab] = useRemembered<Tab>("apps.tab", "store", TABS);
+  const [category, setCategory] = useRemembered<AppCategory | "all">("apps.category", "all", CATEGORIES);
   const [query, setQuery] = useState("");
   const locale = useLocale() as "he" | "en";
 
@@ -38,7 +41,7 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
       </div>
 
       <div role="tablist" className="flex w-fit gap-1 rounded-full border border-border bg-surface p-1">
-        {(["store", "installed"] as const).map((key) => (
+        {TABS.map((key) => (
           <button
             key={key}
             role="tab"
@@ -87,7 +90,7 @@ export function AppStore({ initial }: { initial: StoreOverview }) {
                 <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} className="ps-9" />
               </div>
               <div className="flex flex-wrap gap-1">
-                {(["all", ...APP_CATEGORIES] as const).map((key) => (
+                {CATEGORIES.map((key) => (
                   <button
                     key={key}
                     onClick={() => setCategory(key)}

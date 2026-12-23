@@ -51,12 +51,13 @@ import io.github.liavnegev.nexus.ui.modules.finance.BarChart
 import io.github.liavnegev.nexus.ui.modules.finance.BarGroup
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 private val RANGES = listOf(7, 30, 90)
 
 @Composable
 internal fun StatsTab(model: NutritionModel, today: String) {
-    var range by remember { mutableStateOf(7) }
+    var range by rememberChoice("nutrition.range", 7, RANGES)
     var report by remember { mutableStateOf<NutritionReport?>(null) }
     var error by remember { mutableStateOf(false) }
     // Each answer is dropped when the range changed meanwhile, so switching never shows the old numbers.

@@ -2,10 +2,10 @@
 
 import type { DayTotals, MonthTotals } from "@panel/core/finance-store";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 import { BarChart, type BarGroup, type BarSeries } from "@/components/bar-chart";
 import { LineChart, type ChartSeries } from "@/components/line-chart";
 import { Card } from "@/components/ui";
+import { useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { monthsInRange, partialFirstMonth, runningTotals, summarize } from "./cash-flow-data";
 import { Money, useMoney } from "@/lib/money";
@@ -44,7 +44,7 @@ export function CashFlowCard({ months, days, cardMonths, today }: CashFlowProps)
   const signedWholeMoney = useMoney("whole", { signed: true });
   const money = useMoney();
   const signedMoney = useMoney("exact", { signed: true });
-  const [range, setRange] = useState<Range>("3m");
+  const [range, setRange] = useRemembered<Range>("finance.cashflow.range", "3m", RANGES);
 
   if (months.length === 0) {
     return (
