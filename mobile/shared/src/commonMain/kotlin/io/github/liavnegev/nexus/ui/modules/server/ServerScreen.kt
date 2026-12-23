@@ -8,6 +8,7 @@ import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -307,16 +308,19 @@ private fun healthLabel(h: String) = stringResource(
 @Composable
 private fun ContainerRow(c: ContainerView, busy: Boolean, onAction: (ContainerView, ContainerAction) -> Unit, onOpen: () -> Unit) {
     val palette = nexusPalette()
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
         ContainerLogo(c.icon, c.name, 28.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // No gap before the buttons: their round touch areas already leave one, and the text needs the room.
+        Column(Modifier.weight(1f).padding(start = NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(c.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(c.image, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             ContainerStatus(c)
             if (c.updateAvailable) Text(stringResource(Res.string.server_update_available), style = MaterialTheme.typography.labelMedium, color = palette.accentInk)
-            Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                Text(stringResource(Res.string.server_cpu) + " " + formatPercent(c.cpuPct, 1), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
-                Text(stringResource(Res.string.server_memory) + " " + ltrBytes(c.memUsed), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
+            // A figure never breaks inside: when the two do not fit side by side, memory takes its own line.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                val style = MaterialTheme.typography.bodySmall.merge(NexusNumbers)
+                Text(stringResource(Res.string.server_cpu) + " " + formatPercent(c.cpuPct, 1), style = style, color = palette.muted, maxLines = 1, softWrap = false)
+                Text(stringResource(Res.string.server_memory) + " " + ltrBytes(c.memUsed), style = style, color = palette.muted, maxLines = 1, softWrap = false)
             }
         }
         ContainerButtons(c, busy, onAction)
