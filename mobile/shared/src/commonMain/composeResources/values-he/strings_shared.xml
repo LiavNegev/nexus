@@ -20,7 +20,7 @@
     <string name="shared_by">משותף על ידי %1$s</string>
     <string name="shared_for">עם</string>
     <string name="shared_revoke">הפסקת שיתוף</string>
-    <string name="shared_revoke_confirm">להפסיק לשתף את \"%1$s\" עם %2$s? הגישה תיפסק מיד.</string>
+    <string name="shared_revoke_confirm">להפסיק לשתף את "%1$s" עם %2$s? הגישה תיפסק מיד.</string>
     <string name="shared_error">זה לא עבד. נסו שוב.</string>
     <string name="shared_view">צפייה בלבד</string>
     <string name="shared_edit">עריכה</string>

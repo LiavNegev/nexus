@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="apps_subtitle">אפליקציות שנבדקו ומותקנות בלחיצה על השרת שלך. כל אחת רצה בקונטיינר משלה, והנתונים שלה נשמרים תחת /opt/panel-apps.</string>
+    <string name="apps_subtitle">אפליקציות שנבדקו ומותקנות בלחיצה על השרת שלך. כל אחת רצה בקונטיינר משלה, והנתונים שלה נשמרים תחת \u2066/\u2060opt/\u2060panel-\u2060apps\u2069.</string>
     <string name="apps_tab_store">חנות</string>
     <string name="apps_tab_installed">מותקנות (%1$d)</string>
     <string name="apps_docker_down">אין חיבור ל-Docker כרגע, ולכן ההמלצות חסרות.</string>
@@ -31,7 +31,7 @@
     <string name="apps_open_app">פתיחת האפליקציה</string>
     <string name="apps_back">לחנות</string>
     <string name="apps_memory">זיכרון</string>
-    <string name="apps_memory_value">כ-%1$d MB</string>
+    <string name="apps_memory_value">כ-\u2066%1$d MB\u2069</string>
     <string name="apps_homepage">אתר</string>
     <string name="apps_first_steps">צעדים ראשונים</string>
     <string name="apps_install">התקנה</string>

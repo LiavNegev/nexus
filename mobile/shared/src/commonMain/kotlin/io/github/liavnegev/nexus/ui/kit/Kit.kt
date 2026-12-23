@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.kit
 
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,7 +53,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.TextStyle
 import io.github.liavnegev.nexus.theme.LocalNexusFonts
 import io.github.liavnegev.nexus.theme.NexusRadius
 import io.github.liavnegev.nexus.theme.NexusSpace
@@ -200,7 +209,7 @@ fun NxIconButton(
                     .clip(CircleShape).background(p.accent).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (badge > 99) "99+" else badge.toString(), color = p.accentFg, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = LocalNexusFonts.current.mono)
+                Text(if (badge > 99) "99+" else badge.toString(), color = p.accentFg, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, fontFamily = LocalNexusFonts.current.mono)
             }
         }
     }
@@ -265,7 +274,9 @@ fun NxTextField(
 
 /**
  * `Segmented` (segmented.tsx): a pill-shaped group with a border; the chosen option sits on
- * surface-2 with a thin ring, the others are muted text. Wraps onto a second line when it must.
+ * surface-2 with a thin ring, the others are muted text. When the group is a little too wide for
+ * the screen, the options move closer together and then shrink a little, so it stays one row;
+ * only a group that is much too wide wraps onto a second line.
  */
 @Composable
 fun <T> NxSegmented(
@@ -276,29 +287,99 @@ fun <T> NxSegmented(
     enabled: Boolean = true,
 ) {
     val p = nexusPalette()
-    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-    androidx.compose.foundation.layout.FlowRow(
-        modifier
-            .clip(RoundedCornerShape(24.dp))
-            .border(1.dp, p.border, RoundedCornerShape(24.dp))
-            .background(p.surface)
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (on) p.text else p.muted,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .then(if (on) Modifier.background(p.surface2).border(1.dp, p.border, CircleShape) else Modifier)
-                    .clickable(enabled = enabled) { onSelect(value) }
-                    .semantics { role = Role.RadioButton; this.selected = on }
-                    .padding(horizontal = NexusSpace.lg, vertical = 6.dp),
-            )
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val textWidth = with(density) { options.sumOf { measurer.measure(it.second, style, softWrap = false, maxLines = 1).size.width + 1 }.toDp() }
+        val free = maxWidth - 4.dp - 4.dp * (options.size - 1)
+        val roomyPad = NexusSpace.lg
+        val sidePad = ((free - textWidth) / (options.size * 2)).coerceIn(SEGMENT_MIN_PAD, roomyPad)
+        val scale = ((free - sidePad * (options.size * 2)) / textWidth).coerceIn(0f, 1f)
+        val oneRow = scale >= SEGMENT_MIN_SCALE
+        val labelStyle = if (oneRow && scale < 1f) style.scaled(scale) else style
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier
+                .clip(RoundedCornerShape(24.dp))
+                .border(1.dp, p.border, RoundedCornerShape(24.dp))
+                .background(p.surface)
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            options.forEach { (value, label) ->
+                val on = value == selected
+                Text(
+                    label,
+                    style = labelStyle,
+                    color = if (on) p.text else p.muted,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .then(if (on) Modifier.background(p.surface2).border(1.dp, p.border, CircleShape) else Modifier)
+                        .clickable(enabled = enabled) { onSelect(value) }
+                        .semantics { role = Role.RadioButton; this.selected = on }
+                        .padding(horizontal = if (oneRow) sidePad else roomyPad, vertical = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+private val SEGMENT_MIN_PAD = 7.dp
+private const val SEGMENT_MIN_SCALE = 0.82f
+
+/** The style at [factor] of its size. A theme may leave the letter spacing unspecified, which cannot be multiplied. */
+internal fun TextStyle.scaled(factor: Float): TextStyle = copy(
+    fontSize = if (fontSize.isSpecified) fontSize * factor else fontSize,
+    letterSpacing = if (letterSpacing.isSpecified) letterSpacing * factor else letterSpacing,
+)
+
+/** The font scale (at most 1) at which the widest of [widths] fits [available]; all options share it. */
+internal fun fitScale(widths: List<Int>, available: Int): Float {
+    val widest = widths.maxOrNull() ?: 0
+    return if (widest <= available || widest == 0) 1f else available.coerceAtLeast(0).toFloat() / widest
+}
+
+/**
+ * The same pill group as a page's tab row: full width, every tab equally wide, always one line.
+ * When the longest label does not fit its tab (narrow phone, large font), all labels shrink
+ * together, so they stay one size.
+ */
+@Composable
+fun <T> NxTabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val p = nexusPalette()
+    val shape = RoundedCornerShape(24.dp)
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gap = 2.dp
+        val sidePad = 4.dp
+        val tab = (maxWidth - gap * 2 - gap * (options.size - 1)) / options.size
+        val room = with(LocalDensity.current) { (tab - sidePad * 2).roundToPx() }
+        val scale = fitScale(options.map { measurer.measure(it.second, style, softWrap = false, maxLines = 1).size.width }, room - 1)
+        val labelStyle = if (scale == 1f) style else style.scaled(scale)
+        Row(
+            Modifier.fillMaxWidth().clip(shape).border(1.dp, p.border, shape).background(p.surface).padding(gap),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            options.forEach { (value, label) ->
+                val on = value == selected
+                Text(
+                    label,
+                    style = labelStyle,
+                    color = if (on) p.text else p.muted,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.weight(1f)
+                        .clip(CircleShape)
+                        .then(if (on) Modifier.background(p.surface2).border(1.dp, p.border, CircleShape) else Modifier)
+                        .clickable { onSelect(value) }
+                        .semantics { role = Role.Tab; this.selected = on }
+                        .padding(horizontal = sidePad, vertical = 6.dp),
+                )
+            }
         }
     }
 }
@@ -320,6 +401,36 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, action: @Composab
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = NexusType.cardTitle(text), color = nexusPalette().text, modifier = Modifier.weight(1f))
         action()
+    }
+}
+
+/** A figure that stays on one line: it steps down in size when its card is narrow or the font large. */
+@Composable
+fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = nexusPalette().text, minSize: TextUnit = 10.sp) {
+    BasicText(
+        text, modifier, style = style.copy(color = color), maxLines = 1, softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    )
+}
+
+/**
+ * Text with its button beside it, as on the web. On a narrow phone or with a large font the button
+ * goes under the text, which would otherwise be left with a column one word (or letter) wide.
+ */
+@Composable
+fun BesideOrBelow(action: @Composable () -> Unit, content: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth / LocalDensity.current.fontScale >= 280.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                content(Modifier.weight(1f))
+                action()
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                content(Modifier.fillMaxWidth())
+                action()
+            }
+        }
     }
 }
 

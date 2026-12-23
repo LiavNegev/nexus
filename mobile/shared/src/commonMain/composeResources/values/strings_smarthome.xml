@@ -15,7 +15,7 @@
     <string name="smarthome_connect_url">Home Assistant address</string>
     <string name="smarthome_connect_url_help">The address you open Home Assistant at, with the port and no path.</string>
     <string name="smarthome_connect_token">Long-lived access token</string>
-    <string name="smarthome_connect_token_help">In Home Assistant open your profile → Security tab, scroll to \"Long-lived access tokens\", press \"Create token\", name it Nexus and paste it here. It is shown only once.</string>
+    <string name="smarthome_connect_token_help">In Home Assistant open your profile → Security tab, scroll to "Long-lived access tokens", press "Create token", name it Nexus and paste it here. It is shown only once.</string>
     <string name="smarthome_connect_submit">Test and connect</string>
     <string name="smarthome_connect_saving">Testing…</string>
     <string name="smarthome_err_invalid_url">The address should look like http://192.168.1.10:8123, without a path.</string>

@@ -19,7 +19,7 @@
     <string name="finance_load_more">Load more</string>
     <string name="finance_pending">Pending</string>
     <string name="finance_installment">Payment %1$s of %2$s</string>
-    <string name="finance_connections_intro">Each connection is a login to a bank\'s or card company\'s website. The background service signs in, reads balances and transactions, and stores them here. Sync runs twice a day and on demand.</string>
+    <string name="finance_connections_intro">Each connection is a login to a bank's or card company's website. The background service signs in, reads balances and transactions, and stores them here. Sync runs twice a day and on demand.</string>
     <string name="finance_add_connection">Add connection</string>
     <string name="finance_provider">Institution</string>
     <string name="finance_provider_yahav">Bank Yahav</string>

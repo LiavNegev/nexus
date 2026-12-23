@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.shopping
 
+import io.github.liavnegev.nexus.ui.kit.BesideOrBelow
+import androidx.compose.foundation.layout.Box
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
@@ -26,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +51,6 @@ import io.github.liavnegev.nexus.data.repo.ShopItemState
 import io.github.liavnegev.nexus.data.repo.ShoppingData
 import io.github.liavnegev.nexus.data.repo.ShoppingRepository
 import io.github.liavnegev.nexus.resources.Res
-import io.github.liavnegev.nexus.resources.loading
 import io.github.liavnegev.nexus.resources.m1_cancel
 import io.github.liavnegev.nexus.resources.m1_save
 import io.github.liavnegev.nexus.resources.module_shopping
@@ -201,7 +201,7 @@ fun ShoppingScreen(ctx: ModuleContext) {
                 modifier = Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm),
             )
         }
-        PullToRefreshBox(isRefreshing = model.loading, onRefresh = { model.refresh() }, modifier = Modifier.weight(1f)) {
+        Box(Modifier.weight(1f)) {
             when {
                 data == null && model.loadFailed -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg)) {
                     item { M1ErrorBanner(stringResource(Res.string.shopping_error), onRetry = { model.refresh() }) }
@@ -226,15 +226,16 @@ private fun errorText(e: ShopError) = stringResource(if (e == ShopError.NameTake
 private fun FinishBar(model: ShoppingModel, data: ShoppingData, inCart: Int) {
     // The web's floating finish card, pinned above the bottom edge.
     NxCard(Modifier.fillMaxWidth().padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm), padding = PaddingValues(NexusSpace.md)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-            Column(Modifier.weight(1f)) {
+        BesideOrBelow(
+            action = { NxButton(stringResource(Res.string.shopping_finish, inCart), { model.run { finish() } }, enabled = !model.busy && model.pending.isEmpty(), icon = Lucide.Check) },
+        ) { m ->
+            Column(m) {
                 Text(
                     stringResource(Res.string.shopping_remaining, ShoppingLogic.onListCount(data) - inCart, inCart),
                     style = MaterialTheme.typography.labelLarge.merge(NexusNumbers),
                 )
-                MutedText(stringResource(Res.string.shopping_finish_hint), maxLines = 1)
+                MutedText(stringResource(Res.string.shopping_finish_hint), maxLines = 3)
             }
-            NxButton(stringResource(Res.string.shopping_finish, inCart), { model.run { finish() } }, enabled = !model.busy && model.pending.isEmpty(), icon = Lucide.Check)
         }
     }
 }
@@ -430,7 +431,15 @@ private fun CatalogTab(model: ShoppingModel, data: ShoppingData, access: M1Acces
         }
         items(items, key = { it.id }) { item ->
             NxCard(onClick = if (access.canEdit) ({ editing = item }) else null, padding = PaddingValues(NexusSpace.md)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                BesideOrBelow(
+                    action = {
+                        if (item.state == ShopItemState.OFF) {
+                            if (access.canEdit) NxButton(stringResource(Res.string.shopping_add_to_list), { model.setItemState(item.id, ShopItemState.NEEDED) }, variant = NxButtonVariant.Outline, icon = Lucide.Plus)
+                        } else {
+                            Text(stringResource(Res.string.shopping_on_list), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
+                        }
+                    },
+                ) { m -> Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                     Text(item.displayEmoji ?: "", fontSize = 22.sp)
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.bodyLarge)
@@ -442,12 +451,7 @@ private fun CatalogTab(model: ShoppingModel, data: ShoppingData, access: M1Acces
                             color = nexusPalette().muted,
                         )
                     }
-                    if (item.state == ShopItemState.OFF) {
-                        if (access.canEdit) NxButton(stringResource(Res.string.shopping_add_to_list), { model.setItemState(item.id, ShopItemState.NEEDED) }, variant = NxButtonVariant.Outline, icon = Lucide.Plus)
-                    } else {
-                        Text(stringResource(Res.string.shopping_on_list), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
-                    }
-                }
+                } }
             }
         }
     }

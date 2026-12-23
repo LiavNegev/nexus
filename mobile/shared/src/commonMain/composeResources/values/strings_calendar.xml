@@ -4,7 +4,6 @@
     <string name="calendar_today">Today</string>
     <string name="calendar_previous">Previous</string>
     <string name="calendar_next">Next</string>
-    <string name="calendar_sync">Sync now</string>
     <string name="calendar_new_event">New event</string>
     <string name="calendar_edit_event">Edit event</string>
     <string name="calendar_event_details">Event details</string>
@@ -43,7 +42,7 @@
     <string name="calendar_due_chip">Task: %1$s</string>
     <string name="calendar_repeats">Repeating event</string>
     <string name="calendar_day_heading">%1$s, %2$s %3$s</string>
-    <string name="calendar_birthday_of">%1$s\'s birthday</string>
+    <string name="calendar_birthday_of">%1$s's birthday</string>
     <string name="calendar_birthday_leading">Birthday: %1$s</string>
     <string name="calendar_color">Color</string>
     <string name="calendar_color_default">Calendar color</string>

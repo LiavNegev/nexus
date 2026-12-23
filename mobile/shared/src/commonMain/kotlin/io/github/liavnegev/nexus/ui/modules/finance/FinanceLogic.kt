@@ -21,7 +21,7 @@ private val SYMBOLS = mapOf("ILS" to "₪", "USD" to "$", "EUR" to "€", "GBP" 
  * The web's one money formatter. [whole] = no decimals (summaries, axes), otherwise two. With
  * [signed] a gain gets a "+" (a loss always has its "-"). English puts the symbol first
  * ("₪1,234.50"), Hebrew after the number ("1,234.50 ₪"). The result is plain text; show it in a
- * left-to-right island with [isolateLtr].
+ * left-to-right island with [io.github.liavnegev.nexus.data.isolateLtr].
  */
 fun formatMoney(language: String, amount: Double, currency: String = "ILS", whole: Boolean = false, signed: Boolean = false): String {
     val digits = if (whole) 0 else 2
@@ -43,9 +43,6 @@ fun formatMoney(language: String, amount: Double, currency: String = "ILS", whol
         else -> "$sign$code $number"
     }
 }
-
-/** Keeps sign, digits and symbol in one left-to-right run inside Hebrew text. */
-fun isolateLtr(text: String): String = "\u2066$text\u2069"
 
 /** "•••• 1234": enough to recognise an account without showing the whole number. */
 fun maskNumber(value: String): String = if (value.length > 4) "•••• ${value.takeLast(4)}" else value

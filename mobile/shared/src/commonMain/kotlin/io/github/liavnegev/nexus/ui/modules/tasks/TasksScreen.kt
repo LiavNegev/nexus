@@ -27,7 +27,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -153,7 +152,7 @@ fun TasksScreen(ctx: ModuleContext) {
     }
     ModuleScaffold(ctx, onRefresh = { model.refresh() }, title = stringResource(Res.string.module_tasks), offlineSinceMs = model.offlineSinceMs) {
         SharedBanner(access)
-        PullToRefreshBox(isRefreshing = model.loading, onRefresh = { model.refresh() }, modifier = Modifier.weight(1f)) {
+        Box(Modifier.weight(1f)) {
             val lists = model.lists
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                 model.error?.let { code -> item { M1ErrorBanner(errorMessage(code), onRetry = { model.error = null; model.refresh() }) } }

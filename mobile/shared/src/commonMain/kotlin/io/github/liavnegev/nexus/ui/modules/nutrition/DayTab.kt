@@ -2,6 +2,7 @@
 
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -137,7 +138,8 @@ private fun Summary(isToday: Boolean, totals: Nutrients, goals: Goals?, onSetGoa
     val goal = goals?.calories
     val left = goal?.let { it - totals.calories }
     NxCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+        // The goal button drops under the figure when the two do not fit side by side.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(NexusSpace.sm), itemVerticalAlignment = Alignment.Bottom) {
             Column {
                 Text(stringResource(if (isToday) Res.string.nutrition_eaten else Res.string.nutrition_eaten_that_day), style = NexusType.label, color = nexusPalette().muted)
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {

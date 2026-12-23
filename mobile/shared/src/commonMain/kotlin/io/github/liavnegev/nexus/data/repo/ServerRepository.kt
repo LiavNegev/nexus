@@ -105,7 +105,7 @@ class ServerRepository(private val repo: Repository) {
      * seconds instead (a held-open stream does not survive the phone sleeping), same lines.
      */
     suspend fun logs(name: String, tail: Int = 300): String =
-        raw.text("/server/containers/${encodePath(name)}/logs", mapOf("tail" to tail.toString(), "follow" to "false"))
+        repo.tracked { raw.text("/server/containers/${encodePath(name)}/logs", mapOf("tail" to tail.toString(), "follow" to "false")) }
 }
 
 internal fun encodePath(s: String): String = s.encodeURLParameter()

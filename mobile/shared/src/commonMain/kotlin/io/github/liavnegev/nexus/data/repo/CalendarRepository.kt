@@ -94,7 +94,7 @@ class CalendarRepository(private val repo: Repository, private val instance: Str
     }
 
     /** Pulls changes from Google now. */
-    suspend fun sync(): CalendarData = repo.call { raw.send<CalendarData>(HttpMethod.Post, "/calendar/sync", instance) }
+    suspend fun sync(): CalendarData = repo.tracked { repo.call { raw.send<CalendarData>(HttpMethod.Post, "/calendar/sync", instance) } }
 
     /** Shows or hides one calendar (owner only). */
     suspend fun setSelected(calendarId: String, selected: Boolean): CalendarData =

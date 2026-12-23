@@ -1,6 +1,8 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
 import io.github.liavnegev.nexus.ui.ContainerLogo
+import io.github.liavnegev.nexus.ui.kit.FitText
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
@@ -172,7 +174,7 @@ private fun Dashboard(
                     if (i > 0) androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = NexusSpace.xs))
                     val pct = if (d.total > 0) d.used / d.total * 100 else 0.0
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else d.label, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else isolateLtr(d.label), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         if (!d.notMounted) Text(formatPercent(pct), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
                     }
                     if (d.notMounted) Text(stringResource(Res.string.server_disk_not_mounted), color = palette.danger, style = MaterialTheme.typography.bodySmall)
@@ -263,7 +265,7 @@ private fun Tile(modifier: Modifier, label: String, value: String, detail: Strin
         Text(label, style = io.github.liavnegev.nexus.theme.NexusType.label, color = nexusPalette().muted)
         // A long value (uptime "7 d 4 h") steps down a size so it stays on one line in a half-width tile.
         val kpi = io.github.liavnegev.nexus.theme.NexusType.kpi
-        Text(value, style = if (value.length > 6) kpi.copy(fontSize = 24.sp, lineHeight = 28.sp) else kpi, maxLines = 1, softWrap = false)
+        FitText(value, if (value.length > 6) kpi.copy(fontSize = 24.sp, lineHeight = 28.sp) else kpi)
         if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = nexusPalette().muted)
         if (meter != null) SegmentedMeter(meter, "$label $value", min = min, max = max, warnAt = warnAt, dangerAt = dangerAt)
     }

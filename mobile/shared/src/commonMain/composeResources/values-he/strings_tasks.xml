@@ -7,7 +7,7 @@
     <string name="tasks_delete">מחיקה</string>
     <string name="tasks_delete_confirm">למחוק את המשימה? היא תימחק גם מ-Google Tasks.</string>
     <string name="tasks_delete_list">מחיקת הרשימה</string>
-    <string name="tasks_delete_list_confirm">למחוק את הרשימה \"%1$s\" על כל המשימות שבה? היא תימחק גם מ-Google Tasks.</string>
+    <string name="tasks_delete_list_confirm">למחוק את הרשימה "%1$s" על כל המשימות שבה? היא תימחק גם מ-Google Tasks.</string>
     <string name="tasks_due">תאריך יעד</string>
     <string name="tasks_no_due">ללא תאריך</string>
     <string name="tasks_edit">עריכה</string>

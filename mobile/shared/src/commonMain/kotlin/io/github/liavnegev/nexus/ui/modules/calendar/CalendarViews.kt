@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.calendar
 
+import io.github.liavnegev.nexus.ui.kit.FitText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -124,12 +125,11 @@ fun EventRow(span: CalSpan, calendars: List<CalCalendar>, title: (String) -> Str
         horizontalArrangement = Arrangement.spacedBy(NexusSpace.md),
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(eventColorOf(span, calendars)))
-        Text(
-            if (e.allDay) stringResource(Res.string.calendar_all_day) else timeText(span.start) + "–" + timeText(span.end),
-            style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers),
-            color = nexusPalette().muted,
-            modifier = Modifier.width(96.dp),
-        )
+        val time = if (e.allDay) stringResource(Res.string.calendar_all_day) else timeText(span.start) + "–" + timeText(span.end)
+        val timeStyle = MaterialTheme.typography.bodyMedium.merge(NexusNumbers)
+        // "10:00–11:00" stays on one line with a large font; the longer 12-hour range takes two.
+        if (time.length <= 11) FitText(time, timeStyle, Modifier.width(96.dp), nexusPalette().muted)
+        else Text(time, style = timeStyle, color = nexusPalette().muted, modifier = Modifier.width(96.dp))
         Column(Modifier.weight(1f)) {
             Text(title(e.title).ifEmpty { "—" }, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             e.location?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }

@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.ui.SettingsCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,10 +31,12 @@ internal fun RegistrationTab(admin: AdminRepository) {
     var mode by remember { mutableStateOf<RegistrationMode?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<Boolean?>(null) } // true saved, false failed
-    LaunchedEffect(admin) {
-        try { mode = admin.settings().registration.mode }
-        catch (e: CancellationException) { throw e } catch (e: Exception) { status = false }
+    suspend fun load() {
+        try { mode = admin.settings().registration.mode; status = null }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { if (mode == null) status = false }
     }
+    LaunchedEffect(admin) { load() }
+    OnAppRefresh { load() }
     PageColumn {
         SettingsCard(title = stringResource(Res.string.settings_section_registration)) {
             MutedText(stringResource(Res.string.settings_registration_intro))

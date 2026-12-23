@@ -51,6 +51,9 @@ class NutritionModel(val repo: NutritionRepository, private val scope: Coroutine
 
     val today get() = data?.today
 
+    /** Reads the day on screen again; "today" stays today, so the page moves on after midnight. */
+    fun reload() = load(day?.takeIf { it != today })
+
     fun load(target: String? = null) {
         val request = ++latest
         if (target != null) day = target

@@ -56,8 +56,7 @@ class CalendarModel(
         private set
     var loading by mutableStateOf(false)
         private set
-    var syncing by mutableStateOf(false)
-        private set
+    private var syncing = false
     var busy by mutableStateOf(false)
         private set
     var offlineSinceMs by mutableStateOf<Long?>(null)
@@ -179,9 +178,11 @@ class CalendarModel(
         }
     }
 
+    /** Syncs with Google, then reloads what the page shows. */
     fun sync() {
+        if (syncing) return
+        syncing = true
         scope.launch {
-            syncing = true
             error = null
             try {
                 state = repo.sync()
@@ -190,10 +191,14 @@ class CalendarModel(
                 throw e
             } catch (e: UnauthorizedException) {
             } catch (e: Exception) {
-                error = calendarErrorCode(e)
+                // Out of reach: the read below falls back to the saved data and the offline banner says so.
+                if (e is ApiException) error = calendarErrorCode(e)
+                loadState()
+            } finally {
+                syncing = false
             }
             loadEvents()
-            syncing = false
+            loadDue()
         }
     }
 

@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.data.isolateLtr
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.Canvas
@@ -196,6 +198,7 @@ fun HistoryCharts(server: ServerRepository, container: String? = null, cpuMax: D
     var selected by remember { mutableStateOf<Long?>(null) }
     val history = remember(range, container) { RemoteState(scope) { server.history(range, container) } }
     LaunchedEffect(history) { while (true) { history.refresh(); delay(60_000) } }
+    OnAppRefresh { history.refresh() }
     val points: List<HistoryPoint>? = history.data?.points
     val hasData = points != null && hasChartData(points)
 
@@ -290,4 +293,4 @@ internal fun ServerCardTitle(text: String) = Text(text, style = io.github.liavne
  * A size such as "15.3 GB" kept left-to-right inside Hebrew text; without the isolate the bidi
  * algorithm shows it as "GB 15.3". The web does the same with a `dir="ltr"` span.
  */
-internal fun ltrBytes(bytes: Double?): String = "\u2066${formatBytes(bytes)}\u2069"
+internal fun ltrBytes(bytes: Double?): String = isolateLtr(formatBytes(bytes).replace(' ', '\u00A0'))

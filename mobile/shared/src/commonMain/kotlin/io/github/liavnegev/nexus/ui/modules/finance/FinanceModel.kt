@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextStyle
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.data.ApiException
 import io.github.liavnegev.nexus.data.UnauthorizedException
 import io.github.liavnegev.nexus.data.repo.FinanceRepository
