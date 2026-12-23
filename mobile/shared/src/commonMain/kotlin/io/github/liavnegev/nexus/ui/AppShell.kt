@@ -48,6 +48,7 @@ import io.github.liavnegev.nexus.data.LanguageChoice
 import io.github.liavnegev.nexus.data.ThemeChoice
 import io.github.liavnegev.nexus.data.repo.NotificationsRepository
 import io.github.liavnegev.nexus.resources.Res
+import io.github.liavnegev.nexus.resources.refresh
 import io.github.liavnegev.nexus.resources.back
 import io.github.liavnegev.nexus.resources.home_title
 import io.github.liavnegev.nexus.resources.module_account
@@ -266,6 +267,7 @@ fun HomeTopBar(app: AppController) {
             ThemeChoice.Dark -> Triple(Lucide.Moon, Res.string.shell_theme_dark, ThemeChoice.System)
         }
         NxIconButton(themeIcon, stringResource(themeLabel), onClick = { app.chooseTheme(next) })
+        NxIconButton(Lucide.RefreshCw, stringResource(Res.string.refresh), onClick = { app.refreshAll(manual = true) }, enabled = !app.refreshing, needsServer = false)
         AccountMenu(app)
     }
 }

@@ -35,8 +35,9 @@ fun ModuleHost(app: AppController, destination: Destination, instanceId: String?
     }
 }
 
+/** The page for [destination]; also composed hidden under the startup splash to preload it (ui/Splash.kt). */
 @Composable
-private fun ModulePage(destination: Destination, ctx: ModuleContext) {
+internal fun ModulePage(destination: Destination, ctx: ModuleContext) {
     run {
         when (destination) {
             Destination.SHOPPING -> ShoppingScreen(ctx)

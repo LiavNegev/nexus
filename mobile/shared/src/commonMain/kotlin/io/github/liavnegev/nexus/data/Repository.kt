@@ -24,6 +24,10 @@ import io.github.liavnegev.nexus.api.models.MobileLoginRequest
 import io.github.liavnegev.nexus.api.models.MobileTwoFactorRequest
 import io.github.liavnegev.nexus.api.models.MobileTokenResponse
 import io.github.liavnegev.nexus.api.models.TaskPatch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.plugin
@@ -39,6 +43,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
@@ -52,6 +57,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.serializer
+import kotlin.concurrent.Volatile
+import kotlin.time.Clock
 
 /** Thrown when the server answers 401: the token is gone or revoked. */
 class UnauthorizedException : Exception("unauthorized")
@@ -130,6 +137,7 @@ class Repository(
     private val onUnauthorized: () -> Unit,
     token: () -> String?,
     engine: HttpClientEngine? = null,
+    private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
     /** One fixed address; the single-server shape the first version had. */
     constructor(
@@ -138,9 +146,51 @@ class Repository(
         onUnauthorized: () -> Unit,
         token: () -> String?,
         engine: HttpClientEngine? = null,
-    ) : this(ConnectionManager(listOf(serverUrl), engine), cache, onUnauthorized, token, engine)
+        clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    ) : this(ConnectionManager(listOf(serverUrl), engine), cache, onUnauthorized, token, engine, clock)
 
-    internal val client = buildHttpClient(engine, connection, token)
+    internal val client = buildHttpClient(engine, connection, token).also { c ->
+        // Any write (POST, PATCH, PUT, DELETE) makes the in-memory answers stale: the next read
+        // goes to the server. Only a counter is touched here, so it is safe from any thread.
+        c.plugin(HttpSend).intercept { request ->
+            if (request.method != HttpMethod.Get) writeEpoch++
+            execute(request)
+        }
+    }
+
+    /*
+     * In-memory answers, for instant screens (the same idea as the web's 5-minute router cache).
+     * Every answer cached() reads is kept here. When a screen opens (markEntry, called on every
+     * navigation) its reads within ENTRY_WINDOW_MS are served from here if younger than FRESH_MS,
+     * so moving between screens shows the data at once, with no loader and no request. Every
+     * other read (polls, pull to refresh, the 5-minute refresh, the read after a write) goes to
+     * the server as before. A write anywhere drops every entry (writeEpoch). Offline, entries and
+     * then the disk cache are served at once, without waiting for a request that cannot succeed.
+     * The map itself is only touched from the UI thread, where the screens' coroutines run.
+     */
+    private class MemoryEntry(val value: Any, val atMs: Long, val offlineSinceMs: Long?, val epoch: Int)
+    private val memory = HashMap<String, MemoryEntry>()
+    private var entryAtMs = Long.MIN_VALUE / 2
+    @Volatile private var writeEpoch = 0
+
+    /** Reads now waiting for the server (the startup splash waits until this is 0). */
+    var inFlight by mutableIntStateOf(0)
+        private set
+    /** True after a read could not reach the server; cleared by the next answer or [tryOnline]. */
+    var offline by mutableStateOf(false)
+        private set
+    /** When the last answer came from the server, for "last updated" while offline. */
+    var lastOnlineMs: Long? by mutableStateOf(null)
+        private set
+
+    /** A screen is opening: its reads in the next moment may come from memory. */
+    fun markEntry() { entryAtMs = clock() }
+
+    /** Forgets every in-memory answer (sign-out). */
+    fun clearMemory() { memory.clear(); entryAtMs = Long.MIN_VALUE / 2 }
+
+    /** The next reads go to the server again (a manual refresh, or the server answered a health check). */
+    fun tryOnline() { offline = false }
 
     /** API root of the address in use right now; read per request, so a switch applies at once. */
     internal val base: String
@@ -176,9 +226,21 @@ class Repository(
     }
 
     internal suspend fun <T : Any> cached(key: String, serializer: KSerializer<T>, fetch: suspend () -> HttpResponse<T>): Loaded<T> {
+        val now = clock()
+        val mem = memory[key]?.takeIf { it.epoch == writeEpoch }
+        if (mem != null && (offline || (now - entryAtMs <= ENTRY_WINDOW_MS && now - mem.atMs <= FRESH_MS))) {
+            @Suppress("UNCHECKED_CAST")
+            return Loaded(mem.value as T, mem.offlineSinceMs)
+        }
+        if (offline) fromDisk(key, serializer)?.let { return it }
+        inFlight++
         try {
             val v = call(fetch)
             cache.put(key, NexusJson.encodeToString(serializer, v))
+            val at = clock()
+            memory[key] = MemoryEntry(v, at, null, writeEpoch)
+            offline = false
+            lastOnlineMs = at
             return Loaded(v)
         } catch (e: UnauthorizedException) {
             throw e
@@ -187,19 +249,26 @@ class Repository(
         } catch (e: ApiException) {
             // 4xx (e.g. 404 for a space deleted or no longer shared) is an answer, not an outage.
             if (e.status in 400..499) { throw e }
+            // 502-504: a proxy in front of the server answered for it, so the server is out of reach.
+            if (e.status in 502..504) offline = true
             return fallback(key, serializer, e)
         } catch (e: Exception) {
+            if (isNetworkError(e)) offline = true
             return fallback(key, serializer, e)
+        } finally {
+            inFlight--
         }
     }
 
-    private fun <T : Any> fallback(key: String, serializer: KSerializer<T>, cause: Exception): Loaded<T> {
-        val entry = cache.get(key) ?: throw cause
-        return try {
-            Loaded(NexusJson.decodeFromString(serializer, entry.body), entry.savedAtMs)
-        } catch (_: Exception) {
-            throw cause
-        }
+    private fun <T : Any> fallback(key: String, serializer: KSerializer<T>, cause: Exception): Loaded<T> =
+        fromDisk(key, serializer) ?: throw cause
+
+    /** The last good answer saved on the phone, kept in memory too so the next screen opens at once. */
+    private fun <T : Any> fromDisk(key: String, serializer: KSerializer<T>): Loaded<T>? {
+        val entry = cache.get(key) ?: return null
+        val value = try { NexusJson.decodeFromString(serializer, entry.body) } catch (_: Exception) { return null }
+        memory[key] = MemoryEntry(value, clock(), entry.savedAtMs, writeEpoch)
+        return Loaded(value, entry.savedAtMs)
     }
 
     suspend fun me(): Loaded<MeResponse> = cached("me", MeResponse.serializer()) { system.getMe() }
@@ -273,6 +342,11 @@ class Repository(
     }
 
     companion object {
+        /** How long after a screen opens its reads may come from memory. */
+        const val ENTRY_WINDOW_MS = 2_000L
+        /** How old an in-memory answer may be and still open a screen without asking the server. */
+        const val FRESH_MS = 5 * 60_000L
+
         /** GET /health without credentials. Returns true only for a Nexus-shaped `{status:"ok"}`. */
         suspend fun checkHealth(serverUrl: String, engine: HttpClientEngine? = null): HealthCheck {
             val c = buildHttpClient(engine) { null }

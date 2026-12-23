@@ -54,7 +54,7 @@ fun NutritionScreen(ctx: ModuleContext) {
     LaunchedEffect(Unit) { model.load() }
 
     ModuleScaffold(
-        ctx, stringResource(Res.string.nutrition_title), offlineSinceMs = model.offlineSinceMs, snackbar = snackbar,
+        ctx, title = stringResource(Res.string.nutrition_title), onRefresh = { model.load() }, offlineSinceMs = model.offlineSinceMs, snackbar = snackbar,
         actions = {
             if (!model.readOnly) NxIconButton(Lucide.Target, stringResource(Res.string.nutrition_goals_title), onClick = { goalsOpen = true }, enabled = model.data != null)
         },

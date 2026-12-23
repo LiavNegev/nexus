@@ -105,6 +105,13 @@ fun NxCard(
 enum class NxButtonVariant { Primary, Outline, Ghost, Danger }
 
 /**
+ * True while the server cannot be reached on a page whose actions need it (ModuleScaffold
+ * provides it): buttons that send something to the server show as disabled. Buttons that work
+ * offline (retry, navigation, local toggles) pass `needsServer = false`.
+ */
+val LocalServerActionsBlocked = androidx.compose.runtime.compositionLocalOf { false }
+
+/**
  * `Button` from ui.tsx: 40dp high (48dp touch area), rounded-lg corners, 14sp medium.
  * Primary is solid orange with near-black text and a soft orange glow under it (`btn-primary`);
  * disabled is a real grey state, never a faded orange.
@@ -118,7 +125,9 @@ fun NxButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     fullWidth: Boolean = false,
+    needsServer: Boolean = true,
 ) {
+    val enabled = enabled && !(needsServer && LocalServerActionsBlocked.current)
     val p = nexusPalette()
     val shape = RoundedCornerShape(NexusRadius.lg)
     val source = remember { MutableInteractionSource() }
@@ -163,7 +172,9 @@ fun NxIconButton(
     tint: Color? = null,
     enabled: Boolean = true,
     mirrorInRtl: Boolean = false,
+    needsServer: Boolean = true,
 ) {
+    val enabled = enabled && !(needsServer && LocalServerActionsBlocked.current)
     val p = nexusPalette()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()

@@ -106,7 +106,7 @@ fun SharedScreen(ctx: ModuleContext) {
         }
     }
 
-    ModuleScaffold(ctx, title = stringResource(Res.string.module_shared), offlineSinceMs = overview.offlineSinceMs) {
+    ModuleScaffold(ctx, onRefresh = { overview.refresh() }, title = stringResource(Res.string.module_shared), offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         if (data == null) {
             if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Cards, Modifier.padding(NexusSpace.lg))

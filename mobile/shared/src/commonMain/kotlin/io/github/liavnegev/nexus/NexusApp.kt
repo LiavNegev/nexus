@@ -31,18 +31,23 @@ fun NexusApp(
         CompositionLocalProvider(LocalDisplayPrefs provides app.displayPrefs, LocalUiLanguage provides app.effectiveLanguage) {
             NexusTheme(dark) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.safeDrawingPadding()) {
-                        when (val s = app.screen) {
-                            Screen.Setup -> SetupScreen(app)
-                            Screen.SignIn -> SignInScreen(app)
-                            Screen.Home, Screen.Settings, is Screen.Module -> io.github.liavnegev.nexus.ui.SignedInFrame(app) {
-                                when (s) {
-                                    Screen.Settings -> SettingsScreen(app, versionName, updates, onAutoUpdatesOn)
-                                    is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)
-                                    else -> HomeScreen(app)
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.safeDrawingPadding()) {
+                            when (val s = app.screen) {
+                                Screen.Setup -> SetupScreen(app)
+                                Screen.SignIn -> SignInScreen(app)
+                                Screen.Home, Screen.Settings, is Screen.Module -> io.github.liavnegev.nexus.ui.SignedInFrame(app) {
+                                    when (s) {
+                                        Screen.Settings -> SettingsScreen(app, versionName, updates, onAutoUpdatesOn)
+                                        is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)
+                                        else -> HomeScreen(app)
+                                    }
+                                    // Every screen loads hidden under the startup splash (ui/Splash.kt).
+                                    if (app.launching) io.github.liavnegev.nexus.ui.PreloadScreens(app)
                                 }
                             }
                         }
+                        io.github.liavnegev.nexus.ui.LaunchSplash(app)
                     }
                 }
             }

@@ -98,7 +98,7 @@ fun PrinterScreen(ctx: ModuleContext) {
         }
     }
 
-    ModuleScaffold(ctx, title = stringResource(Res.string.module_printer), offlineSinceMs = offlineSince) {
+    ModuleScaffold(ctx, onRefresh = { reload++ }, title = stringResource(Res.string.module_printer), offlineSinceMs = offlineSince) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding16(), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             val s = status
             when {

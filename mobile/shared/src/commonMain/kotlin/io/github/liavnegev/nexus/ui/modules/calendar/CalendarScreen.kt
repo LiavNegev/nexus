@@ -136,7 +136,7 @@ fun CalendarScreen(ctx: ModuleContext) {
     val calendars = data?.calendars ?: emptyList()
     val canWrite = access.canEdit && calendars.any { it.writable }
     ModuleScaffold(
-        ctx,
+        ctx, onRefresh = { model.refresh() },
         title = stringResource(Res.string.module_calendar),
         offlineSinceMs = model.offlineSinceMs,
         actions = {

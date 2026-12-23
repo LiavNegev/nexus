@@ -97,7 +97,7 @@ fun ServerScreen(ctx: ModuleContext) {
     // Start needs no confirmation; stop and restart do (as on the web).
     val request: (ContainerView, ContainerAction) -> Unit = { c, a -> if (a == ContainerAction.Start) run(c, a) else pending = c to a }
 
-    ModuleScaffold(ctx, title = title, offlineSinceMs = overview.offlineSinceMs) {
+    ModuleScaffold(ctx, onRefresh = { overview.refresh() }, title = title, offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         if (data == null) {
             if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Dashboard, Modifier.padding(NexusSpace.lg))

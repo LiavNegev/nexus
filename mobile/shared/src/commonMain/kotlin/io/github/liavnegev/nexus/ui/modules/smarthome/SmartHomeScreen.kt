@@ -184,7 +184,7 @@ fun SmartHomeScreen(ctx: ModuleContext) {
                     for (room in rooms.filter { !it.hidden }) {
                         item(key = "h-${room.id}") { SectionHeader(roomLabel(room), Modifier.padding(top = NexusSpace.sm)) }
                         items(room.entities, key = { "${room.id}/${it.entityId}" }) { entity ->
-                            EntityTile(entity, canEdit) { action, v, t -> run(entity, action, v, t) }
+                            EntityTile(entity, canEdit && !io.github.liavnegev.nexus.ui.kit.LocalServerActionsBlocked.current) { action, v, t -> run(entity, action, v, t) }
                         }
                     }
                 }
