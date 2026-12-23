@@ -52,6 +52,60 @@ describe("older apps", () => {
   });
 });
 
+describe("a saved food whose unit changed after it was logged", () => {
+  /** What the web and the app send for a row of the recent list. */
+  const again = (food: Record<string, unknown>, amount: number) => ({
+    day: today,
+    meal: "breakfast",
+    name: food.name,
+    emoji: food.emoji,
+    amount,
+    unit: food.unit,
+    unitLabel: food.unitLabel,
+    per: { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
+    foodId: food.foodId ?? food.id,
+    builtinKey: null,
+    saveFood: false,
+  });
+
+  it("still logs from the recent list, with the values shown there", async () => {
+    // Logged by weight and saved, then the saved food is edited to be counted in scoops.
+    const first = await client.post(`/api/v1/nutrition/entries?day=${today}`, {
+      day: today, meal: "breakfast", name: "Protein scoop", emoji: null, amount: 33, unit: "g", unitLabel: null,
+      per: { calories: 386, protein: 79, carbs: 5.4, fat: 5.7 }, foodId: null, builtinKey: null, saveFood: true,
+    });
+    expect(first.status).toBe(201);
+    const saved = first.body.foods.find((item: { name: string }) => item.name === "Protein scoop");
+    const edited = await client.patch(`/api/v1/nutrition/foods/${saved.id}?day=${today}`, {
+      name: "Protein scoop", emoji: null, unit: "unit", unitLabel: "scoop", serving: 1, calories: 127, protein: 26, carbs: 1.8, fat: 1.9, favorite: false,
+    });
+    expect(edited.status).toBe(200);
+
+    const recent = edited.body.recent.find((item: { foodId: string }) => item.foodId === saved.id);
+    expect(recent).toMatchObject({ unit: "g", lastAmount: 33 });
+    const byWeight = await client.post(`/api/v1/nutrition/entries?day=${today}`, again(recent, 66));
+    expect(byWeight.status).toBe(201);
+    const entry = byWeight.body.entries.find((item: { foodId: string; amount: number }) => item.foodId === saved.id && item.amount === 66);
+    expect(entry).toMatchObject({ unit: "g", logMode: "weight" });
+    expect(entry.calories).toBeCloseTo(254.76, 1);
+
+    // In its own unit the server keeps using the saved food's values, not the sent ones.
+    const food = edited.body.foods.find((item: { id: string }) => item.id === saved.id);
+    const byScoop = await client.post(`/api/v1/nutrition/entries?day=${today}`, { ...again(food, 2), per: { calories: 1, protein: 0, carbs: 0, fat: 0 } });
+    expect(byScoop.status).toBe(201);
+    const scoops = byScoop.body.entries.find((item: { foodId: string; unit: string }) => item.foodId === saved.id && item.unit === "unit");
+    expect(scoops).toMatchObject({ amount: 2, unitLabel: "scoop", logMode: "serving", calories: 254 });
+  });
+
+  it("someone else's food stays unknown, and values that make no sense stay refused", async () => {
+    const other = await signIn((await seedUser(db.db, "NutritionOther")).email);
+    const mine = (await client.get(`/api/v1/nutrition?day=${today}`)).body.foods.find((item: { name: string }) => item.name === "Protein scoop");
+    const body = { ...again(mine, 33), unit: "g", unitLabel: null, per: { calories: 386, protein: 79, carbs: 5.4, fat: 5.7 } };
+    expect((await other.post(`/api/v1/nutrition/entries?day=${today}`, body)).status).toBe(404);
+    expect((await client.post(`/api/v1/nutrition/entries?day=${today}`, { ...body, per: { ...body.per, calories: 5000 } })).status).toBe(400);
+  });
+});
+
 describe("base foods", () => {
   it("lists the shared foods with names in both languages and servings", async () => {
     const reply = await client.get("/api/v1/nutrition/base-foods");

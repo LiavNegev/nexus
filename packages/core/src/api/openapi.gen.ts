@@ -1176,7 +1176,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null. */
+        /** @description Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. With foodId or builtinKey the food's own values are used when its unit equals `unit`, otherwise `per` (its unit changed since it was last logged). 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null. */
         post: operations["addNutritionEntry"];
         delete?: never;
         options?: never;
