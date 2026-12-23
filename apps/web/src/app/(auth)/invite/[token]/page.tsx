@@ -6,11 +6,13 @@ import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { googleLoginView } from "@/lib/google-login-view";
 import { InviteForm } from "./invite-form";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "../../skeleton";
 
 type Props = { params: Promise<{ token: string }> };
 
 /** Public page: the invite link is the credential. Unknown, used and expired links look the same. */
-export default async function InvitePage({ params }: Props) {
+async function InvitePage({ params }: Props) {
   const { token } = await params;
   const t = await getTranslations("invite");
   const invite = token.length >= 20 && token.length <= 200 ? await checkInvite(getDb(), token) : null;
@@ -41,3 +43,6 @@ export default async function InvitePage({ params }: Props) {
   const google = await googleLoginView(`/invite/${encodeURIComponent(token)}`);
   return <InviteForm token={token} email={invite.email} google={google} />;
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(InvitePage, <Skeleton />);

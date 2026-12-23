@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Nexus app tile (brand/svg): the mark on a Lab Black rounded square, as on the web splash. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:fillColor="#0D0D0D" android:pathData="M22,0h56a22,22 0 0,1 22,22v56a22,22 0 0,1 -22,22h-56a22,22 0 0,1 -22,-22v-56a22,22 0 0,1 22,-22z" />
+    <group android:translateX="17" android:translateY="17" android:scaleX="0.66" android:scaleY="0.66">
+        <path android:pathData="M26,70L26,24" android:strokeColor="#D4D4D8" android:strokeWidth="7" />
+        <path android:pathData="M74,76L74,30" android:strokeColor="#D4D4D8" android:strokeWidth="7" />
+        <path android:pathData="M26,24L74,76" android:strokeColor="#FF6B1A" android:strokeWidth="7" android:strokeLineCap="round" />
+        <path android:fillColor="#FF6B1A" android:pathData="M17,24a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        <path android:fillColor="#FF6B1A" android:pathData="M65,76a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+        <path android:pathData="M18.5,76a7.5,7.5 0 1,0 15,0a7.5,7.5 0 1,0 -15,0z" android:strokeColor="#D4D4D8" android:strokeWidth="5" />
+        <path android:pathData="M66.5,24a7.5,7.5 0 1,0 15,0a7.5,7.5 0 1,0 -15,0z" android:strokeColor="#D4D4D8" android:strokeWidth="5" />
+    </group>
+</vector>

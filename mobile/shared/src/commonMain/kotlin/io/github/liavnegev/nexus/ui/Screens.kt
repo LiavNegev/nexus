@@ -128,6 +128,8 @@ fun HomeScreen(app: AppController) {
                         )
                     }
                     if (tiles.data == null && tiles.failed) item { Muted(stringResource(Res.string.brief_load_failed)) }
+                    // Until the tile list arrives: the shape of the home page, not an empty screen.
+                    if (tiles.data == null && !tiles.failed) item { LoadingSkeleton(SkeletonKind.Home) }
                     items(main, key = ::key) { t -> BriefTileCard(app, repo, t, refreshTick, Modifier.fillMaxWidth()) }
                     items(kpis.chunked(2), key = { row -> row.joinToString("|", transform = ::key) }) { row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {

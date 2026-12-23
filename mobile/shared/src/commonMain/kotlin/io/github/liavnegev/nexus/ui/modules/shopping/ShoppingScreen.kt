@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.shopping
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
@@ -205,7 +207,7 @@ fun ShoppingScreen(ctx: ModuleContext) {
                     item { M1ErrorBanner(stringResource(Res.string.shopping_error), onRetry = { model.refresh() }) }
                 }
                 data == null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg)) {
-                    item { MutedText(stringResource(Res.string.loading)) }
+                    item { LoadingSkeleton(SkeletonKind.List) }
                 }
                 storeMode || tab == 0 -> ListTab(model, data, access, storeMode)
                 tab == 1 -> CatalogTab(model, data, access)

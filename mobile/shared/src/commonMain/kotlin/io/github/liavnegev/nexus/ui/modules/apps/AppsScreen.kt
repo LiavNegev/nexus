@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.apps
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +71,7 @@ fun AppsScreen(ctx: ModuleContext) {
     ModuleScaffold(ctx, title = open?.name ?: stringResource(Res.string.module_apps), offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         when {
-            data == null -> if (overview.failed) FailedBlock({ overview.refresh() }) else MutedText(stringResource(Res.string.loading), Modifier.padding(NexusSpace.lg))
+            data == null -> if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Cards, Modifier.padding(NexusSpace.lg))
             open != null -> AppDetail(apps, open, onChanged = { overview.refresh() })
             else -> Catalog(data.apps, data.dockerOk) { ctx.app.navigate(io.github.liavnegev.nexus.Screen.Module(io.github.liavnegev.nexus.ui.modules.Destination.APPS, "app:$it")) }
         }

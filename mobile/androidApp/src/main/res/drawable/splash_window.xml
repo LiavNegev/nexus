@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launch window on Android 8-11, which have no system splash: the theme background with the Nexus
+  tile in the middle, instead of an empty screen while the app starts. Android 12+ shows the system
+  splash (windowSplashScreen* in themes.xml) instead. MainActivity swaps this for the plain
+  background once the app draws, so it never shows behind the app.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/nexus_bg" />
+    <item android:width="96dp" android:height="96dp" android:gravity="center" android:drawable="@drawable/splash_tile" />
+</layer-list>

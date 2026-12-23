@@ -7,6 +7,8 @@ import { cn } from "@/lib/cn";
 import { requireUser } from "@/lib/session";
 import { MarkAllReadButton, MarkReadButton } from "./buttons";
 import { relativeTime } from "@/lib/format";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "./skeleton";
 
 const severityDot = {
   info: "bg-muted",
@@ -14,7 +16,7 @@ const severityDot = {
   critical: "bg-danger",
 } as const;
 
-export default async function NotificationsPage() {
+async function NotificationsPage() {
   const user = await requireUser();
   const [t, format, items] = await Promise.all([
     getTranslations("notifications"),
@@ -62,3 +64,6 @@ export default async function NotificationsPage() {
     </div>
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(NotificationsPage, <Skeleton />);

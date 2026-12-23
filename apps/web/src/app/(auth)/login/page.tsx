@@ -6,6 +6,8 @@ import { countUsers } from "@/lib/auth";
 import { googleLoginView } from "@/lib/google-login-view";
 import { getCurrentUser } from "@/lib/session";
 import { LoginForm } from "./login-form";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "../skeleton";
 
 type Search = { next?: string | string[]; error?: string | string[] };
 
@@ -17,7 +19,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   account_not_linked: "unverified",
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<Search> }) {
+async function LoginPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const raw = params.next;
   // Only same-origin relative paths: an attacker-supplied ?next= must never leave the panel.
@@ -28,3 +30,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const google = await googleLoginView(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
   return <LoginForm next={next ?? "/"} google={google} googleError={code ? (GOOGLE_ERRORS[code] ?? "failed") : null} canRegister={(await getRegistrationMode(getDb())) === "open"} />;
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(LoginPage, <Skeleton />);

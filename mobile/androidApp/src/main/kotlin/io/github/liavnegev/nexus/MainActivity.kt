@@ -1,6 +1,7 @@
 package io.github.liavnegev.nexus
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -53,6 +54,17 @@ class MainActivity : ComponentActivity() {
             snapshotFlow { app.backStack.size > 1 }.collect { back.isEnabled = it }
         }
         handleUpdateIntent(intent)
+        // The launch window's tile (splash_window, Android 8-11) has done its job once the app draws;
+        // a plain background avoids it peeking out behind the app during transitions.
+        window.setBackgroundDrawableResource(R.color.nexus_bg)
+        // Android 12+: the system removes its splash at the app's first frame. Fade it out instead
+        // of cutting, so it hands over to the app (or its skeleton) the way the web splash does. The
+        // fade follows the phone's animation scale, so "Remove animations" makes it instant.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { view ->
+                view.animate().alpha(0f).setDuration(220L).withEndAction { view.remove() }.start()
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

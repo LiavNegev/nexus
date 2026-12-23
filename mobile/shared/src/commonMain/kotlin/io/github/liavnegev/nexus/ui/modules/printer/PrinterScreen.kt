@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.printer
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,7 +102,7 @@ fun PrinterScreen(ctx: ModuleContext) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding16(), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             val s = status
             when {
-                loading -> MutedText(stringResource(Res.string.printer_loading))
+                loading -> LoadingSkeleton(SkeletonKind.Status)
                 s == null -> ProblemCard(problem ?: HaProblem.Failed) { loading = true; reload++ }
                 !s.configured -> if (ctx.instanceId == null) Setup(printer) { status = it; problem = null; reload++ }
                     else NxCard { Text(stringResource(Res.string.printer_not_set_up_viewer), fontWeight = FontWeight.SemiBold) }

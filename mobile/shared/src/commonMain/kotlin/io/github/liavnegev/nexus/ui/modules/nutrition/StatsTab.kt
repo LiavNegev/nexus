@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +74,7 @@ internal fun StatsTab(model: NutritionModel, today: String) {
             Icon(Lucide.CircleAlert, null, tint = palette.danger, modifier = Modifier.size(16.dp))
             Text(stringResource(Res.string.nutrition_err_failed), style = MaterialTheme.typography.bodyMedium, color = palette.text)
         }
-        if (rep == null && !error) MutedText(stringResource(Res.string.nutrition_loading))
+        if (rep == null && !error) LoadingSkeleton(SkeletonKind.Dashboard)
         if (rep != null && rep.loggedDays == 0) NxCard { MutedText(stringResource(Res.string.nutrition_stats_empty)) }
         if (rep != null && rep.loggedDays > 0) {
             val avg = rep.average

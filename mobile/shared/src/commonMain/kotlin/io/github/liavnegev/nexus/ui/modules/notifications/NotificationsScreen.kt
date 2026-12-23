@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.notifications
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import io.github.liavnegev.nexus.ui.kit.NxCard
 import io.github.liavnegev.nexus.ui.kit.NxIconButton
 import io.github.liavnegev.nexus.theme.nexusPalette
@@ -82,7 +84,7 @@ fun NotificationsScreen(ctx: ModuleContext) {
     ) {
         val data = list.data
         if (data == null) {
-            if (list.failed) FailedBlock({ list.refresh() }) else MutedText(stringResource(Res.string.loading), Modifier.padding(NexusSpace.lg))
+            if (list.failed) FailedBlock({ list.refresh() }) else LoadingSkeleton(SkeletonKind.List, Modifier.padding(NexusSpace.lg))
         } else PageColumn {
             if (failed) ErrorLine(stringResource(Res.string.action_failed))
             if (data.notifications.isEmpty()) NxCard { MutedText(stringResource(Res.string.notifications_empty)) }

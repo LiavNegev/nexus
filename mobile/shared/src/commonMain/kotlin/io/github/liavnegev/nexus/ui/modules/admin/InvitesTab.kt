@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import io.github.liavnegev.nexus.ui.kit.NxButton
 import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
 import io.github.liavnegev.nexus.ui.kit.NxCard
@@ -119,7 +121,7 @@ internal fun InvitesTab(admin: AdminRepository) {
         SectionHeader(stringResource(Res.string.admin_tab_invites))
         val list = invites.data?.invites
         if (list == null) {
-            if (invites.failed) FailedBlock({ invites.refresh() }) else MutedText(stringResource(Res.string.loading))
+            if (invites.failed) FailedBlock({ invites.refresh() }) else LoadingSkeleton(SkeletonKind.Cards)
         } else if (list.isEmpty()) {
             NxCard { MutedText(stringResource(Res.string.admin_invite_empty)) }
         } else list.forEach { inv ->

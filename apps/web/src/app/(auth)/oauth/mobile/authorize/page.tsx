@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { getCurrentUser } from "@/lib/session";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "../../../skeleton";
 
 /**
  * Consent screen of the Android sign-in (ADR-008). The app opens this page in the system
@@ -10,7 +12,7 @@ import { getCurrentUser } from "@/lib/session";
  * parameters show an error, and the only redirect target is the fixed `nexus://auth`, used by
  * the decision route after the user pressed Allow or Deny.
  */
-export default async function MobileAuthorizePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function MobileAuthorizePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const t = await getTranslations("mobileAuth");
   const params = parseAuthorizeParams(await searchParams);
   if (!params) {
@@ -50,3 +52,6 @@ export default async function MobileAuthorizePage({ searchParams }: { searchPara
     </Card>
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(MobileAuthorizePage, <Skeleton />);

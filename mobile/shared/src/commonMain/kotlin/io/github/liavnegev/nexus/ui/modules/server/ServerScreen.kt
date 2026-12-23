@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,7 +100,7 @@ fun ServerScreen(ctx: ModuleContext) {
     ModuleScaffold(ctx, title = title, offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         if (data == null) {
-            if (overview.failed) FailedBlock({ overview.refresh() }) else MutedText(stringResource(Res.string.loading), Modifier.padding(NexusSpace.lg))
+            if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Dashboard, Modifier.padding(NexusSpace.lg))
         } else {
             val open = openName?.let { n -> data.containers.firstOrNull { it.name == n } }
             if (openName != null) {

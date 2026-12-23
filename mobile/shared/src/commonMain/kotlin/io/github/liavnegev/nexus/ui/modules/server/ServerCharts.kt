@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -241,7 +243,7 @@ private fun BreakdownCard(server: ServerRepository, range: String, from: Long, o
         val d = data
         when {
             failed -> Text(stringResource(Res.string.server_breakdown_failed), color = nexusPalette().danger)
-            d == null -> MutedText(stringResource(Res.string.loading))
+            d == null -> LoadingSkeleton(SkeletonKind.List)
             d.containers.isEmpty() -> MutedText(stringResource(Res.string.server_breakdown_empty))
             else -> {
                 UsageBlock(stringResource(Res.string.server_cpu), d.host.cpuPct, usageRows(d.containers.map { it.name to it.cpuPct }, d.outside.cpuPct), d.containers.count { (it.cpuPct ?: 0.0) > 0 }) { formatPercent(it, if (it < 10 && it > 0) 1 else 0) }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ launch splash icon (themes.xml windowSplashScreenAnimatedIcon). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_mark">
+    <target android:name="link" android:animation="@animator/splash_link_draw" />
+    <target android:name="nodeA" android:animation="@animator/splash_node_breathe" />
+    <target android:name="nodeB" android:animation="@animator/splash_node_breathe_late" />
+</animated-vector>

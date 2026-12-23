@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.calendar
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -159,7 +161,7 @@ fun CalendarScreen(ctx: ModuleContext) {
                 when {
                     data == null -> item {
                         if (model.loadFailed) M1ErrorBanner(stringResource(Res.string.calendar_err_network), onRetry = { model.refresh() })
-                        else MutedText(stringResource(Res.string.loading))
+                        else LoadingSkeleton(SkeletonKind.Calendar)
                     }
                     !model.connected && !access.isOwner -> item { NxCard { MutedText(stringResource(Res.string.calendar_not_connected_grantee)) } }
                     !model.connected -> item { ConnectPanel(ctx, model, data) }
@@ -204,7 +206,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.calendarContent(
         val all = model.spans
         when {
             model.importing -> NxCard { MutedText(stringResource(Res.string.calendar_importing)) }
-            all == null -> MutedText(stringResource(Res.string.loading))
+            all == null -> LoadingSkeleton(SkeletonKind.Calendar)
             else -> {
                 val (from, to) = CalendarLogic.visibleRange(model.view, model.anchor, model.weekStart)
                 val routines = if (hideRoutines) CalendarLogic.findRoutineIds(all, from, to) else emptySet()

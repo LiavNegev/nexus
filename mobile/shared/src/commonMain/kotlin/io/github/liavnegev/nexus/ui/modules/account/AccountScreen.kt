@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.account
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import io.github.liavnegev.nexus.ui.kit.NxButton
 import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
 import io.github.liavnegev.nexus.ui.SettingsCard
@@ -59,7 +61,7 @@ fun AccountScreen(ctx: ModuleContext) {
     ModuleScaffold(ctx, title = stringResource(Res.string.module_account), offlineSinceMs = me.offlineSinceMs) {
         val data = me.data
         if (data == null) {
-            if (me.failed) FailedBlock({ me.refresh() }) else MutedText(stringResource(Res.string.loading), Modifier.padding(NexusSpace.lg))
+            if (me.failed) FailedBlock({ me.refresh() }) else LoadingSkeleton(SkeletonKind.Cards, Modifier.padding(NexusSpace.lg))
             return@ModuleScaffold
         }
         val u = data.user

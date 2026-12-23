@@ -278,3 +278,61 @@ body {
   font-weight: 500;
   color: var(--muted);
 }
+
+/*
+ * Loading states (startup splash, page skeletons). One motion everywhere: a slow "breathe"
+ * (fade to 45% and back), the same rhythm as the live LED pulse, so waiting looks like the
+ * panel is alive rather than stuck. The 10 s step is a CSS animation delay, not a script, so it
+ * also runs before the JavaScript has loaded. Reduced motion keeps the delay (the global rule
+ * above only zeroes durations), so the step still happens, just without movement. The "no
+ * skeleton under 200 ms" rule is on the server (lib/defer-page.tsx).
+ */
+@keyframes nx-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+/* Appear (used with a delay): the "taking too long" message after 10 s. */
+@keyframes nx-appear {
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+/* Collapse (used with a 10 s delay): the skeleton steps aside for the "taking too long" message. */
+@keyframes nx-collapse {
+  to {
+    visibility: hidden;
+    max-height: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+  }
+}
+.nx-bone {
+  background-color: var(--surface-2);
+  border-radius: var(--radius-md);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nx-bone {
+    animation: nx-breathe 1.6s ease-in-out infinite;
+  }
+}
+.nx-until-timeout {
+  animation: nx-collapse 0s linear 10s forwards;
+}
+.nx-after-timeout {
+  opacity: 0;
+  visibility: hidden;
+  max-height: 0;
+  overflow: hidden;
+  animation:
+    nx-appear 150ms ease-out 10s forwards,
+    nx-uncollapse 0s linear 10s forwards;
+}
+@keyframes nx-uncollapse {
+  to {
+    max-height: none;
+    overflow: visible;
+  }
+}

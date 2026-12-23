@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.tasks
 
+import io.github.liavnegev.nexus.ui.LoadingSkeleton
+import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -156,7 +158,7 @@ fun TasksScreen(ctx: ModuleContext) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                 model.error?.let { code -> item { M1ErrorBanner(errorMessage(code), onRetry = { model.error = null; model.refresh() }) } }
                 when {
-                    lists == null -> if (model.error == null) item { MutedText(stringResource(Res.string.loading)) }
+                    lists == null -> if (model.error == null) item { LoadingSkeleton(SkeletonKind.List) }
                     !model.connected -> item {
                         val message = when {
                             !access.isOwner -> stringResource(Res.string.tasks_grantee_not_enabled)

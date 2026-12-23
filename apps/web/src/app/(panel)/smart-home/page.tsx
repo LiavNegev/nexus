@@ -6,12 +6,14 @@ import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { requireModulePage } from "@/lib/module-page";
 import { SmartHomeApp } from "./smart-home-app";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations())("modules.smartHome.name") };
 }
 
-export default async function SmartHomePage({ searchParams }: { searchParams: Promise<{ instance?: string | string[] }> }) {
+async function SmartHomePage({ searchParams }: { searchParams: Promise<{ instance?: string | string[] }> }) {
   const raw = (await searchParams).instance;
   const instance = typeof raw === "string" && raw ? raw : null;
   // ?instance=<id> opens one shared with this user; no access is a 404, like the API.
@@ -29,3 +31,6 @@ export default async function SmartHomePage({ searchParams }: { searchParams: Pr
     </div>
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(SmartHomePage, <Skeleton />);
