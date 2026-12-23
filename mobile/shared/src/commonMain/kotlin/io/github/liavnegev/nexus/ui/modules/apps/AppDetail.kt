@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import io.github.liavnegev.nexus.data.isolateCode
 import io.github.liavnegev.nexus.data.ApiException
 import io.github.liavnegev.nexus.data.UnauthorizedException
 import io.github.liavnegev.nexus.data.repo.AppField
@@ -115,7 +116,7 @@ fun AppDetail(apps: AppsRepository, app: StoreApp, onChanged: () -> Unit) {
             }
         }
         NxCard {
-            Text(app.description.pick(lang))
+            Text(isolateCode(app.description.pick(lang)))
             app.suggestion?.let { Text(it.pick(lang), style = MaterialTheme.typography.bodyMedium, color = nexusPalette().text) }
             if (app.state == "running-elsewhere" && app.install == null) Text(stringResource(Res.string.apps_running_elsewhere_hint), color = nexusPalette().warning, style = MaterialTheme.typography.bodyMedium)
             LabelValueRow(stringResource(Res.string.apps_category), categoryLabel(app.category))
@@ -127,7 +128,7 @@ fun AppDetail(apps: AppsRepository, app: StoreApp, onChanged: () -> Unit) {
                     NxButton(app.homepage.substringAfter("://").substringBefore('/'), { uri.openUri(app.homepage) }, variant = NxButtonVariant.Ghost, icon = Lucide.ExternalLink)
                 }
             }
-            app.notes?.let { Text(stringResource(Res.string.apps_first_steps) + ": " + it.pick(lang), style = MaterialTheme.typography.bodyMedium) }
+            app.notes?.let { Text(stringResource(Res.string.apps_first_steps) + ": " + isolateCode(it.pick(lang)), style = MaterialTheme.typography.bodyMedium) }
         }
         if (job != null) JobLog(job)
         val busy = active

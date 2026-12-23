@@ -32,7 +32,7 @@ object DisplayFormat {
         TimeFormat._24H -> "${p2(hour)}:${p2(minute)}"
         TimeFormat._12H -> {
             val h = if (hour % 12 == 0) 12 else hour % 12
-            "$h:${p2(minute)} ${if (hour < 12) "AM" else "PM"}"
+            isolateLtr("$h:${p2(minute)} ${if (hour < 12) "AM" else "PM"}") // else Hebrew shows "PM 2:30"
         }
     }
 

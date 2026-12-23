@@ -4,7 +4,6 @@
     <string name="calendar_today">Today</string>
     <string name="calendar_previous">Previous</string>
     <string name="calendar_next">Next</string>
-    <string name="calendar_sync">Sync now</string>
     <string name="calendar_new_event">New event</string>
     <string name="calendar_edit_event">Edit event</string>
     <string name="calendar_event_details">Event details</string>

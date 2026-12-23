@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.api.models.Entity
 import io.github.liavnegev.nexus.api.models.EntityAction.Action
 import io.github.liavnegev.nexus.data.repo.can
@@ -78,7 +79,7 @@ internal fun EntityTile(entity: Entity, canControl: Boolean, run: RunEntity) {
     val domain = entity.domain
     val showsValue = domain == "sensor" || domain == "binary_sensor" || domain !in setOf("scene", "script", "button")
     val unit = entity.text("unit_of_measurement").orEmpty()
-    val valueText = if (domain == "sensor" && stateRes(entity.state) == null) entity.state + (if (unit.isNotEmpty()) " $unit" else "") else stateText(entity.state)
+    val valueText = if (domain == "sensor" && stateRes(entity.state) == null) (if (unit.isNotEmpty()) isolateLtr("${entity.state} $unit") else entity.state) else stateText(entity.state)
 
     NxCard(modifier = Modifier.alpha(if (entity.state == "unavailable") 0.6f else 1f)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {

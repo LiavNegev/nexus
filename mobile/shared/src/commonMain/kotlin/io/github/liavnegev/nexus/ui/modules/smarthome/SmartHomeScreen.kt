@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.smarthome
 
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
@@ -85,7 +86,8 @@ fun SmartHomeScreen(ctx: ModuleContext) {
     val canEdit = access.access != HomeAccess.View
 
     LaunchedEffect(home, reload) {
-        phase = Phase.Loading
+        // A refresh keeps the rooms on screen; only a first load or a retry shows the loader.
+        if (phase != Phase.Ready) phase = Phase.Loading
         try {
             access = home.access()
             val c = home.connection()
@@ -135,7 +137,7 @@ fun SmartHomeScreen(ctx: ModuleContext) {
 
     val title = stringResource(Res.string.module_smartHome)
     ModuleScaffold(
-        ctx, title = title, offlineSinceMs = offlineSince,
+        ctx, onRefresh = { reload++ }, title = title, offlineSinceMs = offlineSince,
         actions = {
             if (connection?.configured == true && phase == Phase.Ready) {
                 if (canEdit && rooms.isNotEmpty()) NxIconButton(Lucide.Settings2, stringResource(Res.string.smarthome_rooms_settings), { showRooms = true })
@@ -221,7 +223,7 @@ internal fun roomLabel(room: Room): String = if (room.isUnassigned()) stringReso
 private fun ConnectionLine(c: HaConnection, live: Boolean, viewOnly: Boolean) {
     val p = nexusPalette()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        c.url?.let { Text(it, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = p.muted) }
+        c.url?.let { Text(isolateLtr(it), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = p.muted) }
         c.haVersion?.let { Text(stringResource(Res.string.smarthome_version, it), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = p.muted) }
         if (live) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

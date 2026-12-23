@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
@@ -171,7 +172,7 @@ private fun Dashboard(
                     if (i > 0) androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = NexusSpace.xs))
                     val pct = if (d.total > 0) d.used / d.total * 100 else 0.0
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else d.label, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else isolateLtr(d.label), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         if (!d.notMounted) Text(formatPercent(pct), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
                     }
                     if (d.notMounted) Text(stringResource(Res.string.server_disk_not_mounted), color = palette.danger, style = MaterialTheme.typography.bodySmall)

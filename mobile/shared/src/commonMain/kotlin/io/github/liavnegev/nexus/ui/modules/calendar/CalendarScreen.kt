@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,12 +57,10 @@ import io.github.liavnegev.nexus.resources.calendar_not_connected_grantee
 import io.github.liavnegev.nexus.resources.calendar_previous
 import io.github.liavnegev.nexus.resources.calendar_read_only
 import io.github.liavnegev.nexus.resources.calendar_show_tasks
-import io.github.liavnegev.nexus.resources.calendar_sync
 import io.github.liavnegev.nexus.resources.calendar_sync_problem
 import io.github.liavnegev.nexus.resources.calendar_today
 import io.github.liavnegev.nexus.resources.calendar_view_agenda
 import io.github.liavnegev.nexus.resources.calendar_view_month
-import io.github.liavnegev.nexus.resources.loading
 import io.github.liavnegev.nexus.resources.m1_link_google
 import io.github.liavnegev.nexus.resources.module_calendar
 import io.github.liavnegev.nexus.resources.retry
@@ -137,13 +134,10 @@ fun CalendarScreen(ctx: ModuleContext) {
     val canWrite = access.canEdit && calendars.any { it.writable }
     ModuleScaffold(
         ctx, onRefresh = { model.refresh() },
+        // A pull also asks the server to sync with Google now, not only for what it already has.
+        onPull = { if (access.canEdit && model.connected) model.sync() else model.refresh() },
         title = stringResource(Res.string.module_calendar),
         offlineSinceMs = model.offlineSinceMs,
-        actions = {
-            if (access.canEdit && model.connected) {
-                NxIconButton(Lucide.RefreshCw, stringResource(Res.string.calendar_sync), onClick = { model.sync() }, enabled = !model.syncing)
-            }
-        },
         floatingActionButton = {
             if (canWrite && model.connected) {
                 val label = stringResource(Res.string.calendar_new_event)
@@ -156,7 +150,7 @@ fun CalendarScreen(ctx: ModuleContext) {
         },
     ) {
         SharedBanner(access)
-        PullToRefreshBox(isRefreshing = model.loading, onRefresh = { model.refresh() }, modifier = Modifier.weight(1f)) {
+        Box(Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                 when {
                     data == null -> item {

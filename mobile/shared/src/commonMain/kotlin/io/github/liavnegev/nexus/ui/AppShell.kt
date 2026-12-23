@@ -48,7 +48,6 @@ import io.github.liavnegev.nexus.data.LanguageChoice
 import io.github.liavnegev.nexus.data.ThemeChoice
 import io.github.liavnegev.nexus.data.repo.NotificationsRepository
 import io.github.liavnegev.nexus.resources.Res
-import io.github.liavnegev.nexus.resources.refresh
 import io.github.liavnegev.nexus.resources.back
 import io.github.liavnegev.nexus.resources.home_title
 import io.github.liavnegev.nexus.resources.module_account
@@ -125,8 +124,8 @@ fun SignedInFrame(app: AppController, content: @Composable () -> Unit) {
     val notifications = remember(repo) { repo?.let { r -> RemoteState(scope) { NotificationsRepository(r).list() } } }
     shell.refreshUnread = { notifications?.refresh() }
     LaunchedEffect(repo) { modules?.refresh() }
-    // The bell asks again every minute and whenever the page changes, like the web's poll.
-    LaunchedEffect(notifications, app.screen) {
+    // The bell asks again every minute and whenever the page changes or refreshes, like the web's poll.
+    LaunchedEffect(notifications, app.screen, app.refreshTick) {
         while (notifications != null) {
             notifications.refresh()
             delay(UNREAD_POLL_MS)
@@ -256,7 +255,7 @@ private fun BarFrame(content: @Composable RowScope.() -> Unit) {
 fun HomeTopBar(app: AppController) {
     val shell = LocalShell.current
     BarFrame {
-        Wordmark(Modifier.padding(start = NexusSpace.sm).weight(1f), compact = true)
+        Wordmark(Modifier.padding(start = NexusSpace.sm).weight(1f).refreshAction(app), compact = true)
         NxIconButton(Lucide.Bell, stringResource(Res.string.module_notifications), onClick = { app.navigate(Screen.Module(Destination.NOTIFICATIONS)) }, badge = shell.unread)
         NxIconButton(Lucide.Languages, stringResource(Res.string.shell_switch_language), onClick = {
             app.chooseLanguage(if (app.effectiveLanguage == "he") LanguageChoice.English else LanguageChoice.Hebrew)
@@ -267,7 +266,6 @@ fun HomeTopBar(app: AppController) {
             ThemeChoice.Dark -> Triple(Lucide.Moon, Res.string.shell_theme_dark, ThemeChoice.System)
         }
         NxIconButton(themeIcon, stringResource(themeLabel), onClick = { app.chooseTheme(next) })
-        NxIconButton(Lucide.RefreshCw, stringResource(Res.string.refresh), onClick = { app.refreshAll(manual = true) }, enabled = !app.refreshing, needsServer = false)
         AccountMenu(app)
     }
 }
@@ -297,7 +295,7 @@ private fun AccountMenu(app: AppController) {
  * face, then the page's own actions as icon buttons.
  */
 @Composable
-fun PageTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
+fun PageTopBar(title: String, onBack: (() -> Unit)?, titleModifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     BarFrame {
         if (onBack != null) NxIconButton(Lucide.ArrowLeft, stringResource(Res.string.back), onClick = onBack, mirrorInRtl = true)
         else Box(Modifier.width(NexusSpace.sm))
@@ -307,7 +305,7 @@ fun PageTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowSco
             color = nexusPalette().text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = NexusSpace.xs),
+            modifier = Modifier.weight(1f).padding(horizontal = NexusSpace.xs).then(titleModifier),
         )
         actions()
     }

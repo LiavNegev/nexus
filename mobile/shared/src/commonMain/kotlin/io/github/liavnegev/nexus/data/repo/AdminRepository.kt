@@ -92,8 +92,10 @@ class AdminRepository(private val repo: Repository) {
     suspend fun setRegistration(mode: RegistrationMode): AdminSettings = repo.setRegistrationMode(mode)
 
     suspend fun audit(before: Long? = null, limit: Int = AUDIT_PAGE): List<AuditEntry> =
-        repo.call<AuditAnswer> {
-            raw.get("/admin/audit", buildMap { put("limit", limit.toString()); before?.let { put("before", it.toString()) } })
+        repo.tracked {
+            repo.call<AuditAnswer> {
+                raw.get("/admin/audit", buildMap { put("limit", limit.toString()); before?.let { put("before", it.toString()) } })
+            }
         }.entries
 
     companion object { const val AUDIT_PAGE = 50 }

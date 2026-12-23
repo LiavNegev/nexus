@@ -191,8 +191,14 @@ class Repository(
     /** Forgets every in-memory answer (sign-out). */
     fun clearMemory() { memory.clear(); entryAtMs = Long.MIN_VALUE / 2 }
 
-    /** The next reads go to the server again (a manual refresh, or the server answered a health check). */
-    fun tryOnline() { offline = false }
+    /** The next reads go to the server again, not to memory (a refresh, or the server answered a health check). */
+    fun tryOnline() { offline = false; entryAtMs = Long.MIN_VALUE / 2 }
+
+    /** Counts a load that does not go through [cached] as [inFlight], so a refresh waits for it too. */
+    internal suspend fun <T> tracked(block: suspend () -> T): T {
+        inFlight++
+        try { return block() } finally { inFlight-- }
+    }
 
     /** API root of the address in use right now; read per request, so a switch applies at once. */
     internal val base: String
@@ -315,7 +321,7 @@ class Repository(
         return r.headers.entries.firstOrNull { it.key.equals("set-auth-token", ignoreCase = true) }?.value?.firstOrNull()
     }
 
-    suspend fun adminSettings(): AdminSettings = call { admin.getAdminSettings() }
+    suspend fun adminSettings(): AdminSettings = tracked { call { admin.getAdminSettings() } }
 
     suspend fun setRegistrationMode(mode: RegistrationMode): AdminSettings =
         call { admin.updateAdminSettings(AdminSettingsUpdate(registration = AdminSettingsUpdateRegistration(mode = mode))) }

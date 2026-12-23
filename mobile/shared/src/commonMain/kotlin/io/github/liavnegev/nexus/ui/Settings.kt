@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.api.models.DateFormat
 import io.github.liavnegev.nexus.api.models.EmailChangeResult
@@ -94,8 +95,10 @@ fun SettingsScreen(
     val user = me?.data?.user
 
     Column(Modifier.fillMaxSize()) {
-        PageTopBar(stringResource(Res.string.settings_title), onBack = { app.back() })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
+        PageTopBar(stringResource(Res.string.settings_title), onBack = { app.back() }, titleModifier = Modifier.refreshAction(app))
+        PullRefresh(app, Modifier.weight(1f)) {
+        OnAppRefresh { me?.refresh(); app.recheckServers() }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
             if (repo != null && me != null && user != null) {
                 SectionHeader(stringResource(Res.string.settings_section_account))
                 ProfileCard(app, user.name, user.username)
@@ -148,6 +151,7 @@ fun SettingsScreen(
             NxButton(stringResource(Res.string.settings_sign_out), onClick = { app.signOut() }, variant = NxButtonVariant.Outline, fullWidth = true)
             MutedText(stringResource(Res.string.settings_version, versionName))
         }
+        }
     }
 }
 
@@ -173,7 +177,7 @@ private fun ServersCard(app: AppController) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                 Box(Modifier.size(10.dp).background(led, CircleShape))
                 Column(Modifier.weight(1f)) {
-                    Text(origin, style = MaterialTheme.typography.bodyMedium)
+                    Text(isolateLtr(origin), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         stringResource(
                             when {
@@ -395,6 +399,7 @@ private fun RegistrationCard(app: AppController) {
     val scope = rememberCoroutineScope()
     val settings = remember(repo) { RemoteState(scope) { io.github.liavnegev.nexus.data.Loaded(repo.adminSettings()) } }
     LaunchedEffect(settings) { settings.refresh() }
+    OnAppRefresh { settings.refresh() }
     var note by remember { mutableStateOf<Note?>(null) }
     var busy by remember { mutableStateOf(false) }
     val mode = settings.data?.registration?.mode

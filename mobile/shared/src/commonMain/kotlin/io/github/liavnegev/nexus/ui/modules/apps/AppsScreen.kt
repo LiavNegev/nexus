@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.apps
 
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
@@ -138,7 +139,7 @@ private fun Catalog(all: List<StoreApp>, dockerOk: Boolean, onOpen: (String) -> 
                         AppAvatar(a)
                         Column(Modifier.weight(1f)) {
                             Text(a.name, style = NexusType.cardTitle(a.name))
-                            a.install?.ports?.get("web")?.let { Text(":$it", style = MaterialTheme.typography.bodySmall.merge(io.github.liavnegev.nexus.theme.NexusNumbers), color = nexusPalette().muted) }
+                            a.install?.ports?.get("web")?.let { Text(isolateLtr(":$it"), style = MaterialTheme.typography.bodySmall.merge(io.github.liavnegev.nexus.theme.NexusNumbers), color = nexusPalette().muted) }
                         }
                         StateBadge(a)
                     }

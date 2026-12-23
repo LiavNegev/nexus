@@ -2,6 +2,7 @@
 
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
@@ -61,6 +62,13 @@ internal fun StatsTab(model: NutritionModel, today: String) {
     LaunchedEffect(range) {
         report = null; error = false
         try { report = model.repo.report(range).value } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { error = true }
+    }
+    OnAppRefresh {
+        val asked = range
+        try {
+            val fresh = model.repo.report(asked).value
+            if (asked == range) { report = fresh; error = false }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { if (asked == range && report == null) error = true }
     }
     val prefs = LocalDisplayPrefs.current
     val palette = nexusPalette()

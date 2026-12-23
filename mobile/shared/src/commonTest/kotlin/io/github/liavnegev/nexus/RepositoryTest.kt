@@ -84,6 +84,22 @@ class RepositoryTest {
         assertEquals(2, calls) // a later read (poll, pull to refresh) asks the server
     }
 
+    @Test fun aRefreshRightAfterOpeningAScreenAsksTheServer() = runTest {
+        var calls = 0
+        val r = repo(MockEngine { calls++; respond(ME, HttpStatusCode.OK, JSON_HEADERS) })
+        r.me(); r.markEntry()
+        r.tryOnline() // what every refresh does first
+        r.me()
+        assertEquals(2, calls)
+    }
+
+    @Test fun trackedLoadsCountAsInFlightEvenWhenTheyFail() = runTest {
+        val r = repo(MockEngine { respondError(HttpStatusCode.InternalServerError) })
+        r.tracked { assertEquals(1, r.inFlight) }
+        assertFailsWith<IllegalStateException> { r.tracked { error("x") } }
+        assertEquals(0, r.inFlight)
+    }
+
     @Test fun oldAnswerIsNotServedOnEntry() = runTest {
         var calls = 0
         var now = 1_000L

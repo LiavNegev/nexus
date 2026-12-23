@@ -5,6 +5,7 @@ import io.github.liavnegev.nexus.api.models.TimeFormat
 import io.github.liavnegev.nexus.data.DisplayFormat
 import io.github.liavnegev.nexus.data.DisplayFormat.DurationUnit
 import io.github.liavnegev.nexus.data.DisplayPrefs
+import io.github.liavnegev.nexus.data.isolateLtr
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -15,10 +16,10 @@ class DisplayFormatTest {
     @Test fun clockFollowsTheChosenFormat() {
         assertEquals("07:05", DisplayFormat.clock(7, 5, TimeFormat._24H))
         assertEquals("14:30", DisplayFormat.clock(14, 30, TimeFormat._24H))
-        assertEquals("7:05 AM", DisplayFormat.clock(7, 5, TimeFormat._12H))
-        assertEquals("2:30 PM", DisplayFormat.clock(14, 30, TimeFormat._12H))
-        assertEquals("12:00 AM", DisplayFormat.clock(0, 0, TimeFormat._12H))
-        assertEquals("12:15 PM", DisplayFormat.clock(12, 15, TimeFormat._12H))
+        assertEquals(isolateLtr("7:05 AM"), DisplayFormat.clock(7, 5, TimeFormat._12H))
+        assertEquals(isolateLtr("2:30 PM"), DisplayFormat.clock(14, 30, TimeFormat._12H))
+        assertEquals(isolateLtr("12:00 AM"), DisplayFormat.clock(0, 0, TimeFormat._12H))
+        assertEquals(isolateLtr("12:15 PM"), DisplayFormat.clock(12, 15, TimeFormat._12H))
     }
 
     @Test fun numericDatesMatchTheWebPanel() {
@@ -33,7 +34,7 @@ class DisplayFormatTest {
     @Test fun dateTimeUsesBothChoices() {
         val i = Instant.parse("2026-12-04T14:30:00Z")
         assertEquals("04/12 14:30", DisplayFormat.dateTime(i, DisplayPrefs(), TimeZone.UTC))
-        assertEquals("12/04 2:30 PM", DisplayFormat.dateTime(i, DisplayPrefs(TimeFormat._12H, DateFormat.MDY), TimeZone.UTC))
+        assertEquals("12/04 " + isolateLtr("2:30 PM"), DisplayFormat.dateTime(i, DisplayPrefs(TimeFormat._12H, DateFormat.MDY), TimeZone.UTC))
     }
 
     @Test fun moneyIsGroupedAndPlacedPerLanguage() {

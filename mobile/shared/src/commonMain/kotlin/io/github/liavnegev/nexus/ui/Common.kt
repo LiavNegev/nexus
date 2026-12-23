@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import io.github.liavnegev.nexus.theme.NexusRadius
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -178,15 +180,20 @@ fun Wordmark(modifier: Modifier = Modifier, compact: Boolean = false, byline: Bo
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BrandTile(Modifier.size(if (compact) 32.dp else 36.dp))
             Column {
-                Text(
+                // Always one whole line: on a very narrow screen or with a large font the letters
+                // shrink instead of wrapping or being cut.
+                BasicText(
                     "NEXUS",
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (compact) 18.sp else 22.sp, stepSize = 0.5.sp),
                     style = TextStyle(
                         fontFamily = io.github.liavnegev.nexus.theme.LocalNexusFonts.current.display,
                         fontWeight = FontWeight.Bold,
                         fontSize = if (compact) 18.sp else 22.sp,
-                        letterSpacing = 0.3.em,
+                        letterSpacing = if (compact) 0.2.em else 0.3.em,
+                        color = MaterialTheme.colorScheme.onBackground,
                     ),
-                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 if (byline) Text(
                     "BY LIAV LAB",

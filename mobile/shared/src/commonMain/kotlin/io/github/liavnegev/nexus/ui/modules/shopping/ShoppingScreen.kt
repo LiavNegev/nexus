@@ -2,6 +2,7 @@
 
 package io.github.liavnegev.nexus.ui.modules.shopping
 
+import androidx.compose.foundation.layout.Box
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
@@ -26,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +50,6 @@ import io.github.liavnegev.nexus.data.repo.ShopItemState
 import io.github.liavnegev.nexus.data.repo.ShoppingData
 import io.github.liavnegev.nexus.data.repo.ShoppingRepository
 import io.github.liavnegev.nexus.resources.Res
-import io.github.liavnegev.nexus.resources.loading
 import io.github.liavnegev.nexus.resources.m1_cancel
 import io.github.liavnegev.nexus.resources.m1_save
 import io.github.liavnegev.nexus.resources.module_shopping
@@ -201,7 +200,7 @@ fun ShoppingScreen(ctx: ModuleContext) {
                 modifier = Modifier.padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm),
             )
         }
-        PullToRefreshBox(isRefreshing = model.loading, onRefresh = { model.refresh() }, modifier = Modifier.weight(1f)) {
+        Box(Modifier.weight(1f)) {
             when {
                 data == null && model.loadFailed -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg)) {
                     item { M1ErrorBanner(stringResource(Res.string.shopping_error), onRetry = { model.refresh() }) }

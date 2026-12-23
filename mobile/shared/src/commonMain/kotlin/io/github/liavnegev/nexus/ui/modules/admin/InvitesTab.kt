@@ -2,6 +2,7 @@
 
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import io.github.liavnegev.nexus.ui.kit.NxButton
@@ -61,6 +62,7 @@ internal fun InvitesTab(admin: AdminRepository) {
     val scope = rememberCoroutineScope()
     val invites = remember(admin) { RemoteState(scope) { admin.invites() } }
     LaunchedEffect(invites) { invites.refresh() }
+    OnAppRefresh { invites.refresh() }
     var email by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("member") }
     var days by remember { mutableStateOf("7") }

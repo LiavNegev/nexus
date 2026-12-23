@@ -4,7 +4,6 @@ package io.github.liavnegev.nexus.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,7 +27,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,28 +87,21 @@ fun HomeScreen(app: AppController) {
     val me = remember(repo) { RemoteState(scope) { repo.me() } }
     val tiles = remember(repo) { RemoteState(scope) { repo.briefTiles() } }
     val all = listOf<RemoteState<*>>(me, tiles)
-    // Pull-to-refresh also restarts every card's own timer, so each one asks again at once.
+    // A refresh also restarts every card's own timer, so each one asks again at once.
     var refreshTick by remember { mutableStateOf(0) }
     fun refreshAll() { all.forEach { it.refresh() }; refreshTick++ }
     LaunchedEffect(repo) { all.forEach { it.refresh() } }
-    // The app-wide refresh (5 minutes, back from away, server back, refresh button): silent.
-    val appTick = app.refreshTick
-    val openedAt = remember { appTick }
-    LaunchedEffect(appTick) { if (appTick != openedAt) refreshAll() }
-    // The pull spinner shows only for a pull, not for the silent refreshes.
-    var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(me.data) { me.data?.let { app.applyMe(it) } }
 
     val offline = all.mapNotNull { it.offlineSinceMs }.minOrNull() ?: if (repo.offline) repo.lastOnlineMs else null
     val loading = all.any { it.loading }
-    LaunchedEffect(loading) { if (!loading) pulled = false }
     val nothingYet = all.all { it.data == null }
 
-    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         HomeTopBar(app)
         OfflineBanner(offline)
-        PullToRefreshBox(isRefreshing = pulled && loading, onRefresh = { pulled = true; refreshAll() }, modifier = Modifier.fillMaxSize()) {
+        PullRefresh(app, Modifier.fillMaxSize()) {
+            OnAppRefresh { refreshAll() }
             if (nothingYet && !loading && all.any { it.failed }) {
                 ErrorState(onRetry = ::refreshAll)
             } else {
@@ -158,8 +149,6 @@ fun HomeScreen(app: AppController) {
                 }
             }
         }
-    }
-    if (app.refreshing) io.github.liavnegev.nexus.ui.modules.RefreshCover()
     }
 }
 

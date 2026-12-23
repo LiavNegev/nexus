@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import io.github.liavnegev.nexus.ui.kit.NxButton
@@ -47,8 +48,10 @@ internal fun AuditTab(admin: AdminRepository) {
             loading = true
             try {
                 val page = admin.audit(before)
-                entries = if (before != null) entries.orEmpty() + page else page
-                more = page.size == AdminRepository.AUDIT_PAGE
+                // A reload puts the newest page on top and keeps the older pages already opened.
+                val older = if (before == null) entries.orEmpty().filter { e -> page.isNotEmpty() && e.id < page.last().id } else emptyList()
+                entries = if (before != null) entries.orEmpty() + page else page + older
+                if (older.isEmpty()) more = page.size == AdminRepository.AUDIT_PAGE
                 failed = false
             } catch (e: CancellationException) { throw e }
             catch (e: UnauthorizedException) { }
@@ -57,6 +60,7 @@ internal fun AuditTab(admin: AdminRepository) {
         }
     }
     LaunchedEffect(admin) { load(null) }
+    OnAppRefresh { load(null) }
 
     PageColumn {
         if (failed) ErrorLine(stringResource(Res.string.admin_audit_error))

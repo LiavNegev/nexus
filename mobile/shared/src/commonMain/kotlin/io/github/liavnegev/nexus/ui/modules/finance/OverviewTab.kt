@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import io.github.liavnegev.nexus.data.repo.TRANSACTION_PAGE_SIZE
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.theme.NexusRadius
 import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.ui.icons.Lucide
@@ -93,6 +95,9 @@ internal fun OverviewTab(model: FinanceModel, state: FinanceState, snackbar: Sna
         val page = fetch(0)
         if (page == null) { txFailed = items == null } else { items = page.items; total = page.total; txFailed = false }
     }
+
+    // Not once "load more" was used: the list would jump back to its first page under the reader.
+    OnAppRefresh { if (items.orEmpty().size <= TRANSACTION_PAGE_SIZE) txAttempt++ }
 
     val money = rememberMoney()
     val accountById = state.accounts.associateBy { it.id }
@@ -250,6 +255,7 @@ private fun NetWorthCard(model: FinanceModel, version: String) {
             failed = false
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { failed = true }
     }
+    OnAppRefresh { attempt++ }
     val money = rememberMoney()
     val prefs = LocalDisplayPrefs.current
     val palette = nexusPalette()

@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.admin
 
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ internal fun UsersTab(admin: AdminRepository, myId: String?) {
     val scope = rememberCoroutineScope()
     val users = remember(admin) { RemoteState(scope) { admin.users() } }
     LaunchedEffect(users) { users.refresh() }
+    OnAppRefresh { users.refresh() }
     var error by remember { mutableStateOf<StringResource?>(null) }
     var pending by remember { mutableStateOf<Pair<AdminUser, UserStep>?>(null) }
     var dialogError by remember { mutableStateOf<StringResource?>(null) }

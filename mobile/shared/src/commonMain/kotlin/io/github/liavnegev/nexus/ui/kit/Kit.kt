@@ -53,6 +53,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import io.github.liavnegev.nexus.theme.LocalNexusFonts
 import io.github.liavnegev.nexus.theme.NexusRadius
 import io.github.liavnegev.nexus.theme.NexusSpace
@@ -299,6 +303,55 @@ fun <T> NxSegmented(
                     .semantics { role = Role.RadioButton; this.selected = on }
                     .padding(horizontal = NexusSpace.lg, vertical = 6.dp),
             )
+        }
+    }
+}
+
+/** The font scale (at most 1) at which the widest of [widths] fits [available]; all options share it. */
+internal fun fitScale(widths: List<Int>, available: Int): Float {
+    val widest = widths.maxOrNull() ?: 0
+    return if (widest <= available || widest == 0) 1f else available.coerceAtLeast(0).toFloat() / widest
+}
+
+/**
+ * The same pill group as a page's tab row: full width, every tab equally wide, always one line.
+ * When the longest label does not fit its tab (narrow phone, large font), all labels shrink
+ * together, so they stay one size.
+ */
+@Composable
+fun <T> NxTabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val p = nexusPalette()
+    val shape = RoundedCornerShape(24.dp)
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gap = 2.dp
+        val sidePad = 4.dp
+        val tab = (maxWidth - gap * 2 - gap * (options.size - 1)) / options.size
+        val room = with(LocalDensity.current) { (tab - sidePad * 2).roundToPx() }
+        val scale = fitScale(options.map { measurer.measure(it.second, style, softWrap = false, maxLines = 1).size.width }, room - 1)
+        val labelStyle = if (scale == 1f) style else style.copy(fontSize = style.fontSize * scale, letterSpacing = style.letterSpacing * scale)
+        Row(
+            Modifier.fillMaxWidth().clip(shape).border(1.dp, p.border, shape).background(p.surface).padding(gap),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            options.forEach { (value, label) ->
+                val on = value == selected
+                Text(
+                    label,
+                    style = labelStyle,
+                    color = if (on) p.text else p.muted,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.weight(1f)
+                        .clip(CircleShape)
+                        .then(if (on) Modifier.background(p.surface2).border(1.dp, p.border, CircleShape) else Modifier)
+                        .clickable { onSelect(value) }
+                        .semantics { role = Role.Tab; this.selected = on }
+                        .padding(horizontal = sidePad, vertical = 6.dp),
+                )
+            }
         }
     }
 }
