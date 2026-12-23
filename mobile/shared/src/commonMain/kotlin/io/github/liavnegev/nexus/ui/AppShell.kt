@@ -255,7 +255,10 @@ private fun BarFrame(content: @Composable RowScope.() -> Unit) {
 fun HomeTopBar(app: AppController) {
     val shell = LocalShell.current
     BarFrame {
-        Wordmark(Modifier.padding(start = NexusSpace.sm).weight(1f).refreshAction(app), compact = true)
+        // The box takes the free room; the lockup (always left-to-right inside) sits at its reading start.
+        Box(Modifier.padding(horizontal = NexusSpace.sm).weight(1f), contentAlignment = Alignment.CenterStart) {
+            Wordmark(Modifier.refreshAction(app), compact = true)
+        }
         NxIconButton(Lucide.Bell, stringResource(Res.string.module_notifications), onClick = { app.navigate(Screen.Module(Destination.NOTIFICATIONS)) }, badge = shell.unread)
         NxIconButton(Lucide.Languages, stringResource(Res.string.shell_switch_language), onClick = {
             app.chooseLanguage(if (app.effectiveLanguage == "he") LanguageChoice.English else LanguageChoice.Hebrew)

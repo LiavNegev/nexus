@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import io.github.liavnegev.nexus.ui.kit.FitText
 import io.github.liavnegev.nexus.data.repo.TRANSACTION_PAGE_SIZE
 import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.theme.NexusRadius
@@ -400,10 +401,8 @@ private fun Figure(label: String, value: String, modifier: Modifier, color: andr
     val p = nexusPalette()
     Column(modifier) {
         Text(label, style = NexusType.label, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            value, style = MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = color ?: p.text,
-        )
+        // An amount is never cut: it shrinks to its third of the card.
+        FitText(value, MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), color = color ?: p.text)
     }
 }
 

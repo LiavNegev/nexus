@@ -293,4 +293,4 @@ internal fun ServerCardTitle(text: String) = Text(text, style = io.github.liavne
  * A size such as "15.3 GB" kept left-to-right inside Hebrew text; without the isolate the bidi
  * algorithm shows it as "GB 15.3". The web does the same with a `dir="ltr"` span.
  */
-internal fun ltrBytes(bytes: Double?): String = isolateLtr(formatBytes(bytes))
+internal fun ltrBytes(bytes: Double?): String = isolateLtr(formatBytes(bytes).replace(' ', '\u00A0'))

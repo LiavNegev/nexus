@@ -151,7 +151,8 @@ fun CalendarScreen(ctx: ModuleContext) {
     ) {
         SharedBanner(access)
         Box(Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+            // The bottom padding lets the last card scroll clear of the floating button.
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = NexusSpace.lg, end = NexusSpace.lg, top = NexusSpace.lg, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                 when {
                     data == null -> item {
                         if (model.loadFailed) M1ErrorBanner(stringResource(Res.string.calendar_err_network), onRetry = { model.refresh() })

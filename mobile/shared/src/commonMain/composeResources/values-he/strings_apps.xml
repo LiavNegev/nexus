@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="apps_subtitle">אפליקציות שנבדקו ומותקנות בלחיצה על השרת שלך. כל אחת רצה בקונטיינר משלה, והנתונים שלה נשמרים תחת \u2066/opt/panel-apps\u2069.</string>
+    <string name="apps_subtitle">אפליקציות שנבדקו ומותקנות בלחיצה על השרת שלך. כל אחת רצה בקונטיינר משלה, והנתונים שלה נשמרים תחת \u2066/\u2060opt/\u2060panel-\u2060apps\u2069.</string>
     <string name="apps_tab_store">חנות</string>
     <string name="apps_tab_installed">מותקנות (%1$d)</string>
     <string name="apps_docker_down">אין חיבור ל-Docker כרגע, ולכן ההמלצות חסרות.</string>

@@ -285,7 +285,7 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
         }
 
         if (anyCap) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                 if (caps.pause) NxButton(stringResource(Res.string.printer_pause), { act(RunPrinterActionRequest.Action.PAUSE) }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Pause)
                 if (caps.resume) NxButton(stringResource(Res.string.printer_resume), { act(RunPrinterActionRequest.Action.RESUME) }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Play)
                 if (caps.stop) NxButton(stringResource(Res.string.printer_stop), { confirmStop = true }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Square)

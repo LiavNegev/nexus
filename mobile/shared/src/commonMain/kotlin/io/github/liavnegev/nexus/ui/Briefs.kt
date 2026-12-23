@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.FlowRow
+import io.github.liavnegev.nexus.ui.kit.FitText
 import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.api.models.Brief
 import io.github.liavnegev.nexus.api.models.BriefFigure
@@ -227,6 +229,7 @@ fun BriefBody(brief: Brief) {
 }
 
 // ------------------------------------------------------------------ module bodies
+// Label and value share a line while they fit; in a half-width card the value moves to the next one.
 
 private fun JsonObject?.obj(key: String) = this?.get(key) as? JsonObject
 private fun JsonObject?.arr(key: String) = (this?.get(key) as? JsonArray).orEmpty()
@@ -294,16 +297,16 @@ private fun ServerBody(brief: Brief) {
     listOf("cpu", "ram", "disk").forEach { key ->
         val f = brief.figure(key) ?: return@forEach
         val pct = f.value
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(figureLabel(brief.module, key), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(figureLabel(brief.module, key), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = NexusSpace.sm))
             Text(figureText(f), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
         }
         Meter(pct?.div(100), warn = pct != null && pct > RESOURCE_HIGH_PCT)
     }
     val uptime = brief.figure("uptime")
     val containers = brief.details.obj("containers")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        uptime?.let { Text(figureLabel(brief.module, "uptime") + " " + figureText(it), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers)) }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        uptime?.let { Text(figureLabel(brief.module, "uptime") + " " + figureText(it), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), modifier = Modifier.padding(end = NexusSpace.sm)) }
         Text(
             if (containers == null) stringResource(Res.string.brief_server_docker_down)
             else stringResource(Res.string.brief_server_containers, (containers.num("running") ?: 0.0).toInt().toString(), (containers.num("stopped") ?: 0.0).toInt().toString()),
@@ -332,8 +335,8 @@ private fun FinanceBody(brief: Brief) {
         verticalArrangement = Arrangement.spacedBy(NexusSpace.xs),
     ) {
         brief.figures.forEach { f ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(figureLabel(brief.module, f.key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(figureLabel(brief.module, f.key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = NexusSpace.sm))
                 Text(if (hidden) "••••••" else figureText(f), style = MaterialTheme.typography.titleMedium.merge(NexusNumbers))
             }
         }
@@ -345,7 +348,7 @@ private fun FinanceBody(brief: Brief) {
 private fun NutritionBody(brief: Brief) {
     val calories = brief.figure("calories")
     if (calories != null) {
-        Text(figureText(calories), style = NexusType.kpi.copy(fontSize = 26.sp, lineHeight = 30.sp))
+        FitText(figureText(calories), NexusType.kpi.copy(fontSize = 26.sp, lineHeight = 30.sp))
         val goal = calories.max
         if (goal != null && goal > 0) {
             Meter(calories.value?.div(goal), warn = false)
@@ -412,7 +415,7 @@ private fun printerState(state: String): String = stringResource(
 private fun BigFigure(module: BriefModule, f: BriefFigure) {
     Column {
         Muted(figureLabel(module, f.key))
-        Text(figureText(f), style = MaterialTheme.typography.headlineSmall.merge(NexusNumbers))
+        FitText(figureText(f), MaterialTheme.typography.headlineSmall.merge(NexusNumbers))
     }
 }
 

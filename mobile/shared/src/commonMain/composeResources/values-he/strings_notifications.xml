@@ -15,8 +15,8 @@
     <string name="notif_server_container_oom">הקונטיינר %1$s נהרג כי נגמר לו הזיכרון</string>
     <string name="notif_server_container_restart_loop">הקונטיינר %1$s מופעל מחדש שוב ושוב (%2$d פעמים ב-10 דקות)</string>
     <string name="notif_server_container_unhealthy">בדיקת התקינות של %1$s נכשלת</string>
-    <string name="notif_server_disk_not_mounted">הדיסק %1$s לא היה מחובר כשהפאנל עלה, ולכן הפאנל ואולי גם קונטיינרים אחרים רואים במקומו תיקייה ריקה בדיסק המערכת. צריך להפעיל מחדש את הקונטיינרים שמשתמשים בו.</string>
-    <string name="notif_server_disk_full">הדיסק %1$s מלא ב-%2$s%</string>
+    <string name="notif_server_disk_not_mounted">הדיסק \u2068%1$s\u2069 לא היה מחובר כשהפאנל עלה, ולכן הפאנל ואולי גם קונטיינרים אחרים רואים במקומו תיקייה ריקה בדיסק המערכת. צריך להפעיל מחדש את הקונטיינרים שמשתמשים בו.</string>
+    <string name="notif_server_disk_full">הדיסק \u2068%1$s\u2069 מלא ב-%2$s%</string>
     <string name="notif_server_image_updates_one">יש גרסה חדשה ל-%1$s</string>
     <string name="notif_server_image_updates_other">יש גרסאות חדשות ל-%1$d קונטיינרים: %2$s</string>
     <string name="notif_shopping_items_due_one">כדאי לבדוק אם נגמר: %1$s</string>

@@ -231,7 +231,7 @@ private fun FinishBar(model: ShoppingModel, data: ShoppingData, inCart: Int) {
                     stringResource(Res.string.shopping_remaining, ShoppingLogic.onListCount(data) - inCart, inCart),
                     style = MaterialTheme.typography.labelLarge.merge(NexusNumbers),
                 )
-                MutedText(stringResource(Res.string.shopping_finish_hint), maxLines = 1)
+                MutedText(stringResource(Res.string.shopping_finish_hint), maxLines = 3)
             }
             NxButton(stringResource(Res.string.shopping_finish, inCart), { model.run { finish() } }, enabled = !model.busy && model.pending.isEmpty(), icon = Lucide.Check)
         }

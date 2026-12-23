@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BidiTest {
-    private fun marked(s: String) = isolateCode(s).replace('\u2066', '<').replace('\u2069', '>')
+    private fun marked(s: String) = isolateCode(s).replace('\u2066', '<').replace('\u2069', '>').replace("\u2060", "")
 
     @Test fun pathsAndAddressesBecomeLtrIslandsWithoutTheSentencePunctuation() {
         assertEquals("התיקייה היא </srv/data/media/music>.", marked("התיקייה היא /srv/data/media/music."))
