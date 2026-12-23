@@ -1,4 +1,5 @@
 import "server-only";
+import { stackIconFor, type AppIcon } from "@panel/core/app-icons";
 import { listContainers, type ContainerInfo } from "@panel/core/docker";
 import { containersWithUpdates } from "@panel/core/image-updates-store";
 import { HOST_STATE_KEY, type HostState } from "@panel/core/server-metrics";
@@ -19,6 +20,8 @@ export interface ServerOverview {
   /** Latest host reading published by the worker; null before its first sample. */
   host: HostState | null;
   containers: ContainerView[];
+  /** Logo per stack (project name), for clients that do not share the web's icon rules (the Android app). */
+  stackIcons: Record<string, AppIcon>;
   /** False when the Docker API could not be reached. */
   dockerOk: boolean;
   generatedAt: string;
@@ -65,7 +68,18 @@ export async function getServerOverview(): Promise<ServerOverview> {
         updateAvailable: updates.has(c.name),
       };
     }),
+    stackIcons: stackIcons(containers ?? []),
   };
+}
+
+function stackIcons(containers: ContainerInfo[]): Record<string, AppIcon> {
+  const projects = [...new Set(containers.map((c) => c.project))].filter((project) => project !== null);
+  return Object.fromEntries(
+    projects.flatMap((project) => {
+      const icon = stackIconFor(project, containers.filter((c) => c.project === project));
+      return icon ? [[project, icon]] : [];
+    }),
+  );
 }
 
 export const HISTORY_RANGES = {

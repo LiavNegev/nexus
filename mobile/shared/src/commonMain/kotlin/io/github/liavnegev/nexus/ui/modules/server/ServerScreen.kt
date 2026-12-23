@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.ui.ContainerLogo
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
@@ -195,7 +196,10 @@ private fun Dashboard(
         groups.forEach { (project, items) ->
             NxCard {
                 if (sort == SortMode.Stack) {
-                    Text(project ?: stringResource(Res.string.server_standalone), style = io.github.liavnegev.nexus.theme.NexusType.label, color = palette.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
+                        project?.let { data.stackIcons[it] }?.let { ContainerLogo(it, project, 18.dp) }
+                        Text(project ?: stringResource(Res.string.server_standalone), style = io.github.liavnegev.nexus.theme.NexusType.label, color = palette.muted)
+                    }
                     NxDivider()
                 }
                 items.forEachIndexed { i, c ->
@@ -301,7 +305,8 @@ private fun healthLabel(h: String) = stringResource(
 @Composable
 private fun ContainerRow(c: ContainerView, busy: Boolean, onAction: (ContainerView, ContainerAction) -> Unit, onOpen: () -> Unit) {
     val palette = nexusPalette()
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
+        ContainerLogo(c.icon, c.name, 28.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(c.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(c.image, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

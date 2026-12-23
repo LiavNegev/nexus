@@ -3,7 +3,7 @@
 import { ArrowUpCircle } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
-import { appIconFor } from "@panel/core/app-icons";
+import { stackIconFor } from "@panel/core/app-icons";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppIconView } from "@/components/app-icon";
 import { SegmentedMeter } from "@/components/segmented-meter";
@@ -252,19 +252,9 @@ function groupByProject(containers: ContainerView[]): [string | null, ContainerV
   return [...groups.entries()].sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)));
 }
 
-/**
- * A logo for a whole stack: the panel's own icon for its stack, the app's logo
- * when the stack is named after one ("immich"), or the shared logo when every
- * container in it runs the same app. Otherwise nothing.
- */
 function StackIcon({ project, containers }: { project: string | null; containers: ContainerView[] }) {
-  if (!project) return null;
-  if (containers.some((c) => c.protected)) return <AppIconView icon={{ kind: "icon", slug: "home-panel" }} size={18} />;
-  const byName = appIconFor({ image: project, name: project });
-  if (byName.kind === "icon") return <AppIconView icon={byName} size={18} />;
-  const first = containers[0]?.icon;
-  if (first?.kind === "icon" && containers.every((c) => c.icon.kind === "icon" && c.icon.slug === first.slug)) return <AppIconView icon={first} size={18} />;
-  return null;
+  const icon = stackIconFor(project, containers);
+  return icon && <AppIconView icon={icon} size={18} />;
 }
 
 function ContainerRow({ container: c, onChanged }: { container: ContainerView; onChanged: () => Promise<void> }) {

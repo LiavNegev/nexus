@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.ui.ContainerLogo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,7 +78,8 @@ fun ContainerDetail(
         val since = if (container.state == "running" && container.startedAt != null)
             parse(container.startedAt)?.let { stringResource(Res.string.server_started, formatInstant(it)) }
         else container.finishedAt?.let { parse(it) }?.let { stringResource(Res.string.server_stopped, formatInstant(it)) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
+            ContainerLogo(container.icon, container.name, 44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ContainerStatus(container)
                 if (since != null) MutedText(since)

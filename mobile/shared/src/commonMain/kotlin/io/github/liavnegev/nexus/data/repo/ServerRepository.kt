@@ -22,6 +22,10 @@ data class HostState(
     val disks: List<HostDisk> = emptyList(),
 )
 
+/** The server's logo choice: an app logo ([slug]) or an emoji ([value]). */
+@Serializable
+data class AppIcon(val kind: String = "", val slug: String? = null, val value: String? = null)
+
 @Serializable
 data class ContainerView(
     val id: String,
@@ -38,6 +42,7 @@ data class ContainerView(
     val restartPolicy: String = "no",
     val ports: List<String> = emptyList(),
     @SerialName("protected") val isProtected: Boolean = false,
+    val icon: AppIcon? = null,
     val storeApp: String? = null,
     val cpuPct: Double? = null,
     val memUsed: Double? = null,
@@ -48,6 +53,7 @@ data class ContainerView(
 data class ServerOverview(
     val host: HostState? = null,
     val containers: List<ContainerView> = emptyList(),
+    val stackIcons: Map<String, AppIcon> = emptyMap(),
     val dockerOk: Boolean = true,
     val generatedAt: String = "",
 )

@@ -11,6 +11,7 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "brand:icons": "node brand/build-icons.mjs",
+    "brand:app-logos": "node brand/build-app-logos.mjs",
     "test": "vitest run",
     "db:generate": "pnpm --filter @panel/db generate",
     "db:migrate": "pnpm --filter @panel/db migrate",

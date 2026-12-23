@@ -121,6 +121,13 @@ cp androidApp/build/outputs/apk/debug/androidApp-debug.apk ../dist/nexus-debug.a
 * The first build takes several minutes. Later builds are much faster.
 * `dist/` is ignored by git.
 
+### App logos
+
+The logos in the app store and on the Server page are inside the APK (about 250 KB), so they show without a
+connection and the phone never asks another site for them. They are made from the web's logos. After adding a logo in
+`apps/web/public/app-icons/`, run `pnpm brand:app-logos` and build a new APK; `pnpm test` fails if one is missing. Until
+the phone has that APK, a new app shows its first letter.
+
 ### 4.2 Release build
 
 Use the publish script (section 5). It runs the tests, builds the signed release APK and

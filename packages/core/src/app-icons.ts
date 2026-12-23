@@ -1,6 +1,6 @@
 // Which logo to show for a Docker container, from its image and name. Core only
 // returns a slug; each client decides where the picture comes from (the web app
-// serves /app-icons/<slug>.svg, a mobile app can bundle its own copies).
+// serves /app-icons/<slug>.svg, the Android app bundles copies: `pnpm brand:app-logos`).
 //
 // The logos are from homarr-labs/dashboard-icons (Apache-2.0) and remain the
 // trademarks of their projects.
@@ -147,4 +147,18 @@ export function appIconFor(container: { image: string; name: string; ownPanel?: 
   const haystack = `${repository} ${container.name.toLowerCase()}`;
   const hint = EMOJI_HINTS.find(([, pattern]) => pattern.test(haystack));
   return { kind: "emoji", value: hint?.[0] ?? "📦" };
+}
+
+/**
+ * A logo for a whole stack: the panel's own icon for its stack, the app's logo
+ * when the stack is named after one ("immich"), or the shared logo when every
+ * container in it runs the same app. Otherwise nothing.
+ */
+export function stackIconFor(project: string | null, containers: { protected: boolean; icon: AppIcon }[]): AppIcon | null {
+  if (!project) return null;
+  if (containers.some((c) => c.protected)) return { kind: "icon", slug: "home-panel" };
+  const byName = appIconFor({ image: project, name: project });
+  if (byName.kind === "icon") return byName;
+  const first = containers[0]?.icon;
+  return first?.kind === "icon" && containers.every((c) => c.icon.kind === "icon" && c.icon.slug === first.slug) ? first : null;
 }
