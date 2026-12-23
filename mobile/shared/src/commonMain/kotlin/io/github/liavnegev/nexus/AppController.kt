@@ -99,8 +99,8 @@ class AppController(
      * Keeping the data fresh without empty screens (the web's components/live-data.tsx). Each
      * bump of [refreshTick] makes the open page reload its data silently (ModuleScaffold's
      * onRefresh, Home's cards): every REFRESH_EVERY_MS while the app is in front, on coming back
-     * after AWAY_MS, when the server answers again after being out of reach, and from the refresh
-     * button ([refreshing] then covers the page with the page loader until the data is in).
+     * after AWAY_MS, when the server answers again after being out of reach, and on
+     * pull-to-refresh ([refreshing] then shows the page loader until the data is in; PullRefresh.kt).
      */
     var refreshTick by mutableIntStateOf(0)
         private set
@@ -199,13 +199,18 @@ class AppController(
         if (manual && refreshing) return
         repo.tryOnline()
         lastRefreshMs = now()
+        if (manual) refreshing = true // before the tick: pages read it to tell a pull from a silent refresh
         refreshTick++
         if (!manual) return
-        refreshing = true
         scope.launch {
             val start = now()
             delay(150) // let the page start its reads
-            while (repo.inFlight > 0 && now() - start < MANUAL_REFRESH_CAP_MS) delay(50)
+            // Done when no read has run for two looks in a row: one read may start the next.
+            var quiet = 0
+            while (quiet < 2 && now() - start < MANUAL_REFRESH_CAP_MS) {
+                quiet = if (repo.inFlight > 0) 0 else quiet + 1
+                delay(50)
+            }
             val left = MANUAL_REFRESH_MIN_MS - (now() - start)
             if (left > 0) delay(left)
             refreshing = false

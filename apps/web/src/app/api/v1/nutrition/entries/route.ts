@@ -13,6 +13,9 @@ export function POST(request: Request) {
     const db = getDb();
 
     // A saved, base or built-in food brings its own values; typed values are for free entries.
+    // One exception: a saved food's unit can change after it was logged ("33 g" becomes "1 scoop"),
+    // while the recent list still offers it the old way. The food's values do not fit that unit, so
+    // the ones the screen showed (sent in `per`, already checked as plausible) are logged.
     let per = body.per;
     let foodId = body.foodId ?? null;
     let builtinKey = body.builtinKey ?? null;
@@ -39,14 +42,12 @@ export function POST(request: Request) {
     } else if (foodId) {
       const food = await ownsFood(db, access.ownerId, foodId);
       if (!food) return badRequest("unknown_food", 404);
-      if (food.unit !== body.unit) return badRequest("unit_mismatch");
-      per = food;
+      if (food.unit === body.unit) per = food;
       builtinKey = null;
     } else if (builtinKey) {
       const food = getBuiltinFood(builtinKey);
       if (!food) return badRequest("unknown_food", 404);
-      if (food.unit !== body.unit) return badRequest("unit_mismatch");
-      per = food;
+      if (food.unit === body.unit) per = food;
       emoji = body.emoji ?? food.emoji;
     }
     if (body.saveFood && !foodId && !baseFoodId) {

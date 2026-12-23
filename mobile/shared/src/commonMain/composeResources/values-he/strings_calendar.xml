@@ -4,7 +4,6 @@
     <string name="calendar_today">היום</string>
     <string name="calendar_previous">הקודם</string>
     <string name="calendar_next">הבא</string>
-    <string name="calendar_sync">סנכרון עכשיו</string>
     <string name="calendar_new_event">אירוע חדש</string>
     <string name="calendar_edit_event">עריכת אירוע</string>
     <string name="calendar_event_details">פרטי אירוע</string>

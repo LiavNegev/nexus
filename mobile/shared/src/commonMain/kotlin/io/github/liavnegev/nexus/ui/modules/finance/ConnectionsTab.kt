@@ -5,12 +5,12 @@ package io.github.liavnegev.nexus.ui.modules.finance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.FlowRow
 import io.github.liavnegev.nexus.theme.NexusRadius
 import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.ui.icons.Lucide
@@ -150,9 +150,11 @@ private fun ConnectionCard(c: FinanceConnection, run: suspend (suspend () -> Fin
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                NxButton(stringResource(Res.string.finance_sync_now), { scope.launch { run { model.repo.syncNow(c.id) } } }, variant = NxButtonVariant.Outline, enabled = !c.working, icon = Lucide.RefreshCw, modifier = Modifier.weight(1f, fill = false))
-                NxButton(stringResource(Res.string.finance_update_login), { editing = true }, variant = NxButtonVariant.Outline, modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.weight(1f))
+                // Whole labels: the second button moves under the first when both do not fit.
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                    NxButton(stringResource(Res.string.finance_sync_now), { scope.launch { run { model.repo.syncNow(c.id) } } }, variant = NxButtonVariant.Outline, enabled = !c.working, icon = Lucide.RefreshCw)
+                    NxButton(stringResource(Res.string.finance_update_login), { editing = true }, variant = NxButtonVariant.Outline)
+                }
                 NxIconButton(Lucide.Trash2, stringResource(Res.string.finance_delete) + ": " + c.label, onClick = { confirmDelete = true }, tint = palette.muted)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {

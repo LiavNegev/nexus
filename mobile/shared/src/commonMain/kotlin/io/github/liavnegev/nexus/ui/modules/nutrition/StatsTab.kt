@@ -2,6 +2,8 @@
 
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
+import io.github.liavnegev.nexus.ui.kit.FitText
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
@@ -61,6 +63,13 @@ internal fun StatsTab(model: NutritionModel, today: String) {
     LaunchedEffect(range) {
         report = null; error = false
         try { report = model.repo.report(range).value } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { error = true }
+    }
+    OnAppRefresh {
+        val asked = range
+        try {
+            val fresh = model.repo.report(asked).value
+            if (asked == range) { report = fresh; error = false }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { if (asked == range && report == null) error = true }
     }
     val prefs = LocalDisplayPrefs.current
     val palette = nexusPalette()
@@ -178,7 +187,7 @@ internal fun StatsTab(model: NutritionModel, today: String) {
 private fun Tile(label: String, value: String, detail: String?, modifier: Modifier) {
     NxCard(modifier, spacing = 4.dp) {
         Text(label, style = NexusType.label, color = nexusPalette().muted)
-        Text(value, style = NexusType.cardTitle(value).merge(NexusNumbers).copy(fontSize = 22.sp, lineHeight = 28.sp))
+        FitText(value, NexusType.cardTitle(value).merge(NexusNumbers).copy(fontSize = 22.sp, lineHeight = 28.sp))
         if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
     }
 }

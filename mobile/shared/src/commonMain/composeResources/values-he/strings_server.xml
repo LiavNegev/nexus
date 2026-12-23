@@ -56,7 +56,7 @@
     <string name="server_confirm_restart_body">השירות לא יהיה זמין לכמה שניות.</string>
     <string name="server_action_failed">הפעולה נכשלה.</string>
     <string name="server_protected">חלק מהפאנל עצמו, לא ניתן לשליטה מכאן</string>
-    <string name="server_image">אימג\'</string>
+    <string name="server_image">אימג'</string>
     <string name="server_ports">פורטים</string>
     <string name="server_restart_policy">מדיניות הפעלה מחדש</string>
     <string name="server_stack">Stack</string>
@@ -68,7 +68,7 @@
     <string name="server_logs_count">%1$d מתוך %2$d שורות</string>
     <string name="server_logs_error">טעינת הלוגים נכשלה.</string>
     <string name="server_update_available">עדכון זמין</string>
-    <string name="server_update_title">יש גרסה חדשה לאימג\' של הקונטיינר</string>
+    <string name="server_update_title">יש גרסה חדשה לאימג' של הקונטיינר</string>
     <string name="server_update_in_store">הקונטיינר הותקן מהחנות, אז מעדכנים אותו משם בלחיצה.</string>
     <string name="server_update_by_hand">הקונטיינר הותקן ידנית, אז מעדכנים אותו בשרת עצמו: docker compose pull ואז docker compose up -d בתיקייה שלו.</string>
     <string name="server_open_store">לעדכון בחנות</string>

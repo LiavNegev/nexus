@@ -11,6 +11,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import io.github.liavnegev.nexus.ui.kit.FitText
+import io.github.liavnegev.nexus.data.repo.TRANSACTION_PAGE_SIZE
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.theme.NexusRadius
 import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.ui.icons.Lucide
@@ -93,6 +96,9 @@ internal fun OverviewTab(model: FinanceModel, state: FinanceState, snackbar: Sna
         val page = fetch(0)
         if (page == null) { txFailed = items == null } else { items = page.items; total = page.total; txFailed = false }
     }
+
+    // Not once "load more" was used: the list would jump back to its first page under the reader.
+    OnAppRefresh { if (items.orEmpty().size <= TRANSACTION_PAGE_SIZE) txAttempt++ }
 
     val money = rememberMoney()
     val accountById = state.accounts.associateBy { it.id }
@@ -250,6 +256,7 @@ private fun NetWorthCard(model: FinanceModel, version: String) {
             failed = false
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { failed = true }
     }
+    OnAppRefresh { attempt++ }
     val money = rememberMoney()
     val prefs = LocalDisplayPrefs.current
     val palette = nexusPalette()
@@ -287,11 +294,11 @@ private fun NetWorthCard(model: FinanceModel, version: String) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.finance_nw_assets), style = NexusType.label, color = palette.muted)
-                Text(money.exact(latest.assets), style = MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold))
+                FitText(money.exact(latest.assets), MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold))
             }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.finance_nw_liabilities), style = NexusType.label, color = palette.muted)
-                Text(money.exact(latest.liabilities), style = MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), color = if (latest.liabilities > 0) palette.danger else palette.text)
+                FitText(money.exact(latest.liabilities), MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), color = if (latest.liabilities > 0) palette.danger else palette.text)
             }
         }
         if (hasLiabilities) {
@@ -394,10 +401,8 @@ private fun Figure(label: String, value: String, modifier: Modifier, color: andr
     val p = nexusPalette()
     Column(modifier) {
         Text(label, style = NexusType.label, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            value, style = MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = color ?: p.text,
-        )
+        // An amount is never cut: it shrinks to its third of the card.
+        FitText(value, MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), color = color ?: p.text)
     }
 }
 

@@ -20,7 +20,7 @@ import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
-import io.github.liavnegev.nexus.ui.modules.shared.ChipChoice
+import io.github.liavnegev.nexus.ui.kit.NxTabs
 import io.github.liavnegev.nexus.ui.modules.shared.FailedBlock
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -38,14 +38,14 @@ fun AdminScreen(ctx: ModuleContext) {
     LaunchedEffect(repo) { try { myId = repo.me().value.user.id } catch (e: CancellationException) { throw e } catch (e: Exception) { } }
     ModuleScaffold(ctx, title = stringResource(Res.string.module_admin)) {
         Column(Modifier.padding(horizontal = NexusSpace.lg).padding(top = NexusSpace.sm)) {
-            ChipChoice(AdminTab.entries, tab, {
-                stringResource(when (it) {
+            NxTabs(AdminTab.entries.map {
+                it to stringResource(when (it) {
                     AdminTab.Users -> Res.string.admin_tab_users
                     AdminTab.Invites -> Res.string.admin_tab_invites
                     AdminTab.Audit -> Res.string.admin_tab_audit
                     AdminTab.Settings -> Res.string.admin_tab_settings
                 })
-            }) { tab = it }
+            }, tab, { tab = it })
         }
         when (tab) {
             AdminTab.Users -> UsersTab(admin, myId)

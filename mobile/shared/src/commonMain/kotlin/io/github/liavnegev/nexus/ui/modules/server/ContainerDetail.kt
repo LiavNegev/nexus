@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.ui.ContainerLogo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
+import io.github.liavnegev.nexus.ui.OnAppRefresh
 import io.github.liavnegev.nexus.data.repo.ContainerAction
 import io.github.liavnegev.nexus.data.repo.ContainerView
 import io.github.liavnegev.nexus.data.repo.LogLine
@@ -45,7 +47,6 @@ import io.github.liavnegev.nexus.ui.kit.MutedText
 import io.github.liavnegev.nexus.ui.kit.NxButton
 import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
 import io.github.liavnegev.nexus.ui.kit.NxCard
-import io.github.liavnegev.nexus.ui.kit.NxIconButton
 import io.github.liavnegev.nexus.ui.kit.NxTextField
 import io.github.liavnegev.nexus.ui.kit.SectionHeader
 import io.github.liavnegev.nexus.ui.formatInstant
@@ -77,7 +78,8 @@ fun ContainerDetail(
         val since = if (container.state == "running" && container.startedAt != null)
             parse(container.startedAt)?.let { stringResource(Res.string.server_started, formatInstant(it)) }
         else container.finishedAt?.let { parse(it) }?.let { stringResource(Res.string.server_stopped, formatInstant(it)) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md), verticalAlignment = Alignment.CenterVertically) {
+            ContainerLogo(container.icon, container.name, 44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ContainerStatus(container)
                 if (since != null) MutedText(since)
@@ -134,6 +136,8 @@ private fun LogViewer(server: ServerRepository, name: String) {
     var failed by remember(name) { mutableStateOf(false) }
     var reload by remember(name) { mutableStateOf(0) }
 
+    // Not following: a pull reads the log again.
+    OnAppRefresh { reload++ }
     LaunchedEffect(name, follow, reload) {
         do {
             try { lines = parseLogLines(server.logs(name)); failed = false }
@@ -152,7 +156,6 @@ private fun LogViewer(server: ServerRepository, name: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = follow, onCheckedChange = { follow = it })
         Text(stringResource(Res.string.server_logs_follow), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (!follow) NxIconButton(Lucide.RefreshCw, stringResource(Res.string.refresh), { reload++ })
     }
     NxTextField(
         value = filter, onValueChange = { filter = it }, singleLine = true,

@@ -9,7 +9,7 @@
     <string name="printer_unauthorized_hint">Reconnect Home Assistant in the Smart home page.</string>
     <string name="printer_not_set_up_viewer">The printer is not set up yet. Only its owner can set it up.</string>
     <string name="printer_setup_title">Connect your 3D printer</string>
-    <string name="printer_setup_intro">Nexus shows your Bambu Lab printer through Home Assistant. It only reads the printer\'s entities and never changes printer or Home Assistant settings.</string>
+    <string name="printer_setup_intro">Nexus shows your Bambu Lab printer through Home Assistant. It only reads the printer's entities and never changes printer or Home Assistant settings.</string>
     <string name="printer_setup_find">Find printer</string>
     <string name="printer_setup_finding">Searching…</string>
     <string name="printer_setup_none">No Bambu printer found in Home Assistant. Install the Bambu Lab (ha-bambulab) integration first, then try again.</string>

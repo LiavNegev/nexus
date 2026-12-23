@@ -1,7 +1,7 @@
 package io.github.liavnegev.nexus.ui.modules.finance
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -104,7 +104,8 @@ fun LineChart(
                     }
                     .pointerInput(ref) {
                         val padLeft = labelW + 8.dp.toPx()
-                        detectDragGestures { change, _ ->
+                        // Sideways only, so a scroll or pull-to-refresh can start on the chart too.
+                        detectHorizontalDragGestures { change, _ ->
                             val w = size.width - padLeft
                             val v = xMin + ((change.position.x - padLeft) / w).coerceIn(0f, 1f) * (xMax - xMin)
                             picked = ref.indices.minByOrNull { abs(ref[it].x - v) }

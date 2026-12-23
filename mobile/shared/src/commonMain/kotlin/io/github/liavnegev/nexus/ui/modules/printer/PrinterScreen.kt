@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.modules.printer
 
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.Image
@@ -257,8 +258,8 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
         }
         Stat(stringResource(Res.string.printer_time_left), timeLeft)
         Stat(stringResource(Res.string.printer_layer_label), s.layer?.let { "${it.current ?: 0} / ${it.total ?: 0}" } ?: "–")
-        Stat(stringResource(Res.string.printer_nozzle), "${fmt1(s.temperatures.nozzle?.current)}° / ${fmt1(s.temperatures.nozzle?.target)}°")
-        Stat(stringResource(Res.string.printer_bed), "${fmt1(s.temperatures.bed?.current)}° / ${fmt1(s.temperatures.bed?.target)}°")
+        Stat(stringResource(Res.string.printer_nozzle), isolateLtr("${fmt1(s.temperatures.nozzle?.current)}° / ${fmt1(s.temperatures.nozzle?.target)}°"))
+        Stat(stringResource(Res.string.printer_bed), isolateLtr("${fmt1(s.temperatures.bed?.current)}° / ${fmt1(s.temperatures.bed?.target)}°"))
 
         if (s.ams.isNotEmpty()) {
             Text(stringResource(Res.string.printer_ams), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -284,7 +285,7 @@ private fun StatusCard(s: PrinterStatus, printer: PrinterRepository, scope: kotl
         }
 
         if (anyCap) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
                 if (caps.pause) NxButton(stringResource(Res.string.printer_pause), { act(RunPrinterActionRequest.Action.PAUSE) }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Pause)
                 if (caps.resume) NxButton(stringResource(Res.string.printer_resume), { act(RunPrinterActionRequest.Action.RESUME) }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Play)
                 if (caps.stop) NxButton(stringResource(Res.string.printer_stop), { confirmStop = true }, variant = NxButtonVariant.Outline, enabled = !busy, icon = Lucide.Square)

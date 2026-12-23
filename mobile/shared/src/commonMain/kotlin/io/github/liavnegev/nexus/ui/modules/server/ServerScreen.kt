@@ -1,10 +1,14 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import io.github.liavnegev.nexus.ui.ContainerLogo
+import io.github.liavnegev.nexus.ui.kit.FitText
+import io.github.liavnegev.nexus.data.isolateLtr
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -171,7 +175,7 @@ private fun Dashboard(
                     if (i > 0) androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = NexusSpace.xs))
                     val pct = if (d.total > 0) d.used / d.total * 100 else 0.0
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else d.label, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                        Text(if (d.label == "root") stringResource(Res.string.server_disk_root) else isolateLtr(d.label), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                         if (!d.notMounted) Text(formatPercent(pct), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers))
                     }
                     if (d.notMounted) Text(stringResource(Res.string.server_disk_not_mounted), color = palette.danger, style = MaterialTheme.typography.bodySmall)
@@ -195,7 +199,10 @@ private fun Dashboard(
         groups.forEach { (project, items) ->
             NxCard {
                 if (sort == SortMode.Stack) {
-                    Text(project ?: stringResource(Res.string.server_standalone), style = io.github.liavnegev.nexus.theme.NexusType.label, color = palette.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
+                        project?.let { data.stackIcons[it] }?.let { ContainerLogo(it, project, 18.dp) }
+                        Text(project ?: stringResource(Res.string.server_standalone), style = io.github.liavnegev.nexus.theme.NexusType.label, color = palette.muted)
+                    }
                     NxDivider()
                 }
                 items.forEachIndexed { i, c ->
@@ -259,7 +266,7 @@ private fun Tile(modifier: Modifier, label: String, value: String, detail: Strin
         Text(label, style = io.github.liavnegev.nexus.theme.NexusType.label, color = nexusPalette().muted)
         // A long value (uptime "7 d 4 h") steps down a size so it stays on one line in a half-width tile.
         val kpi = io.github.liavnegev.nexus.theme.NexusType.kpi
-        Text(value, style = if (value.length > 6) kpi.copy(fontSize = 24.sp, lineHeight = 28.sp) else kpi, maxLines = 1, softWrap = false)
+        FitText(value, if (value.length > 6) kpi.copy(fontSize = 24.sp, lineHeight = 28.sp) else kpi)
         if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = nexusPalette().muted)
         if (meter != null) SegmentedMeter(meter, "$label $value", min = min, max = max, warnAt = warnAt, dangerAt = dangerAt)
     }
@@ -302,14 +309,18 @@ private fun healthLabel(h: String) = stringResource(
 private fun ContainerRow(c: ContainerView, busy: Boolean, onAction: (ContainerView, ContainerAction) -> Unit, onOpen: () -> Unit) {
     val palette = nexusPalette()
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ContainerLogo(c.icon, c.name, 28.dp)
+        // No gap before the buttons: their round touch areas already leave one, and the text needs the room.
+        Column(Modifier.weight(1f).padding(start = NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(c.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(c.image, style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             ContainerStatus(c)
             if (c.updateAvailable) Text(stringResource(Res.string.server_update_available), style = MaterialTheme.typography.labelMedium, color = palette.accentInk)
-            Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                Text(stringResource(Res.string.server_cpu) + " " + formatPercent(c.cpuPct, 1), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
-                Text(stringResource(Res.string.server_memory) + " " + ltrBytes(c.memUsed), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
+            // A figure never breaks inside: when the two do not fit side by side, memory takes its own line.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                val style = MaterialTheme.typography.bodySmall.merge(NexusNumbers)
+                Text(stringResource(Res.string.server_cpu) + " " + formatPercent(c.cpuPct, 1), style = style, color = palette.muted, maxLines = 1, softWrap = false)
+                Text(stringResource(Res.string.server_memory) + " " + ltrBytes(c.memUsed), style = style, color = palette.muted, maxLines = 1, softWrap = false)
             }
         }
         ContainerButtons(c, busy, onAction)

@@ -7,7 +7,7 @@
     <string name="tasks_delete">Delete</string>
     <string name="tasks_delete_confirm">Delete this task? It is deleted from Google Tasks too.</string>
     <string name="tasks_delete_list">Delete list</string>
-    <string name="tasks_delete_list_confirm">Delete the list \"%1$s\" and all its tasks? It is deleted from Google Tasks too.</string>
+    <string name="tasks_delete_list_confirm">Delete the list "%1$s" and all its tasks? It is deleted from Google Tasks too.</string>
     <string name="tasks_due">Due date</string>
     <string name="tasks_no_due">No date</string>
     <string name="tasks_edit">Edit</string>

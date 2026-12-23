@@ -15,7 +15,7 @@
     <string name="smarthome_connect_url">כתובת Home Assistant</string>
     <string name="smarthome_connect_url_help">הכתובת שבה פותחים את Home Assistant, עם הפורט וללא נתיב.</string>
     <string name="smarthome_connect_token">אסימון גישה ארוך-טווח</string>
-    <string name="smarthome_connect_token_help">ב-Home Assistant פתחו את הפרופיל ← לשונית אבטחה, גללו עד \"אסימוני גישה ארוכי טווח\", לחצו \"צור אסימון\", תנו לו שם Nexus והעתיקו אותו לכאן. הוא מוצג פעם אחת בלבד.</string>
+    <string name="smarthome_connect_token_help">ב-Home Assistant פתחו את הפרופיל ← לשונית אבטחה, גללו עד "אסימוני גישה ארוכי טווח", לחצו "צור אסימון", תנו לו שם Nexus והעתיקו אותו לכאן. הוא מוצג פעם אחת בלבד.</string>
     <string name="smarthome_connect_submit">בדיקה וחיבור</string>
     <string name="smarthome_connect_saving">בודק…</string>
     <string name="smarthome_err_invalid_url">הכתובת צריכה להיראות כמו http://192.168.1.10:8123, בלי נתיב.</string>

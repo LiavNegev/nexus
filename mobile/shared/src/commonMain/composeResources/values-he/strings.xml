@@ -2,12 +2,12 @@
 <resources>
     <string name="app_name">Nexus</string>
     <string name="setup_title">התחברות לשרת</string>
-    <string name="setup_hint">הזינו את כתובת השרת, למשל 192.168.1.100:3080 או nexus.example.ts.net. האפליקציה תוסיף לבד https:// או http://.</string>
+    <string name="setup_hint">הזינו את כתובת השרת, למשל 192.168.1.100:3080 או nexus.example.ts.net. האפליקציה תוסיף לבד \u2066https://\u2069 או \u2066http://\u2069.</string>
     <string name="setup_address">כתובת השרת</string>
     <string name="setup_connect">התחברות</string>
     <string name="setup_checking">בודק את השרת…</string>
     <string name="setup_error_invalid">הזינו כתובת תקינה, למשל 192.168.1.100:3080</string>
-    <string name="setup_error_http">http:// מותר רק לכתובות ברשת הביתית או ב-Tailscale. לכל כתובת אחרת השתמשו ב-https://.</string>
+    <string name="setup_error_http">\u2066http://\u2069 מותר רק לכתובות ברשת הביתית או ב-Tailscale. לכל כתובת אחרת השתמשו ב-\u2066https://\u2069.</string>
     <string name="setup_error_unreachable">לא ניתן להגיע לשרת. בדקו את הכתובת ואת הרשת או ה-VPN.</string>
     <string name="setup_error_not_nexus">הכתובת ענתה, אך זה לא נראה כשרת Nexus.</string>
     <string name="signin_title">התחברות</string>
@@ -111,9 +111,9 @@
     <string name="brief_private_show">לחצו כדי להציג את הסכומים</string>
     <string name="brief_private_hide">לחצו כדי להסתיר את הסכומים</string>
     <string name="brief_unit_kcal">קק״ל</string>
-    <string name="brief_dur_days">%1$s י׳</string>
-    <string name="brief_dur_hours">%1$s ש׳</string>
-    <string name="brief_dur_minutes">%1$s ד׳</string>
+    <string name="brief_dur_days">%1$s\u00A0י׳</string>
+    <string name="brief_dur_hours">%1$s\u00A0ש׳</string>
+    <string name="brief_dur_minutes">%1$s\u00A0ד׳</string>
     <string name="brief_calendar_today">היום</string>
     <string name="brief_calendar_tomorrow">מחר</string>
     <string name="brief_calendar_all_day">כל היום</string>
@@ -192,7 +192,7 @@
     <string name="settings_password_reason_personal">היא כוללת את השם, שם המשתמש או האימייל שלכם.</string>
     <string name="settings_time_format">שעה</string>
     <string name="settings_time_24">24 שעות (14:30)</string>
-    <string name="settings_time_12">12 שעות (2:30 PM)</string>
+    <string name="settings_time_12">12 שעות (\u20662:30 PM\u2069)</string>
     <string name="settings_date_format">תאריכים מספריים</string>
     <string name="settings_date_dmy">יום / חודש / שנה</string>
     <string name="settings_date_mdy">חודש / יום / שנה</string>
