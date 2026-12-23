@@ -2,15 +2,12 @@ package io.github.liavnegev.nexus.ui.modules.apps
 
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +32,7 @@ import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.AppLogo
 import io.github.liavnegev.nexus.ui.LocalUiLanguage
 import io.github.liavnegev.nexus.ui.icons.Lucide
 import io.github.liavnegev.nexus.ui.kit.MutedText
@@ -159,13 +157,9 @@ internal fun categoryLabel(c: String?) = stringResource(
     },
 )
 
-/** The app's first letter on a round tile (no icon library; the web draws the real logo). */
+/** The app's logo, as on the web. */
 @Composable
-internal fun AppAvatar(a: StoreApp, size: Int = 40) {
-    Box(Modifier.size(size.dp).background(nexusPalette().surface2, CircleShape), contentAlignment = Alignment.Center) {
-        Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-    }
-}
+internal fun AppAvatar(a: StoreApp, size: Int = 40) = AppLogo(a.icon, a.name, size.dp)
 
 /** Working / status / update / elsewhere / recommended (the web's StateBadge) as plain coloured text. */
 @Composable

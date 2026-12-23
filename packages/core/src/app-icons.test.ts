@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { APP_ICON_SLUGS, appIconFor, imageRepository } from "./app-icons";
+import { APP_ICON_SLUGS, appIconFor, imageRepository, stackIconFor, type AppIcon } from "./app-icons";
 
 describe("imageRepository", () => {
   it.each([
@@ -56,5 +56,30 @@ describe("appIconFor", () => {
     const folder = fileURLToPath(new URL("../../../apps/web/public/app-icons/", import.meta.url));
     const missing = APP_ICON_SLUGS.filter((slug) => !existsSync(`${folder}${slug}.svg`));
     expect(missing).toEqual([]);
+  });
+
+  it("has a bundled logo in the Android app for every slug (run `pnpm brand:app-logos`)", () => {
+    const folder = fileURLToPath(new URL("../../../mobile/shared/src/commonMain/composeResources/drawable/", import.meta.url));
+    const missing = [...APP_ICON_SLUGS, "home-panel"].filter((slug) => !existsSync(`${folder}app_logo_${slug.replaceAll("-", "_")}.webp`));
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("stackIconFor", () => {
+  const box = (slug: string | null, own = false) => ({
+    protected: own,
+    icon: (slug ? { kind: "icon", slug } : { kind: "emoji", value: "📦" }) as AppIcon,
+  });
+
+  it("prefers the panel icon, then the stack name, then a logo all containers share", () => {
+    expect(stackIconFor("home-panel", [box("postgres", true)])).toEqual({ kind: "icon", slug: "home-panel" });
+    expect(stackIconFor("immich", [box("postgres"), box("valkey")])).toEqual({ kind: "icon", slug: "immich" });
+    expect(stackIconFor("games", [box("minecraft"), box("minecraft")])).toEqual({ kind: "icon", slug: "minecraft" });
+  });
+
+  it("gives nothing for mixed stacks and loose containers", () => {
+    expect(stackIconFor("mixed", [box("sonarr"), box("radarr")])).toBeNull();
+    expect(stackIconFor("mixed", [box(null)])).toBeNull();
+    expect(stackIconFor(null, [box("sonarr")])).toBeNull();
   });
 });
