@@ -5,22 +5,20 @@ import { cn } from "@/lib/cn";
 import { ReloadButton } from "./reload-button";
 
 /*
- * Page skeletons for the routes' loading.tsx files. Next.js shows a loading.tsx while the page's
- * server data is on its way and swaps in the real page the moment it is ready (no added delay).
+ * Page skeletons, one per route (a skeleton.tsx next to each page.tsx), shown by deferPage (lib/defer-page.tsx)
+ * only when the page is not ready within 200 ms; the real page replaces it the moment it is ready.
  *
- * Timing is pure CSS (globals.css, "Loading states"), so it works the same on a first load before
- * any script has run and on in-app navigation:
- *   - 0-200 ms: nothing new is drawn (nx-delayed), so a fast page never flashes a skeleton;
- *   - 200 ms-10 s: the skeleton, in the shape of the real page, breathing softly;
- *   - after 10 s: the skeleton steps aside for "taking too long" and a reload button.
- * A load that fails outright is handled by the error.tsx files, not here.
+ * After 10 s the skeleton steps aside for "taking too long" and a reload button. That timer is pure
+ * CSS (globals.css, "Loading states"), so it also runs before any script has loaded. A load that
+ * fails outright is handled by the error.tsx files, not here.
  */
 export function PageLoading({ children, className }: { children: ReactNode; className?: string }) {
   const t = useTranslations("loading");
   return (
-    <div role="status" aria-live="polite" className={cn("nx-delayed", className)}>
+    <div role="status" aria-live="polite">
       <span className="sr-only">{t("label")}</span>
-      <div aria-hidden className="nx-until-timeout">
+      {/* The page's own layout classes (gaps, max width) go on the shapes, not on this wrapper. */}
+      <div aria-hidden className={cn("nx-until-timeout", className)}>
         {children}
       </div>
       <div className="nx-after-timeout">

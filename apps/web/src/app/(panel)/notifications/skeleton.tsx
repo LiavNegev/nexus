@@ -1,7 +1,7 @@
 import { Bone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // Notifications: title with "mark all read", then one card per notification.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-5">
       <TitleBone actions={1} />

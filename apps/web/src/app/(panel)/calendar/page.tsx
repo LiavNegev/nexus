@@ -7,6 +7,8 @@ import { OWN_INSTANCE } from "@/lib/instance";
 import { requireModulePage } from "@/lib/module-page";
 import { connectHrefFor } from "../tasks/connect-href";
 import { CalendarApp } from "./calendar-app";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations())("modules.calendar.name") };
@@ -14,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const FLASH_ERRORS = new Set(["denied", "state", "exchange", "no_client"]);
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ error?: string; instance?: string; tasksInstance?: string }> }) {
+async function CalendarPage({ searchParams }: { searchParams: Promise<{ error?: string; instance?: string; tasksInstance?: string }> }) {
   const { error, instance, tasksInstance } = await searchParams;
   const { user, access, view } = await requireModulePage("calendar", instance);
   // The side panel shows the viewer's OWN tasks unless a shared tasks instance is asked for
@@ -29,3 +31,6 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     />
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(CalendarPage, <Skeleton />);

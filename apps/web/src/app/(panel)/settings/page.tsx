@@ -12,6 +12,8 @@ import { DisplaySection } from "./display-section";
 import { GoogleLink } from "./google-link";
 import { RegistrationSection } from "./registration-section";
 import { TwoFactorSettings } from "./two-factor-settings";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations())("nav.settings") };
@@ -20,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 type Search = { email?: string | string[] };
 
 /** Everything a person can change about their own account, plus (admins only) who may register. */
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
+async function SettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await requireUser();
   const t = await getTranslations("settings");
   const tGoogle = await getTranslations("auth.google");
@@ -97,3 +99,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     </div>
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(SettingsPage, <Skeleton />);

@@ -1,7 +1,7 @@
 import { Bone, GridBone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // App store: title, search, the installed apps, then the catalogue grid.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-6">
       <TitleBone />

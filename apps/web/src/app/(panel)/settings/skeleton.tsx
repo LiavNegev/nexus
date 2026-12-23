@@ -1,7 +1,7 @@
 import { Bone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // Settings: account, display and security sections, each a heading over cards.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex max-w-2xl flex-col gap-8">
       <TitleBone />

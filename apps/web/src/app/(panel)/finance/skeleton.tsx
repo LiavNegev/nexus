@@ -1,7 +1,7 @@
 import { ChartBone, KpiBone, ListBone, PageLoading, TabsBone, TitleBone } from "@/components/page-loading";
 
 // Finance overview: tabs, the KPI tiles, the net-worth/cash-flow charts, recent transactions.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-5">
       <TitleBone actions={1} />

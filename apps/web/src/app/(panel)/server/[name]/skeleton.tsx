@@ -1,7 +1,7 @@
 import { CardBone, ChartBone, KpiBone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // One container: name with start/stop/restart, its numbers, its chart and its log.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-6">
       <TitleBone actions={3} />

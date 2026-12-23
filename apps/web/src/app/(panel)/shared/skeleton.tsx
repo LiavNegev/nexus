@@ -1,7 +1,7 @@
 import { Bone, GridBone, ListBone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // Shared area: "shared with me" cards, then "shared by me" rows.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-8">
       <TitleBone subtitle />

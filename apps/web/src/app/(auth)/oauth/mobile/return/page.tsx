@@ -2,6 +2,8 @@ import { mobileIntentUrl, mobileRedirect, parseReturnParams } from "@panel/core/
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "../../../skeleton";
 
 // The URL holds a one-time code, so the browser must not send it on as a Referer.
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false } };
@@ -11,7 +13,7 @@ export const metadata: Metadata = { referrer: "no-referrer", robots: { index: fa
  * that follows a form POST, so the decision route lands here and the user taps a link, which is a
  * fresh gesture. Every link is built from validated values only (never echoed raw from the query).
  */
-export default async function MobileReturnPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function MobileReturnPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const t = await getTranslations("mobileAuth");
   const params = parseReturnParams(await searchParams);
   if (!params) {
@@ -43,3 +45,6 @@ export default async function MobileReturnPage({ searchParams }: { searchParams:
     </Card>
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(MobileReturnPage, <Skeleton />);

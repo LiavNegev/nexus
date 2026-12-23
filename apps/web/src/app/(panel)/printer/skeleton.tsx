@@ -1,7 +1,7 @@
 import { Bone, KpiBone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // Printer: the status card (camera/image, job name, progress bar) and the temperatures.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-3">
       <TitleBone />

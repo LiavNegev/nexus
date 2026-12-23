@@ -4,12 +4,14 @@ import { getTranslations } from "next-intl/server";
 import { getFinanceState } from "@/lib/finance-api";
 import { requireModulePage } from "@/lib/module-page";
 import { FinanceApp } from "./finance-app";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations())("modules.finance.name") };
 }
 
-export default async function FinancePage({ searchParams }: { searchParams: Promise<{ tab?: string; instance?: string }> }) {
+async function FinancePage({ searchParams }: { searchParams: Promise<{ tab?: string; instance?: string }> }) {
   const { tab, instance } = await searchParams;
   const { access, view } = await requireModulePage("finance", instance);
   return (
@@ -23,3 +25,6 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     />
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(FinancePage, <Skeleton />);

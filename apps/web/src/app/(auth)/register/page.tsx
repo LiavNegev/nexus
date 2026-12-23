@@ -7,9 +7,11 @@ import { Card } from "@/components/ui";
 import { countUsers } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/session";
 import { RegisterForm } from "./register-form";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "../skeleton";
 
 /** Public page, shown only while the admin has registration open; otherwise a plain "closed" notice. */
-export default async function RegisterPage() {
+async function RegisterPage() {
   if (await getCurrentUser()) redirect("/");
   if ((await countUsers()) === 0) redirect("/setup");
   const t = await getTranslations("auth.register");
@@ -26,3 +28,6 @@ export default async function RegisterPage() {
   }
   return <RegisterForm />;
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(RegisterPage, <Skeleton />);

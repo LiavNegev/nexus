@@ -1,7 +1,7 @@
 import { Bone, PageLoading, TabsBone, TitleBone } from "@/components/page-loading";
 
 // Smart home: share button on the end side, then a grid of device tiles.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-3">
       <div className="flex justify-end">

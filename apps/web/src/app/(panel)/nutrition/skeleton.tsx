@@ -1,7 +1,7 @@
 import { Bone, CardBone, PageLoading, TabsBone, TitleBone } from "@/components/page-loading";
 
 // Nutrition day: tabs and day picker, the totals card with macro bars, one card per meal.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-5">
       <TitleBone actions={1} />

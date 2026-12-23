@@ -1,7 +1,7 @@
 import { Bone, ListBone, PageLoading, TabsBone, TitleBone } from "@/components/page-loading";
 
 // Shopping: title with share/store-mode buttons, the add-item field, then the list.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-5">
       <TitleBone actions={2} />

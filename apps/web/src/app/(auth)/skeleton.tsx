@@ -1,7 +1,7 @@
 import { Bone, PageLoading } from "@/components/page-loading";
 
 // Sign-in, sign-up, setup and invite pages: the brand stays (layout), the form card loads.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading>
       <div className="card flex flex-col gap-4 p-5">

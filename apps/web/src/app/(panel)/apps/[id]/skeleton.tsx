@@ -1,7 +1,7 @@
 import { Bone, CardBone, PageLoading } from "@/components/page-loading";
 
 // One app: icon, name and install button, then its description and settings.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-6">
       <div className="flex items-center gap-4">

@@ -1,7 +1,7 @@
 import { Bone, CardBone, KpiBone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // Dashboard: greeting, the brief cards, then the shortcut chips and KPI tiles (components/briefs).
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-6">
       <TitleBone subtitle />

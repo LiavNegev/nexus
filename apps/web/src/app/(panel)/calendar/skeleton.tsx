@@ -1,7 +1,7 @@
 import { Bone, ListBone, PageLoading, TabsBone, TitleBone } from "@/components/page-loading";
 
 // Calendar: title and toolbar, the month grid, and the tasks panel beside it on wide screens.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-5">
       <TitleBone actions={2} />

@@ -1,7 +1,7 @@
 import { ChartBone, KpiBone, ListBone, PageLoading, TitleBone } from "@/components/page-loading";
 
 // Server: the four gauges, the history charts, then the container list.
-export default function Loading() {
+export default function Skeleton() {
   return (
     <PageLoading className="flex flex-col gap-8">
       <TitleBone />

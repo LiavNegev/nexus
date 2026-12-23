@@ -5,11 +5,13 @@ import { SharedBanner } from "@/components/shared-banner";
 import { requireModulePage } from "@/lib/module-page";
 import { connectHrefFor } from "./connect-href";
 import { TasksPanel } from "./tasks-panel";
+import { deferPage } from "@/lib/defer-page";
+import Skeleton from "./skeleton";
 
 export const metadata: Metadata = { title: "Tasks" };
 
 /** Standalone Tasks page: for people who only got Tasks shared, and as a direct link. */
-export default async function TasksPage({ searchParams }: { searchParams: Promise<{ instance?: string; list?: string }> }) {
+async function TasksPage({ searchParams }: { searchParams: Promise<{ instance?: string; list?: string }> }) {
   const { instance, list } = await searchParams;
   const { user, view } = await requireModulePage("tasks", instance);
   const t = await getTranslations("modules.tasks");
@@ -24,3 +26,6 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     </div>
   );
 }
+
+// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
+export default deferPage(TasksPage, <Skeleton />);
