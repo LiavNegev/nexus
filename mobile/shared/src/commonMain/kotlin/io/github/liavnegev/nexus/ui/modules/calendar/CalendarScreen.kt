@@ -94,24 +94,30 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
+import io.github.liavnegev.nexus.ui.rememberFlag
+import io.github.liavnegev.nexus.ui.choice
+import io.github.liavnegev.nexus.ui.LocalViewState
 
 private const val REFRESH_MS = 10_000L
 private const val IMPORT_POLL_MS = 3_000L
+private const val VIEW_KEY = "calendar.view"
 
 /** Native Calendar page (ADR-025): agenda and month views, events, calendars, Google connection. */
 @Composable
 fun CalendarScreen(ctx: ModuleContext) {
     val scope = rememberCoroutineScope()
+    val views = LocalViewState.current
     val model = remember(ctx.instanceId) {
         val repo = ctx.repo!!
         // Due dates are drawn into the calendar only for the viewer's own tasks on their own calendar.
-        CalendarModel(scope, CalendarRepository(repo, ctx.instanceId), if (ctx.instanceId == null) TasksRepository(repo, null) else null)
+        CalendarModel(scope, CalendarRepository(repo, ctx.instanceId), if (ctx.instanceId == null) TasksRepository(repo, null) else null,
+            initialView = views.choice(VIEW_KEY, CalView.Agenda, CalView.entries), onView = { views?.put(VIEW_KEY, it.name) })
     }
     val access = rememberM1Access(ctx)
     val prefs = LocalDisplayPrefs.current
     androidx.compose.runtime.SideEffect { model.weekStart = prefs.weekStart }
-    var hideRoutines by rememberSaveable { mutableStateOf(true) }
-    var showTasks by rememberSaveable { mutableStateOf(true) }
+    var hideRoutines by rememberFlag("calendar.hideRoutines", true)
+    var showTasks by rememberFlag("calendar.showTasks", true)
     var target by remember { mutableStateOf<EventTarget?>(null) }
 
     LaunchedEffect(model) { model.refresh() }

@@ -3,10 +3,11 @@
 import type { ShoppingData } from "@panel/core/shopping-store";
 import { CloudOff, Store, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ShareButton } from "@/components/share-button";
 import { SharedBanner } from "@/components/shared-banner";
 import { Button } from "@/components/ui";
+import { useRemembered, useRememberedFlag } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { isOwner, type InstanceView } from "@/lib/instance";
 import { CatalogView } from "./catalog-view";
@@ -50,8 +51,10 @@ export function ShoppingApp({ initial, view }: { initial: ShoppingData; view: In
   const t = useTranslations("shopping");
   const tModule = useTranslations("modules.shopping");
   const shopping = useShopping(initial, view);
-  const [tab, setTab] = useState<Tab>("list");
-  const [storeMode, setStoreMode] = useState(false);
+  // Per list: your own and each one shared with you keep their own tab and store mode.
+  const list = view.instanceId ?? "own";
+  const [tab, setTab] = useRemembered<Tab>(`shopping.tab.${list}`, "list", shopping.readOnly ? READ_ONLY_TABS : TABS);
+  const [storeMode, setStoreMode] = useRememberedFlag(`shopping.store.${list}`, false);
   useWakeLock(storeMode);
 
   return (
@@ -60,7 +63,7 @@ export function ShoppingApp({ initial, view }: { initial: ShoppingData; view: In
         <h1 className="type-page-title">{storeMode ? t("storeMode") : tModule("name")}</h1>
         <div className="flex flex-wrap gap-2">
           {isOwner(view) && <ShareButton module="shopping" />}
-          <Button variant={storeMode ? "outline" : "primary"} onClick={() => setStoreMode((on) => !on)}>
+          <Button variant={storeMode ? "outline" : "primary"} onClick={() => setStoreMode(!storeMode)}>
             {storeMode ? <X aria-hidden className="size-4" /> : <Store aria-hidden className="size-4" />}
             {storeMode ? t("exitStoreMode") : t("storeMode")}
           </Button>

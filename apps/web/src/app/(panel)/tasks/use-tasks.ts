@@ -2,7 +2,9 @@
 
 import type { TaskListView, TaskView } from "@panel/core/google-tasks";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { dropUrlChoice } from "@/components/use-remembered";
 import { withInstance } from "@/lib/instance";
+import { readView, writeView } from "@/lib/view-state";
 
 export type TasksError = "not_connected" | "scope_missing" | "not_found" | "google_error" | "invalid_body" | "failed" | "network" | "timeout" | "rate_limited";
 
@@ -70,8 +72,14 @@ function usePolling(run: () => void, ms: number, enabled: boolean, restartKey = 
   }, [ms, enabled, restartKey]);
 }
 
+/** The first wanted list that still exists (a link's, then the last one open), else the first list. */
+export function openList(lists: readonly TaskListView[], wanted: readonly (string | null | undefined)[]): string | null {
+  return wanted.find((id) => id && lists.some((list) => list.id === id)) ?? lists[0]?.id ?? null;
+}
+
 /** Task lists and the tasks of the selected list, refreshed while the tab is visible. */
 export function useTasks(instanceId: string | null, showCompleted: boolean, initialListId?: string) {
+  const listKey = `tasks.list.${instanceId ?? "own"}`;
   const [lists, setLists] = useState<TaskListView[] | null>(null);
   const [connected, setConnected] = useState(true);
   const [listId, setListId] = useState<string | null>(null);
@@ -101,8 +109,18 @@ export function useTasks(instanceId: string | null, showCompleted: boolean, init
     loadOk();
     setConnected(reply.data.connected);
     setLists(reply.data.lists);
-    setListId((current) => (current && reply.data.lists.some((list) => list.id === current) ? current : (reply.data.lists.find((list) => list.id === initialListId)?.id ?? reply.data.lists[0]?.id ?? null)));
-  }, [instanceId, initialListId, loadOk]);
+    setListId((current) => (current && reply.data.lists.some((list) => list.id === current) ? current : openList(reply.data.lists, [initialListId, readView(listKey)])));
+  }, [instanceId, initialListId, listKey, loadOk]);
+
+  /** The user opens a list: it is the one shown on the next visit too. */
+  const selectList = useCallback(
+    (id: string) => {
+      setListId(id);
+      writeView(listKey, id);
+      dropUrlChoice("list");
+    },
+    [listKey],
+  );
 
   const loadTasks = useCallback(async () => {
     const { listId: id, showCompleted: completed } = latest.current;
@@ -127,7 +145,7 @@ export function useTasks(instanceId: string | null, showCompleted: boolean, init
     lists,
     connected,
     listId,
-    selectList: setListId,
+    selectList,
     // Tasks of another list or filter are not shown while the new ones load.
     tasks: tasks && tasks.listId === listId && tasks.showCompleted === showCompleted ? tasks.items : null,
     setTasks: (update: (items: TaskView[]) => TaskView[]) => setTasks((current) => (current ? { ...current, items: update(current.items) } : current)),

@@ -394,6 +394,19 @@ first APK: the app must do everything the web panel does, without opening the br
    the server's service-account file the push is off and the periodic check still works.
    Release signing key lives outside the repo (`~/.config/nexus/`).
 
+**ADR-026 The app remembers where you were; one bottom bar for every language (2026-12-23).** Owner's request.
+- **Modes.** Each screen's tab, filter, open list and view switch is saved on the device (web: `localStorage`
+  through `components/use-remembered.ts`; Android: the `view` store through `ui/Remembered.kt`), never on the
+  server. A saved value that no longer exists shows the default. Not saved on purpose: search text, the date being
+  looked at (calendar and nutrition open on today), open dialogs.
+- **Last screen.** Reopened less than 3 hours after the last use: the last screen, else Home. The time counts from
+  the last use, not from opening the screen. Web: applies to a new tab or app launch at `/`; a refresh or a link to
+  a page stays on that page, and a browser tab left open is never moved. A screen this account can no longer open
+  falls back to its module, then Home.
+- **Sign-out** (and an ended session) clears all of it. Shopping check-offs waiting for a connection are kept.
+- **Bottom bar.** Always laid out right to left with Home on the far right, in every language; only the labels are
+  translated. The desktop sidebar follows the language as before.
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

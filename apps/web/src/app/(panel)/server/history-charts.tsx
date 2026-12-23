@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { LineChart } from "@/components/line-chart";
 import { Card } from "@/components/ui";
+import { useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { formatBytes, formatPercent } from "@/lib/format";
 import type { Breakdown, HistoryRange } from "@/lib/server-data";
@@ -14,7 +15,7 @@ const RANGES: HistoryRange[] = ["1h", "24h", "7d"];
 /** CPU and memory over time, for the host or for one container. */
 export function HistoryCharts({ container, cpuMax }: { container?: string; cpuMax?: number }) {
   const t = useTranslations("server");
-  const [range, setRange] = useState<HistoryRange>("24h");
+  const [range, setRange] = useRemembered<HistoryRange>(container ? "server.container.range" : "server.range", "24h", RANGES);
   const points = useHistory(range, container);
   // Host charts only: a tapped point shows which containers used what at that moment.
   const [selected, setSelected] = useState<number | null>(null);

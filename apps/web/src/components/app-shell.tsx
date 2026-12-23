@@ -11,6 +11,7 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { themes, type Theme } from "@/lib/theme";
 import { BrandLockup } from "./brand-lockup";
+import { LastScreen } from "./last-screen";
 import { clearSavedData, LiveData, useLiveData } from "./live-data";
 import { ModuleIcon } from "./module-icon";
 import { PageLoaderMark } from "./nexus-mark";
@@ -60,6 +61,7 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
 
   return (
     <LiveData hrefs={screens}>
+    <LastScreen screens={screens} />
     {/* data-nx-shell marks a signed-in app page: only those are saved for offline use (public/sw.js). */}
     <div className="flex min-h-dvh" data-nx-shell="">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-e border-border bg-surface desk:flex">
@@ -220,17 +222,19 @@ function NavLink({
 /**
  * The phone's bottom bar: five tabs fit the screen and the rest are a swipe away. A soft
  * fade on an edge says there is more that way; the open page's tab is kept in view.
+ *
+ * The bar has one arrangement in every language, the Hebrew one: Home on the far right, the rest
+ * to its left. It is always laid out right to left (`dir` on the nav), whatever the page's
+ * direction, so only the labels change with the language and the bar never moves.
  */
 function MobileBar({ pathname, label, children }: { pathname: string; label: string; children: ReactNode }) {
-  // A language switch flips the direction without changing the path: measure again then too.
-  const locale = useLocale();
   const scroller = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ before: false, after: false });
 
   const measure = useCallback(() => {
     const element = scroller.current;
     if (!element) return;
-    // In Hebrew scrollLeft runs from 0 to negative numbers; its size is what counts.
+    // Right to left, scrollLeft runs from 0 to negative numbers; its size is what counts.
     const position = Math.abs(element.scrollLeft);
     const max = element.scrollWidth - element.clientWidth;
     setMore({ before: position > 2, after: position < max - 2 });
@@ -241,7 +245,7 @@ function MobileBar({ pathname, label, children }: { pathname: string; label: str
     if (!element) return;
     element.querySelector<HTMLElement>("[aria-current=page]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
     measure();
-  }, [pathname, locale, measure]);
+  }, [pathname, measure]);
 
   useEffect(() => {
     const element = scroller.current;
@@ -252,12 +256,12 @@ function MobileBar({ pathname, label, children }: { pathname: string; label: str
   }, [measure]);
 
   return (
-    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] desk:hidden">
+    <nav dir="rtl" aria-label={label} className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] desk:hidden">
       <div ref={scroller} onScroll={measure} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
         {children}
       </div>
-      <div aria-hidden className={cn("pointer-events-none absolute inset-y-0 start-0 w-8 from-surface transition-opacity ltr:bg-linear-to-r rtl:bg-linear-to-l", more.before ? "opacity-100" : "opacity-0")} />
-      <div aria-hidden className={cn("pointer-events-none absolute inset-y-0 end-0 w-8 from-surface transition-opacity ltr:bg-linear-to-l rtl:bg-linear-to-r", more.after ? "opacity-100" : "opacity-0")} />
+      <div aria-hidden className={cn("pointer-events-none absolute inset-y-0 start-0 w-8 bg-linear-to-l from-surface transition-opacity", more.before ? "opacity-100" : "opacity-0")} />
+      <div aria-hidden className={cn("pointer-events-none absolute inset-y-0 end-0 w-8 bg-linear-to-r from-surface transition-opacity", more.after ? "opacity-100" : "opacity-0")} />
     </nav>
   );
 }
@@ -277,7 +281,7 @@ function TabLink({ href, active, label, children }: { href: string; active: bool
     >
       {active && <span aria-hidden className="absolute inset-x-1/4 top-0 h-[3px] rounded-b-full bg-accent" />}
       {children}
-      <span className="max-w-full truncate">{label}</span>
+      <span dir="auto" className="max-w-full truncate">{label}</span>
     </Link>
   );
 }

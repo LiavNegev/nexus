@@ -17,6 +17,7 @@ import io.github.liavnegev.nexus.ui.ProvideLanguage
 import io.github.liavnegev.nexus.ui.SettingsScreen
 import io.github.liavnegev.nexus.ui.SetupScreen
 import io.github.liavnegev.nexus.ui.SignInScreen
+import androidx.compose.runtime.remember
 
 /** Root composable shared by every platform. */
 @Composable
@@ -27,8 +28,9 @@ fun NexusApp(
     onAutoUpdatesOn: () -> Unit = {},
 ) {
     val dark = isDark(app.themeChoice)
+    val tabBar = remember(app) { io.github.liavnegev.nexus.ui.TabBarState() }
     ProvideLanguage(app.effectiveLanguage) {
-        CompositionLocalProvider(LocalDisplayPrefs provides app.displayPrefs, LocalUiLanguage provides app.effectiveLanguage) {
+        CompositionLocalProvider(io.github.liavnegev.nexus.ui.LocalViewState provides app.viewState, LocalDisplayPrefs provides app.displayPrefs, LocalUiLanguage provides app.effectiveLanguage) {
             NexusTheme(dark) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.fillMaxSize()) {
@@ -36,7 +38,7 @@ fun NexusApp(
                             when (val s = app.screen) {
                                 Screen.Setup -> SetupScreen(app)
                                 Screen.SignIn -> SignInScreen(app)
-                                Screen.Home, Screen.Settings, is Screen.Module -> io.github.liavnegev.nexus.ui.SignedInFrame(app) {
+                                Screen.Home, Screen.Settings, is Screen.Module -> io.github.liavnegev.nexus.ui.SignedInFrame(app, tabBar) {
                                     when (s) {
                                         Screen.Settings -> SettingsScreen(app, versionName, updates, onAutoUpdatesOn)
                                         is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { SharedBanner } from "@/components/shared-banner";
 import { Button } from "@/components/ui";
+import { useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { type InstanceView } from "@/lib/instance";
 import { DayView } from "./day-view";
@@ -21,7 +22,7 @@ export function NutritionApp({ initial, view }: { initial: NutritionDay; view: I
   const t = useTranslations("nutrition");
   const tModule = useTranslations("modules.nutrition");
   const nutrition = useNutrition(initial, view);
-  const [tab, setTab] = useState<Tab>("day");
+  const [tab, setTab] = useRemembered<Tab>("nutrition.tab", "day", TABS);
   const [goalsOpen, setGoalsOpen] = useState(false);
 
   return (

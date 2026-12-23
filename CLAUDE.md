@@ -78,6 +78,9 @@ pnpm contract:check              # what CI runs: lint + types up to date
   Calendar events draw `colorId` with the `event-N` tokens; interactive surfaces take the `glow` class (ADR-019a).
 - Every user-visible string comes from `packages/core/messages/*.json`. Hebrew is the
   default locale and RTL. Use logical CSS (`ms-/me-/ps-/pe-/start/end`), never left/right.
+- A screen's mode (tab, filter, open list, view switch) is remembered on the device (ADR-026): web `useRemembered`
+  (`components/use-remembered.ts`), Android `rememberChoice` (`ui/Remembered.kt`), not `useState`/`remember`.
+  The phone's bottom bar is RTL in every language; do not mirror it.
 - Domain logic goes in `packages/core`, not in route handlers.
 - Comments explain *why*, in plain English.
 - Conventional commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`).

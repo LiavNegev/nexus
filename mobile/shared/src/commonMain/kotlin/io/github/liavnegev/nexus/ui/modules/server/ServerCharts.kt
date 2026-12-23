@@ -77,6 +77,7 @@ import io.github.liavnegev.nexus.ui.formatTimeOnly
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 /** The web's 20-block meter. Fills from the start edge (so from the right in Hebrew), like the web page. */
 @Composable
@@ -194,7 +195,7 @@ fun LineChart(
 @Composable
 fun HistoryCharts(server: ServerRepository, container: String? = null, cpuMax: Double? = null) {
     val scope = rememberCoroutineScope()
-    var range by remember { mutableStateOf("24h") }
+    var range by rememberChoice(if (container == null) "server.range" else "server.container.range", "24h", ranges)
     var selected by remember { mutableStateOf<Long?>(null) }
     val history = remember(range, container) { RemoteState(scope) { server.history(range, container) } }
     LaunchedEffect(history) { while (true) { history.refresh(); delay(60_000) } }

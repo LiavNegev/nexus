@@ -2,10 +2,11 @@
 
 import { MEALS, weeklyTotals, type DayTotal } from "@panel/core/nutrition";
 import { useFormatter, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { BarChart } from "@/components/bar-chart";
 import { Card } from "@/components/ui";
 import { useDisplayPrefs } from "@/components/display-prefs";
+import { useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { formatNumericDate } from "@/lib/format";
 import { MACROS, useNumber } from "./format";
@@ -18,7 +19,7 @@ export function StatsView({ today, instanceId }: { today: string; instanceId: st
   const format = useFormatter();
   const { dateFormat } = useDisplayPrefs();
   const number = useNumber();
-  const [range, setRange] = useState<(typeof RANGES)[number]>(7);
+  const [range, setRange] = useRemembered<(typeof RANGES)[number]>("nutrition.range", 7, RANGES);
   const { report, error } = useReport(range, instanceId);
 
   // 90 days of bars would be hairlines: long ranges show the average day of each week.

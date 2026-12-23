@@ -41,6 +41,7 @@ import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
 import org.jetbrains.compose.resources.stringResource
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 /** Native Nutrition page (ADR-025): the day with its meals, history/stats, the food library and goals. Private module. */
 @Composable
@@ -49,7 +50,7 @@ fun NutritionScreen(ctx: ModuleContext) {
     val scope = rememberCoroutineScope()
     val model = remember { NutritionModel(NutritionRepository(repo, ctx.instanceId), scope, readOnly = false) }
     val snackbar = remember { SnackbarHostState() }
-    var tab by remember { mutableStateOf(0) }
+    var tab by rememberChoice("nutrition.tab", 0, listOf(0, 1, 2))
     var goalsOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.load() }
 

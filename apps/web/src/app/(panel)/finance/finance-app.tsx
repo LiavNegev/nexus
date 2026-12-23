@@ -4,6 +4,7 @@ import type { ProviderDefinition } from "@panel/core/finance";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { SharedBanner } from "@/components/shared-banner";
+import { dropUrlChoice, useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { isOwner, type InstanceView } from "@/lib/instance";
 import type { FinanceState } from "@/lib/finance-api";
@@ -19,7 +20,15 @@ export function FinanceApp({ initial, providers, initialTab, instance }: { initi
   const tModule = useTranslations("modules.finance");
   const finance = useFinance(initial, instance.instanceId);
   const owner = isOwner(instance);
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [savedTab, setSavedTab] = useRemembered<Tab>("finance.tab", "overview", TABS);
+  // A link to the connections (?tab=) wins until the user picks a tab.
+  const [linked, setLinked] = useState(initialTab !== "overview");
+  const tab = linked ? initialTab : savedTab;
+  const setTab = (next: Tab) => {
+    setLinked(false);
+    setSavedTab(next);
+    dropUrlChoice("tab");
+  };
   const problems = finance.state.connections.filter((c) => c.status === "error").length;
 
   return (

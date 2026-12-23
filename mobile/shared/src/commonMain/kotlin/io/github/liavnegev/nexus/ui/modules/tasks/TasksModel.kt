@@ -26,7 +26,16 @@ private class Snapshot(val listId: String, val showCompleted: Boolean, val items
 
 /** The Tasks page's state: Google task lists, the open list's tasks, and one running change. */
 @Stable
-class TasksModel(private val scope: CoroutineScope, private val repo: TasksRepository) {
+class TasksModel(
+    private val scope: CoroutineScope,
+    private val repo: TasksRepository,
+    /** The list that was open last time; one that no longer exists gives way to the first list. */
+    initialListId: String? = null,
+    initialShowCompleted: Boolean = false,
+    /** Told which list the user opens, to remember it. */
+    private val onList: (String) -> Unit = {},
+    private val onShowCompleted: (Boolean) -> Unit = {},
+) {
     var lists by mutableStateOf<List<TaskList>?>(null)
         private set
     /** False until the owner has linked Google (or granted the Tasks scope). */
@@ -35,9 +44,9 @@ class TasksModel(private val scope: CoroutineScope, private val repo: TasksRepos
     /** `not_connected` or `scope_missing` when the server said so with a 409. */
     var linkProblem by mutableStateOf<String?>(null)
         private set
-    var listId by mutableStateOf<String?>(null)
+    var listId by mutableStateOf(initialListId)
         private set
-    var showCompleted by mutableStateOf(false)
+    var showCompleted by mutableStateOf(initialShowCompleted)
         private set
     private var snapshot by mutableStateOf<Snapshot?>(null)
     var error by mutableStateOf<String?>(null)
@@ -114,11 +123,13 @@ class TasksModel(private val scope: CoroutineScope, private val repo: TasksRepos
 
     fun selectList(id: String) {
         listId = id
+        onList(id)
         scope.launch { reloadTasks() }
     }
 
     fun changeShowCompleted(value: Boolean) {
         showCompleted = value
+        onShowCompleted(value)
         scope.launch { reloadTasks() }
     }
 
@@ -154,6 +165,6 @@ class TasksModel(private val scope: CoroutineScope, private val repo: TasksRepos
     }
 
     fun createList(title: String, onDone: (Boolean) -> Unit) {
-        mutate(andLists = true, onDone = onDone) { createList(title).also { created -> this@TasksModel.listId = created.id } }
+        mutate(andLists = true, onDone = onDone) { createList(title).also { created -> this@TasksModel.listId = created.id; onList(created.id) } }
     }
 }

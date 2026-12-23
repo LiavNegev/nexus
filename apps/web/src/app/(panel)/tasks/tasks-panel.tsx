@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/components/ui";
 import { useDisplayPrefs } from "@/components/display-prefs";
+import { useRememberedFlag } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { formatNumericDate } from "@/lib/format";
 import { textDirection } from "@/lib/text-direction";
@@ -28,7 +29,7 @@ const iconButton = "px-2 h-8";
 export function TasksPanel({ instance, connectHref = START_PATH, initialListId, className }: { instance: InstanceView; connectHref?: string; initialListId?: string; className?: string }) {
   const t = useTranslations("tasks");
   const { dateFormat: dateOrder } = useDisplayPrefs();
-  const [showCompleted, setShowCompleted] = useState(false);
+  const [showCompleted, setShowCompleted] = useRememberedFlag("tasks.completed", false);
   const state = useTasks(instance.instanceId, showCompleted, initialListId);
   const { lists, connected, listId, tasks, error, setError } = state;
   const [listForm, setListForm] = useState<"new" | "rename" | null>(null);

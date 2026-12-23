@@ -155,7 +155,10 @@ fun PreloadScreens(app: AppController) {
             val id = d.moduleId
             id != null && (active == null || id in active) && (!d.adminOnly || app.isAdmin)
         }
-        targets = modulePages + listOfNotNull(Destination.ADMIN.takeIf { app.isAdmin }, Destination.NOTIFICATIONS, Destination.SHARED, Destination.ACCOUNT)
+        val all = modulePages + listOfNotNull(Destination.ADMIN.takeIf { app.isAdmin }, Destination.NOTIFICATIONS, Destination.SHARED, Destination.ACCOUNT)
+        targets = all
+        val instances = try { repo.instances().value.let { l -> (l.own + l.shared).map { it.id }.toSet() } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+        app.checkRestored(all.takeIf { me != null && active != null }, instances)
         app.preloadReady = true
     }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0f }.clearAndSetSemantics {}) {

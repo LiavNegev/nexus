@@ -51,6 +51,7 @@ import io.github.liavnegev.nexus.ui.modules.ModuleContext
 import io.github.liavnegev.nexus.ui.modules.ModuleScaffold
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import io.github.liavnegev.nexus.ui.rememberChoice
 
 /** Native Finance page (ADR-025): overview (net worth, income vs expenses, accounts, transactions) and bank/card connections. Private module: no sharing UI. */
 @Composable
@@ -61,7 +62,7 @@ fun FinanceScreen(ctx: ModuleContext) {
     val snackbar = remember { SnackbarHostState() }
     // Connections hold bank credentials: owner only, like the web.
     val owner = ctx.instanceId == null
-    var tab by remember { mutableStateOf(0) }
+    var tab by rememberChoice("finance.tab", 0, listOf(0, 1))
 
     LaunchedEffect(Unit) {
         model.load()

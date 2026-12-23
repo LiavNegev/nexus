@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { SAVED_DATA_CACHE } from "@/lib/saved-data";
+import { clearViewState } from "@/lib/view-state";
 
 /*
  * Keeps the signed-in app's data fresh without ever showing an empty page.
@@ -218,8 +219,9 @@ export function LiveData({ hrefs, children }: { hrefs: readonly string[]; childr
   );
 }
 
-/** Forgets every saved page (sign-out, and any signed-out page as a safety net). */
+/** Forgets every saved page and where the user was (sign-out, and any signed-out page as a safety net). */
 export async function clearSavedData(): Promise<void> {
+  clearViewState();
   try {
     navigator.serviceWorker?.controller?.postMessage({ type: "clear-saved-data" });
     if ("caches" in window) await caches.delete(SAVED_DATA_CACHE);
