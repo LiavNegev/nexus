@@ -68,7 +68,7 @@ fun AppsScreen(ctx: ModuleContext) {
     val openId = ctx.instanceId?.takeIf { it.startsWith("app:") }?.removePrefix("app:")
     val open = overview.data?.apps?.firstOrNull { it.id == openId }
 
-    ModuleScaffold(ctx, title = open?.name ?: stringResource(Res.string.module_apps), offlineSinceMs = overview.offlineSinceMs) {
+    ModuleScaffold(ctx, onRefresh = { overview.refresh() }, title = open?.name ?: stringResource(Res.string.module_apps), offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         when {
             data == null -> if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Cards, Modifier.padding(NexusSpace.lg))

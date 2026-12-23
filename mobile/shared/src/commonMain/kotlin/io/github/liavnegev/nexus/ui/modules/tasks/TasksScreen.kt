@@ -151,7 +151,7 @@ fun TasksScreen(ctx: ModuleContext) {
             model.refresh()
         }
     }
-    ModuleScaffold(ctx, title = stringResource(Res.string.module_tasks), offlineSinceMs = model.offlineSinceMs) {
+    ModuleScaffold(ctx, onRefresh = { model.refresh() }, title = stringResource(Res.string.module_tasks), offlineSinceMs = model.offlineSinceMs) {
         SharedBanner(access)
         PullToRefreshBox(isRefreshing = model.loading, onRefresh = { model.refresh() }, modifier = Modifier.weight(1f)) {
             val lists = model.lists
@@ -308,7 +308,7 @@ private fun TaskRowItem(model: TasksModel, row: TaskRow, rows: List<TaskRow>, li
     Row(Modifier.fillMaxWidth().padding(start = (row.depth * 28).dp), verticalAlignment = Alignment.Top) {
         // Done is drawn in the text colour, not orange: orange is kept for the main action.
         Box(
-            Modifier.clickable(enabled = canEdit && !model.busy) { model.setCompleted(task, !done) }.padding(start = 2.dp, end = NexusSpace.md, top = 12.dp, bottom = 12.dp),
+            Modifier.clickable(enabled = canEdit && !model.busy && !io.github.liavnegev.nexus.ui.kit.LocalServerActionsBlocked.current) { model.setCompleted(task, !done) }.padding(start = 2.dp, end = NexusSpace.md, top = 12.dp, bottom = 12.dp),
         ) { M1RoundCheck(done, enabled = canEdit && !model.busy, size = 22.dp) }
         Column(Modifier.weight(1f).clickable(enabled = canEdit) { editing = true }.padding(vertical = NexusSpace.sm)) {
             Text(

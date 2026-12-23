@@ -35,6 +35,8 @@
     <string name="refresh">רענון</string>
     <string name="retry">נסו שוב</string>
     <string name="loading">טוען…</string>
+    <string name="refreshing">מרענן</string>
+    <string name="splash_wordmark">NEXUS</string>
     <string name="loading_slow_title">זה לוקח יותר זמן מהרגיל</string>
     <string name="loading_slow_body">Nexus לא ענה תוך 10 שניות. בדקו שאתם מחוברים לרשת הביתית או ל-VPN ונסו שוב.</string>
     <string name="error_generic">משהו השתבש.</string>

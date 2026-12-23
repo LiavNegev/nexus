@@ -5,7 +5,6 @@ import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/session";
 import { SharedArea } from "./shared-area";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("shared"))("title") };
@@ -17,5 +16,5 @@ async function SharedPage() {
   return <SharedArea initial={await getSharingOverview(getDb(), user.id)} />;
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(SharedPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(SharedPage);

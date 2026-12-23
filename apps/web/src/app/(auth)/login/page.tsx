@@ -7,7 +7,6 @@ import { googleLoginView } from "@/lib/google-login-view";
 import { getCurrentUser } from "@/lib/session";
 import { LoginForm } from "./login-form";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "../skeleton";
 
 type Search = { next?: string | string[]; error?: string | string[] };
 
@@ -31,5 +30,5 @@ async function LoginPage({ searchParams }: { searchParams: Promise<Search> }) {
   return <LoginForm next={next ?? "/"} google={google} googleError={code ? (GOOGLE_ERRORS[code] ?? "failed") : null} canRegister={(await getRegistrationMode(getDb())) === "open"} />;
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(LoginPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(LoginPage);

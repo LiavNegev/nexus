@@ -8,7 +8,6 @@ import { requireUser } from "@/lib/session";
 import { MarkAllReadButton, MarkReadButton } from "./buttons";
 import { relativeTime } from "@/lib/format";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 const severityDot = {
   info: "bg-muted",
@@ -65,5 +64,5 @@ async function NotificationsPage() {
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(NotificationsPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(NotificationsPage);

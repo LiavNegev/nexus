@@ -6,7 +6,6 @@ import { requireModulePage } from "@/lib/module-page";
 import { connectHrefFor } from "./connect-href";
 import { TasksPanel } from "./tasks-panel";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 export const metadata: Metadata = { title: "Tasks" };
 
@@ -27,5 +26,5 @@ async function TasksPage({ searchParams }: { searchParams: Promise<{ instance?: 
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(TasksPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(TasksPage);

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ system splash icon: nothing, on purpose. The system splash only shows Lab Black for
+  the moment before the app's first frame; the app's own splash (shared ui/Splash.kt) then plays
+  the full launch animation on the same black, so the two join without a jump.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <size android:width="1dp" android:height="1dp" />
+</shape>

@@ -167,7 +167,7 @@ fun ShoppingScreen(ctx: ModuleContext) {
     val tabs = if (access.canEdit) listOf(0, 1, 2) else listOf(0, 1)
     val data = model.data
     ModuleScaffold(
-        ctx,
+        ctx, onRefresh = { model.refresh() }, worksOffline = true,
         title = stringResource(Res.string.module_shopping),
         offlineSinceMs = model.offlineSinceMs,
         actions = {

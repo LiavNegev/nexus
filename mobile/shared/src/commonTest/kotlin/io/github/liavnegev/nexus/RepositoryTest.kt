@@ -31,7 +31,7 @@ private val JSON_HEADERS = headersOf(HttpHeaders.ContentType, "application/json"
 
 class RepositoryTest {
     private fun repo(engine: MockEngine, token: String? = "tok", onUnauthorized: () -> Unit = {}, store: FakeStore = FakeStore(), now: () -> Long = { 42L }) =
-        Repository("http://192.0.2.10:3180", ResponseCache(store, "s", now), onUnauthorized, { token }, engine)
+        Repository("http://192.0.2.10:3180", ResponseCache(store, "s", now), onUnauthorized, { token }, engine, now)
 
     @Test fun sendsBearerAndCachesSuccess() = runTest {
         var seen: HttpRequestData? = null
@@ -64,7 +64,70 @@ class RepositoryTest {
         status = HttpStatusCode.BadGateway
         assertNotNull(r.me().offlineSinceMs)
         status = HttpStatusCode.NotFound
+        r.tryOnline() // a 502 marks the server out of reach; the next read waits for a retry
         assertEquals(404, assertFailsWith<ApiException> { r.me() }.status)
+    }
+
+    // ---- in-memory answers (instant screens) ----
+
+    @Test fun screenEntryServesFreshAnswerFromMemory() = runTest {
+        var calls = 0
+        var now = 1_000L
+        val r = repo(MockEngine { calls++; respond(ME, HttpStatusCode.OK, JSON_HEADERS) }, now = { now })
+        r.me()
+        assertEquals(1, calls)
+        now += 60_000; r.markEntry()
+        assertEquals("Liav", r.me().value.user.name)
+        assertEquals(1, calls) // opened a screen: no request
+        now += Repository.ENTRY_WINDOW_MS + 1
+        r.me()
+        assertEquals(2, calls) // a later read (poll, pull to refresh) asks the server
+    }
+
+    @Test fun oldAnswerIsNotServedOnEntry() = runTest {
+        var calls = 0
+        var now = 1_000L
+        val r = repo(MockEngine { calls++; respond(ME, HttpStatusCode.OK, JSON_HEADERS) }, now = { now })
+        r.me()
+        now += Repository.FRESH_MS + 1; r.markEntry()
+        r.me()
+        assertEquals(2, calls)
+    }
+
+    @Test fun aWriteDropsMemory() = runTest {
+        var calls = 0
+        val r = repo(MockEngine { req -> if (req.method.value == "GET") calls++; respond(ME, HttpStatusCode.OK, JSON_HEADERS) })
+        r.me()
+        r.revoke() // any POST/PATCH/PUT/DELETE
+        r.markEntry()
+        r.me()
+        assertEquals(2, calls)
+    }
+
+    @Test fun signOutClearsMemory() = runTest {
+        var calls = 0
+        val r = repo(MockEngine { calls++; respond(ME, HttpStatusCode.OK, JSON_HEADERS) })
+        r.me()
+        r.clearMemory(); r.markEntry()
+        r.me()
+        assertEquals(2, calls)
+    }
+
+    @Test fun offlineServesSavedDataAtOnceUntilRetried() = runTest {
+        var calls = 0
+        var online = true
+        val r = repo(MockEngine { calls++; if (online) respond(ME, HttpStatusCode.OK, JSON_HEADERS) else throw IOException("no route") })
+        r.me()
+        online = false
+        r.me() // fails, falls back, marks offline
+        assertTrue(r.offline)
+        val before = calls
+        assertEquals("Liav", r.me().value.user.name)
+        assertEquals(before, calls) // no request while offline
+        online = true
+        r.tryOnline()
+        assertNull(r.me().offlineSinceMs)
+        assertTrue(!r.offline)
     }
 
     @Test fun noCacheAndNoNetworkThrows() = runTest {

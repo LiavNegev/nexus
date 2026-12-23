@@ -152,15 +152,10 @@ private fun BriefHeader(module: String, title: String, sharedBy: String?, brief:
 @Composable
 private fun Loading() {
     val label = stringResource(Res.string.brief_loading)
-    // The web's skeleton: three grey bars instead of a spinner, breathing like every other skeleton,
-    // and only after 200 ms so a card that answers fast never flashes it (ui/Loading.kt).
-    Column(Modifier.fillMaxWidth().semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (afterSkeletonDelay()) {
-            val a = breathe()
-            listOf(0.33f to 22.dp, 1f to 12.dp, 0.66f to 12.dp).forEach { (w, h) ->
-                Bone(Modifier.fillMaxWidth(w).height(h), a, radius = 4.dp)
-            }
-        } else Spacer(Modifier.height(66.dp)) // the bars' height, so the card does not grow at 200 ms
+    // The page loader in small, and only after 200 ms so a card that answers fast never flashes it
+    // (ui/Loading.kt). The box keeps the card's height steady.
+    Box(Modifier.fillMaxWidth().height(66.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        if (afterSkeletonDelay()) PageLoaderMark(32.dp)
     }
 }
 

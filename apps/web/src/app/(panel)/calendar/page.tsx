@@ -8,7 +8,6 @@ import { requireModulePage } from "@/lib/module-page";
 import { connectHrefFor } from "../tasks/connect-href";
 import { CalendarApp } from "./calendar-app";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations())("modules.calendar.name") };
@@ -32,5 +31,5 @@ async function CalendarPage({ searchParams }: { searchParams: Promise<{ error?: 
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(CalendarPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(CalendarPage);

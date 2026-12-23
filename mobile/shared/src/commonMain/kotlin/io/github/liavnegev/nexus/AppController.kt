@@ -1,6 +1,7 @@
 package io.github.liavnegev.nexus
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,6 +28,7 @@ import io.github.liavnegev.nexus.platform.SecureStore
 import io.github.liavnegev.nexus.platform.deviceLanguage
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -93,6 +95,28 @@ class AppController(
     var repository: Repository? = null
         private set
 
+    /*
+     * Keeping the data fresh without empty screens (the web's components/live-data.tsx). Each
+     * bump of [refreshTick] makes the open page reload its data silently (ModuleScaffold's
+     * onRefresh, Home's cards): every REFRESH_EVERY_MS while the app is in front, on coming back
+     * after AWAY_MS, when the server answers again after being out of reach, and from the refresh
+     * button ([refreshing] then covers the page with the page loader until the data is in).
+     */
+    var refreshTick by mutableIntStateOf(0)
+        private set
+    var refreshing by mutableStateOf(false)
+        private set
+    /** The startup splash is on screen (app launch only; see ui/Splash.kt). */
+    var launching by mutableStateOf(true)
+    /** The hidden screens under the splash have started loading (ui/Splash.kt PreloadScreens). */
+    var preloadReady by mutableStateOf(false)
+    /** Bumped by the splash's Retry: the preload starts over. */
+    var launchGeneration by mutableIntStateOf(0)
+        private set
+    private var lastRefreshMs = now()
+    private var inFront = true
+    private var backgroundAtMs = 0L
+
     /** In-app sign-in (ADR-025 point 2). */
     val signIn = SignInFlow(
         login = { email, password -> requireNotNull(repository) { "no server" }.mobileLogin(email, password) },
@@ -115,7 +139,76 @@ class AppController(
         backStack.add(startScreen())
         if (connection.origins.isNotEmpty()) {
             scope.launch { connection.probe() }
-            network.start { scope.launch { connection.probe() } }
+            network.start { onNetworkChange() }
+        }
+        scope.launch { keepFresh() }
+    }
+
+    /** The 5-minute refresh, and while offline a health check every OFFLINE_PROBE_MS. */
+    private suspend fun keepFresh() {
+        while (true) {
+            delay(OFFLINE_PROBE_MS)
+            val repo = repository ?: continue
+            if (!inFront || token == null || launching) continue
+            if (repo.offline) { if (serverAnswers()) refreshAll() }
+            else if (now() - lastRefreshMs >= REFRESH_EVERY_MS) refreshAll()
+        }
+    }
+
+    private suspend fun serverAnswers(): Boolean {
+        connection.probe()
+        val url = serverUrl ?: return false
+        return Repository.checkHealth(url, engine) == HealthCheck.Ok
+    }
+
+    private fun onNetworkChange() {
+        scope.launch {
+            connection.probe()
+            if (repository?.offline == true && token != null && serverAnswers()) refreshAll()
+        }
+    }
+
+    /** A new launch of the app's window (MainActivity without saved state): show the splash again. */
+    fun startLaunch() { launching = true; preloadReady = false }
+
+    /** The splash's Retry: look for the server again and start the preload over. */
+    fun retryLaunch() {
+        repository?.tryOnline()
+        scope.launch { connection.probe() }
+        preloadReady = false
+        launchGeneration++
+    }
+
+    /** The activity came to the front (MainActivity.onStart). */
+    fun onForeground() {
+        inFront = true
+        if (backgroundAtMs > 0 && now() - backgroundAtMs >= AWAY_MS && token != null && !launching) refreshAll()
+    }
+
+    /** The activity went to the background (MainActivity.onStop). */
+    fun onBackground() { inFront = false; backgroundAtMs = now() }
+
+    /**
+     * Reloads the open page's data. Silent (old data stays) unless [manual], which shows the
+     * page loader over the page until every read has answered. Either way it tries the server
+     * again even if it was out of reach.
+     */
+    fun refreshAll(manual: Boolean = false) {
+        val repo = repository ?: return
+        if (token == null) return
+        if (manual && refreshing) return
+        repo.tryOnline()
+        lastRefreshMs = now()
+        refreshTick++
+        if (!manual) return
+        refreshing = true
+        scope.launch {
+            val start = now()
+            delay(150) // let the page start its reads
+            while (repo.inFlight > 0 && now() - start < MANUAL_REFRESH_CAP_MS) delay(50)
+            val left = MANUAL_REFRESH_MIN_MS - (now() - start)
+            if (left > 0) delay(left)
+            refreshing = false
         }
     }
 
@@ -167,20 +260,23 @@ class AppController(
         is ServerUrlResult.Ok -> r.candidates to null
     }
 
-    fun navigate(s: Screen) { backStack.add(s) }
+    // Every move between screens marks an entry: the new page's first reads come from memory
+    // when fresh (Repository.cached), so it opens at once with no loader and no request.
+    fun navigate(s: Screen) { repository?.markEntry(); backStack.add(s) }
 
     /**
      * A bottom-bar tab: the tab's page sits right on top of Home, so system back from any tab
      * returns to Home first and then leaves the app, as tab bars do on Android.
      */
     fun openTab(s: Screen) {
+        repository?.markEntry()
         backStack.clear()
         backStack.add(Screen.Home)
         if (s != Screen.Home) backStack.add(s)
     }
-    fun back() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    fun back() { if (backStack.size > 1) { repository?.markEntry(); backStack.removeAt(backStack.lastIndex) } }
 
-    private fun resetTo(s: Screen) { backStack.clear(); backStack.add(s) }
+    private fun resetTo(s: Screen) { repository?.markEntry(); backStack.clear(); backStack.add(s) }
 
     // ---- server setup ----
 
@@ -266,7 +362,9 @@ class AppController(
         isAdmin = false
         displayPrefs = DisplayPrefs()
         signIn.reset()
+        // The account's data must not outlive the session: saved answers on disk and in memory.
         cacheStore.clear()
+        repository?.clearMemory()
         if (!keepServer) {
             saveServers(emptyList())
             prefs.serverKey = null
@@ -316,5 +414,11 @@ class AppController(
 
     private companion object {
         const val TOKEN_KEY = "access_token"
+        const val REFRESH_EVERY_MS = 5 * 60_000L
+        const val AWAY_MS = 3 * 60_000L
+        const val OFFLINE_PROBE_MS = 15_000L
+        const val MANUAL_REFRESH_MIN_MS = 700L
+        const val MANUAL_REFRESH_CAP_MS = 20_000L
+        fun now() = Clock.System.now().toEpochMilliseconds()
     }
 }

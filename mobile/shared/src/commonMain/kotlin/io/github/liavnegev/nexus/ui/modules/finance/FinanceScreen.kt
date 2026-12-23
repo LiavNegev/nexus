@@ -73,8 +73,7 @@ fun FinanceScreen(ctx: ModuleContext) {
     }
 
     ModuleScaffold(
-        ctx, stringResource(Res.string.finance_title), offlineSinceMs = model.offlineSinceMs, snackbar = snackbar,
-        actions = { NxIconButton(Lucide.RefreshCw, stringResource(Res.string.refresh), onClick = { model.refresh() }) },
+        ctx, title = stringResource(Res.string.finance_title), onRefresh = { model.refresh() }, offlineSinceMs = model.offlineSinceMs, snackbar = snackbar,
     ) {
         val state = model.state
         if (state == null) {

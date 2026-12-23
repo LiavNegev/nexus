@@ -93,16 +93,24 @@ fun HomeScreen(app: AppController) {
     var refreshTick by remember { mutableStateOf(0) }
     fun refreshAll() { all.forEach { it.refresh() }; refreshTick++ }
     LaunchedEffect(repo) { all.forEach { it.refresh() } }
+    // The app-wide refresh (5 minutes, back from away, server back, refresh button): silent.
+    val appTick = app.refreshTick
+    val openedAt = remember { appTick }
+    LaunchedEffect(appTick) { if (appTick != openedAt) refreshAll() }
+    // The pull spinner shows only for a pull, not for the silent refreshes.
+    var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(me.data) { me.data?.let { app.applyMe(it) } }
 
-    val offline = all.mapNotNull { it.offlineSinceMs }.minOrNull()
+    val offline = all.mapNotNull { it.offlineSinceMs }.minOrNull() ?: if (repo.offline) repo.lastOnlineMs else null
     val loading = all.any { it.loading }
+    LaunchedEffect(loading) { if (!loading) pulled = false }
     val nothingYet = all.all { it.data == null }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         HomeTopBar(app)
         OfflineBanner(offline)
-        PullToRefreshBox(isRefreshing = loading, onRefresh = ::refreshAll, modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(isRefreshing = pulled && loading, onRefresh = { pulled = true; refreshAll() }, modifier = Modifier.fillMaxSize()) {
             if (nothingYet && !loading && all.any { it.failed }) {
                 ErrorState(onRetry = ::refreshAll)
             } else {
@@ -150,6 +158,8 @@ fun HomeScreen(app: AppController) {
                 }
             }
         }
+    }
+    if (app.refreshing) io.github.liavnegev.nexus.ui.modules.RefreshCover()
     }
 }
 

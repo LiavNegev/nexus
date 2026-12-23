@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { TwoFactorForm } from "./two-factor-form";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "../../skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("auth.twoFactor"))("title") };
@@ -22,5 +21,5 @@ async function TwoFactorPage({ searchParams }: { searchParams: Promise<Search> }
   return <TwoFactorForm next={next} />;
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(TwoFactorPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(TwoFactorPage);

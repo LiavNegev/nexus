@@ -15,6 +15,7 @@ import io.github.liavnegev.nexus.update.PushRegistration
 import io.github.liavnegev.nexus.update.UpdateNotifier
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -28,10 +29,14 @@ class MainActivity : ComponentActivity() {
         // Create the controller here, outside any snapshot: its constructor writes Compose state,
         // which is forbidden inside snapshotFlow's read-only snapshot (that crashed the app on start).
         val app = controller
+        // A new launch of the window (not a rotation or a return from the background) shows the
+        // startup splash again, even when the process was still alive.
+        if (savedInstanceState == null) app.startLaunch()
         setContent {
             // The status and navigation bar icons follow the app's theme (light icons on the dark
-            // theme), not only the phone's, since the theme can be chosen in the app.
-            val dark = io.github.liavnegev.nexus.theme.isDark(app.themeChoice)
+            // theme), not only the phone's, since the theme can be chosen in the app; light over
+            // the black startup splash.
+            val dark = io.github.liavnegev.nexus.theme.isDark(app.themeChoice) || app.launching
             LaunchedEffect(dark) {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark
@@ -54,18 +59,22 @@ class MainActivity : ComponentActivity() {
             snapshotFlow { app.backStack.size > 1 }.collect { back.isEnabled = it }
         }
         handleUpdateIntent(intent)
-        // The launch window's tile (splash_window, Android 8-11) has done its job once the app draws;
-        // a plain background avoids it peeking out behind the app during transitions.
-        window.setBackgroundDrawableResource(R.color.nexus_bg)
-        // Android 12+: the system removes its splash at the app's first frame. Fade it out instead
-        // of cutting, so it hands over to the app (or its skeleton) the way the web splash does. The
-        // fade follows the phone's animation scale, so "Remove animations" makes it instant.
+        // The black launch window (launch_window) stays behind the app's own splash, then gives way
+        // to the theme background so it never peeks out behind the app during transitions.
+        lifecycleScope.launch {
+            snapshotFlow { app.launching }.first { !it }
+            window.setBackgroundDrawableResource(R.color.nexus_bg)
+        }
+        // Android 12+: the system removes its splash (black, no icon) at the app's first frame, which
+        // is the app's own splash on the same black, so it can go at once.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            splashScreen.setOnExitAnimationListener { view ->
-                view.animate().alpha(0f).setDuration(220L).withEndAction { view.remove() }.start()
-            }
+            splashScreen.setOnExitAnimationListener { view -> view.remove() }
         }
     }
+
+    // Back after a few minutes away: the controller refreshes the open page silently.
+    override fun onStart() { super.onStart(); controller.onForeground() }
+    override fun onStop() { controller.onBackground(); super.onStop() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

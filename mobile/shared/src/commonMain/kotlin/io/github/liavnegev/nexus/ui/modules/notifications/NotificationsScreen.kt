@@ -75,7 +75,7 @@ fun NotificationsScreen(ctx: ModuleContext) {
     }
 
     ModuleScaffold(
-        ctx, title = stringResource(Res.string.module_notifications), offlineSinceMs = list.offlineSinceMs,
+        ctx, onRefresh = { list.refresh() }, title = stringResource(Res.string.module_notifications), offlineSinceMs = list.offlineSinceMs,
         actions = {
             if (list.data?.notifications?.any { it.readAt == null } == true) {
                 NxIconButton(Lucide.CheckCheck, stringResource(Res.string.notifications_mark_all_read), onClick = { mark { notes.markAllRead() } })

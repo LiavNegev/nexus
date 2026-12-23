@@ -98,6 +98,17 @@ pnpm contract:check              # what CI runs: lint + types up to date
 8. Rotate no credentials without asking.
 9. The owner is an IT/infra person, not a developer: docs must teach how things work.
 
+## Deploys, backups and restore (from the owner — always apply)
+Guide: `docs/deploy/backup-and-restore.md`.
+1. Before every deploy to the live install: a **verified backup** (`scripts/backup-live.sh` must print
+   `Verified`) and a **pushed git tag** of the live commit (`deploy-YYYYMMDD-HHMM`). No verified backup
+   or no pushed tag, no deploy.
+2. Keep at most 3 backups in `~/nexus-backups/`. Delete older ones only after the new one is verified,
+   and only backups this process created (folders holding `.made-by-backup-live`; the script does this).
+3. Keep the repo and the backup folder tidy; how to restore code (check out the tag, rebuild) and data
+   (`pg_restore --clean` from `db.dump`) is documented in the guide and must stay current.
+4. Never commit secrets, `.env` files, dumps or any live data to git.
+
 ## Security (ADR-014, WP2)
 - `apps/web/src/proxy.ts` (Next 16 "middleware"): CSRF origin check, `/api/v1` rate limit, CSP with nonce + security headers. Logic and unit tests live in `packages/core/src/{security,rate-limit}.ts`.
 - Mobile sign-in (ADR-025): in-app `POST /api/v1/auth/mobile/login` (e-mail + password) → optional `/api/v1/auth/mobile/login/two-factor` (TOTP or backup code) → bearer session. The old PKCE endpoints (`/oauth/mobile/authorize`, `/oauth/mobile/decision`, `POST /api/v1/auth/mobile/token`) still exist server-side. `docs/security-model.md`, `docs/asvs-l2.md`.

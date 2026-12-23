@@ -58,7 +58,7 @@ fun AccountScreen(ctx: ModuleContext) {
         try { twoFactor = account.twoFactorEnabled(d) } catch (e: CancellationException) { throw e } catch (e: Exception) { twoFactor = null }
     }
 
-    ModuleScaffold(ctx, title = stringResource(Res.string.module_account), offlineSinceMs = me.offlineSinceMs) {
+    ModuleScaffold(ctx, onRefresh = { me.refresh() }, title = stringResource(Res.string.module_account), offlineSinceMs = me.offlineSinceMs) {
         val data = me.data
         if (data == null) {
             if (me.failed) FailedBlock({ me.refresh() }) else LoadingSkeleton(SkeletonKind.Cards, Modifier.padding(NexusSpace.lg))
