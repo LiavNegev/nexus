@@ -10,7 +10,6 @@ import { cn } from "@/lib/cn";
 import { relativeTime } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 // The worker reports every minute; three missed beats means something is wrong.
 const WORKER_STALE_MS = 3 * 60 * 1000;
@@ -66,5 +65,5 @@ async function DashboardPage() {
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(DashboardPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(DashboardPage);

@@ -7,7 +7,6 @@ import { Card } from "@/components/ui";
 import { googleLoginView } from "@/lib/google-login-view";
 import { InviteForm } from "./invite-form";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "../../skeleton";
 
 type Props = { params: Promise<{ token: string }> };
 
@@ -44,5 +43,5 @@ async function InvitePage({ params }: Props) {
   return <InviteForm token={token} email={invite.email} google={google} />;
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(InvitePage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(InvitePage);

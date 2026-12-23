@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/_next/:path*", headers: staticSecurityHeaders }, { source: "/favicon.ico", headers: staticSecurityHeaders }];
   },
+  // The client router keeps prefetched and visited pages for 5 minutes, so moving between screens
+  // is instant (components/live-data.tsx preloads every screen and refreshes them every 5 minutes).
+  experimental: {
+    staleTimes: { dynamic: 300, static: 300 },
+  },
   // Self-contained server bundle for the Docker image.
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),

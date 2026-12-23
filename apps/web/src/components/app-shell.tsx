@@ -1,17 +1,19 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
-import { Bell, Languages, LayoutDashboard, LogOut, Monitor, Moon, Settings, Share2, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, CloudOff, Languages, LayoutDashboard, LogOut, Monitor, Moon, RefreshCw, Settings, Share2, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { themes, type Theme } from "@/lib/theme";
 import { BrandLockup } from "./brand-lockup";
+import { clearSavedData, LiveData, useLiveData } from "./live-data";
 import { ModuleIcon } from "./module-icon";
+import { PageLoaderMark } from "./nexus-mark";
 
 interface AppShellProps {
   modules: readonly PanelModule[];
@@ -53,9 +55,13 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
   );
   // The phone bar follows the same order as the side menu.
   const ordered = [...groups.flatMap((g) => g.modules), ...rest].filter((m) => mobileModules.includes(m));
+  // Every screen reachable from the shell is preloaded at start (live-data.tsx).
+  const screens = ["/", "/shared", ...modules.map((m) => m.href), ...(isAdmin ? ["/admin"] : []), "/notifications", "/settings"];
 
   return (
-    <div className="flex min-h-dvh">
+    <LiveData hrefs={screens}>
+    {/* data-nx-shell marks a signed-in app page: only those are saved for offline use (public/sw.js). */}
+    <div className="flex min-h-dvh" data-nx-shell="">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-e border-border bg-surface desk:flex">
         <div className="px-5 py-5">
           <Link href="/" aria-label={t("brand.home")} className="inline-flex rounded-lg">
@@ -102,7 +108,11 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
           <Toolbar unreadCount={unreadCount} notificationsActive={isActive("/notifications")} userName={userName} />
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:px-8 desk:pb-10">{children}</main>
+        <main className="relative mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:px-8 desk:pb-10">
+          <OfflineBanner />
+          <RefreshCover />
+          {children}
+        </main>
       </div>
 
       <MobileBar pathname={pathname} label={t("nav.main")}>
@@ -123,6 +133,43 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
           </TabLink>
         )}
       </MobileBar>
+    </div>
+    </LiveData>
+  );
+}
+
+/** Offline: the last saved data stays on screen; say so, with the time it was saved. */
+function OfflineBanner() {
+  const t = useTranslations("loading");
+  const format = useFormatter();
+  const { offline, savedAt } = useLiveData();
+  if (!offline) return null;
+  return (
+    <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning">
+      <CloudOff aria-hidden className="size-4 shrink-0" />
+      <span className="font-semibold">{t("offlineTitle")}</span>
+      {savedAt && (
+        <span>
+          {"· "}
+          {t.rich("offlineSavedAt", {
+            time: format.dateTime(new Date(savedAt), { dateStyle: "short", timeStyle: "short" }),
+            mono: (chunks) => <span className="font-mono tabular-nums">{chunks}</span>,
+          })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** A manual refresh of the current page: the page loader over the page until the new data is in. */
+function RefreshCover() {
+  const t = useTranslations("loading");
+  const { refreshing } = useLiveData();
+  if (!refreshing) return null;
+  return (
+    <div role="status" className="absolute inset-0 z-[5] grid place-items-start justify-center bg-bg/70 pt-[18vh]">
+      <span className="sr-only">{t("refreshing")}</span>
+      <PageLoaderMark />
     </div>
   );
 }
@@ -274,13 +321,18 @@ function Toolbar({ unreadCount, notificationsActive, userName }: { unreadCount: 
     void savePreference({ theme: next }).then(() => router.refresh());
   };
 
+  const { refresh, refreshing } = useLiveData();
+
   return (
     <>
       <AccountMenu userName={userName} />
+      <button type="button" className={iconButton} onClick={refresh} disabled={refreshing} aria-label={t("refresh")} title={t("refresh")}>
+        <RefreshCw aria-hidden className={cn("size-5", refreshing && "motion-safe:animate-spin")} />
+      </button>
       <button type="button" className={iconButton} onClick={cycleTheme} aria-label={themeLabel} title={themeLabel}>
         <ThemeIcon aria-hidden className="size-5" />
       </button>
-      <button type="button" className={iconButton} onClick={switchLanguage} disabled={pending} aria-label={t("switchLanguage")} title={t("switchLanguage")}>
+      <button type="button" className={iconButton} onClick={switchLanguage} disabled={pending} aria-label={t("switchLanguage")} title={t("switchLanguage")} data-needs-server="">
         <Languages aria-hidden className="size-5" />
       </button>
       <Link
@@ -334,6 +386,8 @@ function AccountMenu({ userName }: { userName: string }) {
   }, [open]);
 
   const signOut = async () => {
+    // Saved pages hold this account's data: forget them before anything else.
+    await clearSavedData();
     await authClient.signOut();
     router.replace("/login");
     router.refresh();

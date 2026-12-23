@@ -6,7 +6,6 @@ import { getStoreOverview } from "@/lib/apps-api";
 import { requireAdmin } from "@/lib/session";
 import { AppDetail } from "./app-detail";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -21,5 +20,5 @@ async function AppPage({ params }: Props) {
   return <AppDetail appId={app.id} initial={await getStoreOverview()} />;
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(AppPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(AppPage);

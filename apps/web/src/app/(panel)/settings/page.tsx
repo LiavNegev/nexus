@@ -13,7 +13,6 @@ import { GoogleLink } from "./google-link";
 import { RegistrationSection } from "./registration-section";
 import { TwoFactorSettings } from "./two-factor-settings";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations())("nav.settings") };
@@ -100,5 +99,5 @@ async function SettingsPage({ searchParams }: { searchParams: Promise<Search> })
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(SettingsPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(SettingsPage);

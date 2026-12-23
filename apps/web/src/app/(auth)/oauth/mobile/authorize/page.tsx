@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { getCurrentUser } from "@/lib/session";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "../../../skeleton";
 
 /**
  * Consent screen of the Android sign-in (ADR-008). The app opens this page in the system
@@ -53,5 +52,5 @@ async function MobileAuthorizePage({ searchParams }: { searchParams: Promise<Rec
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(MobileAuthorizePage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(MobileAuthorizePage);

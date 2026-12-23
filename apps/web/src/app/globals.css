@@ -280,17 +280,74 @@ body {
 }
 
 /*
- * Loading states (startup splash, page skeletons). One motion everywhere: a slow "breathe"
- * (fade to 45% and back), the same rhythm as the live LED pulse, so waiting looks like the
- * panel is alive rather than stuck. The 10 s step is a CSS animation delay, not a script, so it
- * also runs before the JavaScript has loaded. Reduced motion keeps the delay (the global rule
- * above only zeroes durations), so the step still happens, just without movement. The "no
- * skeleton under 200 ms" rule is on the server (lib/defer-page.tsx).
+ * Loading states. The startup splash has its own one-time animation (components/splash-view.tsx,
+ * inline styles so it paints before this stylesheet). Everything else that waits shows the page
+ * loader: the Nexus N drawing itself and erasing again in a loop, pen order (left side up,
+ * diagonal down, right side up), then erased in the same order. The 10 s step ("taking longer
+ * than usual" + retry) is a CSS animation delay, not a script, so it also runs before the
+ * JavaScript has loaded. Reduced motion keeps the delay (the global rule above only zeroes
+ * durations) and shows the mark whole and still. The "no loader under 200 ms" rule is on the
+ * server (lib/defer-page.tsx).
  */
-@keyframes nx-breathe {
-  50% {
-    opacity: 0.45;
+.nx-loader {
+  --nx-ink: #0d0d0d;
+  display: block;
+}
+:root[data-theme="dark"] .nx-loader {
+  --nx-ink: #d4d4d8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .nx-loader {
+    --nx-ink: #d4d4d8;
   }
+}
+.nx-loader .nx-m-ink {
+  stroke: var(--nx-ink);
+}
+.nx-loader .nx-m-line {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nx-loader .nx-m-l1 {
+    animation: nx-loop-1 1.8s ease-in-out infinite;
+  }
+  .nx-loader .nx-m-l2 {
+    animation: nx-loop-2 1.8s ease-in-out infinite;
+  }
+  .nx-loader .nx-m-l3 {
+    animation: nx-loop-3 1.8s ease-in-out infinite;
+  }
+  .nx-loader .nx-m-n2,
+  .nx-loader .nx-m-n3 {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nx-loop-node 1.8s ease-in-out infinite;
+  }
+  .nx-loader .nx-m-n3 {
+    animation-delay: 0.3s;
+  }
+}
+/* Each line draws in its slot of the cycle, holds, then erases in the same order. */
+@keyframes nx-loop-1 {
+  0% { stroke-dashoffset: 1; }
+  15%, 52% { stroke-dashoffset: 0; }
+  67%, 100% { stroke-dashoffset: -1; }
+}
+@keyframes nx-loop-2 {
+  0%, 15% { stroke-dashoffset: 1; }
+  32%, 67% { stroke-dashoffset: 0; }
+  84%, 100% { stroke-dashoffset: -1; }
+}
+@keyframes nx-loop-3 {
+  0%, 32% { stroke-dashoffset: 1; }
+  47%, 82% { stroke-dashoffset: 0; }
+  97%, 100% { stroke-dashoffset: -1; }
+}
+@keyframes nx-loop-node {
+  0%, 100% { transform: scale(1); }
+  20% { transform: scale(1.18); }
+  40% { transform: scale(1); }
 }
 /* Appear (used with a delay): the "taking too long" message after 10 s. */
 @keyframes nx-appear {
@@ -299,7 +356,7 @@ body {
     visibility: visible;
   }
 }
-/* Collapse (used with a 10 s delay): the skeleton steps aside for the "taking too long" message. */
+/* Collapse (used with a 10 s delay): the loader steps aside for the "taking too long" message. */
 @keyframes nx-collapse {
   to {
     visibility: hidden;
@@ -307,15 +364,6 @@ body {
     overflow: hidden;
     margin: 0;
     padding: 0;
-  }
-}
-.nx-bone {
-  background-color: var(--surface-2);
-  border-radius: var(--radius-md);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .nx-bone {
-    animation: nx-breathe 1.6s ease-in-out infinite;
   }
 }
 .nx-until-timeout {
@@ -335,4 +383,14 @@ body {
     max-height: none;
     overflow: visible;
   }
+}
+
+/*
+ * Offline (components/live-data.tsx sets data-nx-offline on <html>): actions that need the
+ * server look unavailable. The script also blocks their clicks; tabs, menus and links keep working.
+ */
+:root[data-nx-offline] main :is(button, input, select, textarea):not([role="tab"], [aria-expanded], [data-offline-ok], [data-offline-ok] *),
+:root[data-nx-offline] [data-needs-server] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

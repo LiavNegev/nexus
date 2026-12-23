@@ -10,6 +10,7 @@ import { SplashView } from "@/components/splash-view";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { ThemeSync } from "@/components/theme-sync";
 import { direction, type Locale } from "@/i18n/config";
+import { LAUNCHED_KEY } from "@/lib/launch";
 import { SESSION_DEADLINE_MS, settleWithin, TIMED_OUT } from "@/lib/deadline";
 import { getCurrentUser, type SessionUser } from "@/lib/session";
 import { initialHtmlTheme, resolveTheme, THEME_ATTRIBUTE } from "@/lib/theme";
@@ -28,6 +29,8 @@ async function LateThemeSync({ lookup }: { lookup: Promise<SessionUser | null> }
   const user = await lookup;
   return user ? <ThemeSync theme={resolveTheme(user.theme)} /> : null;
 }
+
+const RELAUNCH_SCRIPT = `try{if(sessionStorage.getItem(${JSON.stringify(LAUNCHED_KEY)}))document.documentElement.classList.add("nx-relaunch")}catch(e){}`;
 
 // Every page depends on the signed-in user and the locale cookie.
 export const dynamic = "force-dynamic";
@@ -63,6 +66,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const splashText = { wordmark: tBrand("wordmark"), label: t("label"), slowTitle: t("slowTitle"), slowBody: t("slowBody"), retry: t("retry") };
   return (
     <html lang={locale} dir={direction(locale)} className={`${heebo.variable} ${mono.variable} ${spaceGrotesk.variable} h-full antialiased`} suppressHydrationWarning {...(known ? initialHtmlTheme(theme) : {})}>
+      <head>
+        {/* Before the first paint: a refresh later in the same visit gets the page loader, not the
+            launch animation (components/splash.tsx). Runs under the CSP through the nonce. */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: RELAUNCH_SCRIPT }} />
+      </head>
       <body className="min-h-full font-sans">
         {/* First thing in <body>: painted before the page under it and before any script runs. */}
         <Splash text={splashText} />
@@ -78,7 +86,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             // reveals an empty page, and that turns into "taking too long" + reload after 10 s. Until
             // the user is known, next-themes applies the theme this browser saved last time (its
             // localStorage copy, kept in step by ThemeSync), so the saved theme still shows.
-            <Suspense fallback={<SplashView text={splashText} />}>
+            <Suspense fallback={<SplashView text={splashText} standIn />}>
               <LateThemeSync lookup={lookup} />
               <NextIntlClientProvider>{children}</NextIntlClientProvider>
             </Suspense>

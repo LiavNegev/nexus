@@ -7,7 +7,6 @@ import { SharedBanner } from "@/components/shared-banner";
 import { requireModulePage } from "@/lib/module-page";
 import { SmartHomeApp } from "./smart-home-app";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "./skeleton";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations())("modules.smartHome.name") };
@@ -32,5 +31,5 @@ async function SmartHomePage({ searchParams }: { searchParams: Promise<{ instanc
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(SmartHomePage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(SmartHomePage);

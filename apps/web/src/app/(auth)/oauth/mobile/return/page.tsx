@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { deferPage } from "@/lib/defer-page";
-import Skeleton from "../../../skeleton";
 
 // The URL holds a one-time code, so the browser must not send it on as a Referer.
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false } };
@@ -46,5 +45,5 @@ async function MobileReturnPage({ searchParams }: { searchParams: Promise<Record
   );
 }
 
-// Sent whole when ready within 200 ms; otherwise its skeleton first (lib/defer-page.tsx).
-export default deferPage(MobileReturnPage, <Skeleton />);
+// Sent whole when ready within 200 ms; otherwise the page loader first (lib/defer-page.tsx).
+export default deferPage(MobileReturnPage);
