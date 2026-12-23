@@ -47,6 +47,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.io.IOException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -250,10 +252,13 @@ class Repository(
             // 4xx (e.g. 404 for a space deleted or no longer shared) is an answer, not an outage.
             if (e.status in 400..499) { throw e }
             // 502-504: a proxy in front of the server answered for it, so the server is out of reach.
-            if (e.status in 502..504) offline = true
+            if (e.status in 502..504) { offline = true; println("Nexus: server out of reach (HTTP ${e.status}) on $key") }
             return fallback(key, serializer, e)
         } catch (e: Exception) {
-            if (isNetworkError(e)) offline = true
+            // A read cancelled because its screen closed can surface from the HTTP engine as an
+            // IOException ("Canceled"); that says nothing about the server, so it is not "offline".
+            currentCoroutineContext().ensureActive()
+            if (isNetworkError(e)) { offline = true; println("Nexus: server out of reach (${e::class.simpleName}) on $key") }
             return fallback(key, serializer, e)
         } finally {
             inFlight--

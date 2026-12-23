@@ -101,8 +101,8 @@ internal fun RefreshCover() {
     val label = stringResource(Res.string.refreshing)
     Box(
         Modifier.fillMaxSize().background(nexusPalette().bg.copy(alpha = 0.7f)).semantics { contentDescription = label },
-        contentAlignment = Alignment.TopCenter,
-    ) { PageLoaderMark(modifier = Modifier.padding(top = 120.dp)) }
+        contentAlignment = Alignment.Center,
+    ) { PageLoaderMark() }
 }
 
 /**
