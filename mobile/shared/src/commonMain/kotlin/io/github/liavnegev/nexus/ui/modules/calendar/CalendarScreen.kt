@@ -2,6 +2,7 @@
 
 package io.github.liavnegev.nexus.ui.modules.calendar
 
+import io.github.liavnegev.nexus.ui.kit.FitText
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.background
@@ -224,7 +225,7 @@ private fun Toolbar(model: CalendarModel, hideRoutines: Boolean, showTasks: Bool
     else DisplayFormat.numericDate(from, prefs.dateFormat) + " – " + DisplayFormat.numericDate(CalendarLogic.addDays(to, -1), prefs.dateFormat)
     Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium.merge(NexusNumbers), modifier = Modifier.weight(1f))
+            FitText(title, MaterialTheme.typography.titleMedium.merge(NexusNumbers), Modifier.weight(1f))
             // Back/forward chevrons mirror in Hebrew so they keep pointing along the reading direction.
             NxIconButton(Lucide.ChevronLeft, stringResource(Res.string.calendar_previous), onClick = { model.shift(-1) }, mirrorInRtl = true)
             NxButton(stringResource(Res.string.calendar_today), { model.goToday() }, variant = NxButtonVariant.Outline)

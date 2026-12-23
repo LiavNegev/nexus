@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui
 
+import io.github.liavnegev.nexus.ui.kit.FitText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -226,7 +227,8 @@ private fun TabButton(icon: ImageVector, label: String, selected: Boolean, width
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-            Text(label, color = tint, fontSize = 11.sp, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Shrinks rather than ending in "…": "אפליקציות" is wider than its tab with a large font.
+            FitText(label, MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = tint, minSize = 7.sp)
         }
     }
 }

@@ -294,11 +294,11 @@ private fun NetWorthCard(model: FinanceModel, version: String) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.finance_nw_assets), style = NexusType.label, color = palette.muted)
-                Text(money.exact(latest.assets), style = MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold))
+                FitText(money.exact(latest.assets), MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold))
             }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.finance_nw_liabilities), style = NexusType.label, color = palette.muted)
-                Text(money.exact(latest.liabilities), style = MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), color = if (latest.liabilities > 0) palette.danger else palette.text)
+                FitText(money.exact(latest.liabilities), MaterialTheme.typography.bodyLarge.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), color = if (latest.liabilities > 0) palette.danger else palette.text)
             }
         }
         if (hasLiabilities) {

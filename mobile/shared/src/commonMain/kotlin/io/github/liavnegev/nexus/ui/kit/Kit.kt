@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus.ui.kit
 
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -208,7 +209,7 @@ fun NxIconButton(
                     .clip(CircleShape).background(p.accent).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (badge > 99) "99+" else badge.toString(), color = p.accentFg, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = LocalNexusFonts.current.mono)
+                Text(if (badge > 99) "99+" else badge.toString(), color = p.accentFg, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, fontFamily = LocalNexusFonts.current.mono)
             }
         }
     }
@@ -405,11 +406,32 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, action: @Composab
 
 /** A figure that stays on one line: it steps down in size when its card is narrow or the font large. */
 @Composable
-fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = nexusPalette().text) {
+fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = nexusPalette().text, minSize: TextUnit = 10.sp) {
     BasicText(
         text, modifier, style = style.copy(color = color), maxLines = 1, softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+        autoSize = TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = style.fontSize, stepSize = 0.5.sp),
     )
+}
+
+/**
+ * Text with its button beside it, as on the web. On a narrow phone or with a large font the button
+ * goes under the text, which would otherwise be left with a column one word (or letter) wide.
+ */
+@Composable
+fun BesideOrBelow(action: @Composable () -> Unit, content: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth / LocalDensity.current.fontScale >= 280.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                content(Modifier.weight(1f))
+                action()
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                content(Modifier.fillMaxWidth())
+                action()
+            }
+        }
+    }
 }
 
 /** A muted helper line (`text-sm text-muted`). */

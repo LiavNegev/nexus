@@ -2,6 +2,7 @@
 
 package io.github.liavnegev.nexus.ui.modules.shopping
 
+import io.github.liavnegev.nexus.ui.kit.BesideOrBelow
 import androidx.compose.foundation.layout.Box
 import io.github.liavnegev.nexus.ui.LoadingSkeleton
 import io.github.liavnegev.nexus.ui.SkeletonKind
@@ -225,15 +226,16 @@ private fun errorText(e: ShopError) = stringResource(if (e == ShopError.NameTake
 private fun FinishBar(model: ShoppingModel, data: ShoppingData, inCart: Int) {
     // The web's floating finish card, pinned above the bottom edge.
     NxCard(Modifier.fillMaxWidth().padding(horizontal = NexusSpace.lg, vertical = NexusSpace.sm), padding = PaddingValues(NexusSpace.md)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-            Column(Modifier.weight(1f)) {
+        BesideOrBelow(
+            action = { NxButton(stringResource(Res.string.shopping_finish, inCart), { model.run { finish() } }, enabled = !model.busy && model.pending.isEmpty(), icon = Lucide.Check) },
+        ) { m ->
+            Column(m) {
                 Text(
                     stringResource(Res.string.shopping_remaining, ShoppingLogic.onListCount(data) - inCart, inCart),
                     style = MaterialTheme.typography.labelLarge.merge(NexusNumbers),
                 )
                 MutedText(stringResource(Res.string.shopping_finish_hint), maxLines = 3)
             }
-            NxButton(stringResource(Res.string.shopping_finish, inCart), { model.run { finish() } }, enabled = !model.busy && model.pending.isEmpty(), icon = Lucide.Check)
         }
     }
 }
@@ -429,7 +431,15 @@ private fun CatalogTab(model: ShoppingModel, data: ShoppingData, access: M1Acces
         }
         items(items, key = { it.id }) { item ->
             NxCard(onClick = if (access.canEdit) ({ editing = item }) else null, padding = PaddingValues(NexusSpace.md)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                BesideOrBelow(
+                    action = {
+                        if (item.state == ShopItemState.OFF) {
+                            if (access.canEdit) NxButton(stringResource(Res.string.shopping_add_to_list), { model.setItemState(item.id, ShopItemState.NEEDED) }, variant = NxButtonVariant.Outline, icon = Lucide.Plus)
+                        } else {
+                            Text(stringResource(Res.string.shopping_on_list), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
+                        }
+                    },
+                ) { m -> Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
                     Text(item.displayEmoji ?: "", fontSize = 22.sp)
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.bodyLarge)
@@ -441,12 +451,7 @@ private fun CatalogTab(model: ShoppingModel, data: ShoppingData, access: M1Acces
                             color = nexusPalette().muted,
                         )
                     }
-                    if (item.state == ShopItemState.OFF) {
-                        if (access.canEdit) NxButton(stringResource(Res.string.shopping_add_to_list), { model.setItemState(item.id, ShopItemState.NEEDED) }, variant = NxButtonVariant.Outline, icon = Lucide.Plus)
-                    } else {
-                        Text(stringResource(Res.string.shopping_on_list), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
-                    }
-                }
+                } }
             }
         }
     }
