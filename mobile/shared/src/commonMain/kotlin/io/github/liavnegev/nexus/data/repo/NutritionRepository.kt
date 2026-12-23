@@ -242,12 +242,13 @@ class NutritionRepository(private val repo: Repository, private val instanceId: 
 
     suspend fun deleteEntry(id: String, shownDay: String): NutritionDay = write("DELETE", "/entries/$id", shownDay, null)
 
-    /** A null goal clears it. */
+    /** A null goal clears it, and so does 0: the form shows both as empty and the server takes 1 and up. */
     suspend fun setGoals(g: Goals, shownDay: String): NutritionDay = write("PUT", "/goals", shownDay, buildJsonObject {
-        put("calories", g.calories?.toLong()?.let { JsonPrimitive(it) } ?: JsonNull)
-        put("protein", g.protein?.toLong()?.let { JsonPrimitive(it) } ?: JsonNull)
-        put("carbs", g.carbs?.toLong()?.let { JsonPrimitive(it) } ?: JsonNull)
-        put("fat", g.fat?.toLong()?.let { JsonPrimitive(it) } ?: JsonNull)
+        fun goal(v: Double?) = v?.toLong()?.takeIf { it > 0 }?.let { JsonPrimitive(it) } ?: JsonNull
+        put("calories", goal(g.calories))
+        put("protein", goal(g.protein))
+        put("carbs", goal(g.carbs))
+        put("fat", goal(g.fat))
     })
 
     suspend fun createFood(f: FoodDraft, shownDay: String): NutritionDay = write("POST", "/foods", shownDay, foodJson(f))
