@@ -407,6 +407,18 @@ first APK: the app must do everything the web panel does, without opening the br
 - **Bottom bar.** Always laid out right to left with Home on the far right, in every language; only the labels are
   translated. The desktop sidebar follows the language as before.
 
+**ADR-027 The full food database, searched on the server (2026-12-24).** Owner's request. The first import took only a
+hand-picked list of 280 foods; now it takes everything. Guide: `docs/nutrition-food-database.md`.
+- **Sources.** Every food and measure of the Ministry of Health dataset, plus the Israeli products of Open Food Facts from
+  its nightly export (its rules forbid bulk use of the API). The API is asked for one product only, when a person scans
+  a barcode we do not have. ODbL attribution is shown wherever its values are.
+- **Search on the server**, in pages, over names folded by `foldForSearch` and stored by the import. No Postgres extension:
+  12,000 rows are scanned in about 10 ms. `GET /nutrition/base-foods` stays small for older apps.
+- **Units.** Entries still store g, ml or units. mg and kg are typed units only. A food's weight per unit is optional;
+  with it units and grams convert, without it the food is logged by units with per-unit values.
+- **Saved meals** log as one entry with the totals of the portions eaten. A meal keeps the numbers it was saved with;
+  saving it again takes the foods' current values. Past days never change.
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

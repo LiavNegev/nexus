@@ -13,7 +13,7 @@ beforeAll(async () => {
   client = await signIn(user.email);
   const [bread] = await db.db
     .insert(schema.nutritionBaseFoods)
-    .values({ slug: `api-bread-${Date.now()}`, category: "grains", nameHe: "לחם לבן", nameEn: "White bread", emoji: "🍞", calories: 250, protein: 9, carbs: 48, fat: 3, source: "test", sourceUrl: "https://example.test/bread" })
+    .values({ slug: `api-bread-${Date.now()}`, curated: true, category: "grains", nameHe: "לחם לבן", nameEn: "White bread", emoji: "🍞", calories: 250, protein: 9, carbs: 48, fat: 3, source: "test", sourceUrl: "https://example.test/bread" })
     .returning();
   breadId = bread!.id;
   await db.db.insert(schema.nutritionBaseFoodServings).values({ foodId: breadId, key: "slice", labelHe: "פרוסה", labelEn: "slice", grams: 30 });
@@ -158,5 +158,91 @@ describe("base foods", () => {
     expect((await client.post(`/api/v1/nutrition/entries?day=${today}`, { ...base, amount: 1, unit: "unit", mode: "serving", servingKey: "cup" })).status).toBe(400);
     expect((await client.post(`/api/v1/nutrition/entries?day=${today}`, { ...base, amount: 1, unit: "g", mode: "serving", servingKey: "slice" })).status).toBe(400);
     expect((await client.post(`/api/v1/nutrition/entries?day=${today}`, { ...base, baseFoodId: "00000000-0000-4000-8000-000000000000", amount: 50, unit: "g", mode: "weight" })).status).toBe(404);
+  });
+});
+
+describe("the full food database (ADR-027)", () => {
+  const url = (path: string) => `/api/v1/nutrition${path}${path.includes("?") ? "&" : "?"}day=${today}`;
+  const stamp = Date.now();
+  let cheeseId = "";
+
+  beforeAll(async () => {
+    const [cheese] = await db.db
+      .insert(schema.nutritionBaseFoods)
+      .values({
+        slug: `off-api-${stamp}`, category: "dairy", nameHe: `קוטג' בדיקה${stamp}`, nameEn: `Cottage test${stamp}`, calories: 95, protein: 11, carbs: 1.5, fat: 5, source: "test", sourceUrl: "https://example.test/c",
+        sourceKey: "off", barcode: "7290000999999", searchHe: `קוטג בדיקה${stamp}`, searchEn: `cottage test${stamp}`, searchText: `קוטג בדיקה${stamp} cottage test${stamp} 7290000999999`,
+      })
+      .returning();
+    cheeseId = cheese!.id;
+  });
+
+  it("search answers in both languages, in pages, and only when signed in", async () => {
+    for (const q of [`קוטג' בדיקה${stamp}`, `test${stamp} cottage`]) {
+      const reply = await client.get(`/api/v1/nutrition/search?q=${encodeURIComponent(q)}`);
+      expect(reply.status).toBe(200);
+      expect(reply.body).toMatchObject({ total: 1, offset: 0, nextOffset: null, items: [{ kind: "base", food: { id: cheeseId, source: "off" } }] });
+    }
+    expect((await client.get("/api/v1/nutrition/search?q=a&limit=500")).status).toBe(400);
+    expect((await new Client().get("/api/v1/nutrition/search?q=a")).status).toBe(401);
+  });
+
+  it("older apps still get only the hand-picked list", async () => {
+    const reply = await client.get("/api/v1/nutrition/base-foods");
+    expect(reply.body.foods.some((food: { id: string }) => food.id === cheeseId)).toBe(false);
+    expect((await client.get(`/api/v1/nutrition/base-foods/${cheeseId}`)).body).toMatchObject({ id: cheeseId, barcode: "7290000999999" });
+  });
+
+  it("a known barcode answers from here; nonsense is refused", async () => {
+    expect((await client.get("/api/v1/nutrition/barcode/7290000999999")).body).toMatchObject({ hit: { kind: "base", food: { id: cheeseId } } });
+    expect((await client.get("/api/v1/nutrition/barcode/hello")).status).toBe(400);
+  });
+
+  it("a food counted in slices saves without a weight, and converts once it has one", async () => {
+    const food = { name: "Rye", emoji: null, unit: "unit", unitKind: "slice", serving: 1, calories: 80, protein: 3, carbs: 15, fat: 1 };
+    const created = await client.post(url("/foods"), food);
+    expect(created.status).toBe(201);
+    const saved = created.body.foods.find((item: { name: string }) => item.name === "Rye");
+    expect(saved).toMatchObject({ unitKind: "slice", unitWeight: null, unitLabel: "פרוסה" });
+    const entry = { day: today, meal: "snack", name: "Rye", foodId: saved.id, per: { calories: 80, protein: 3, carbs: 15, fat: 1 } };
+    const bySlice = await client.post(url("/entries"), { ...entry, amount: 2, unit: "unit" });
+    expect(bySlice.body.entries.find((item: { foodId: string }) => item.foodId === saved.id)).toMatchObject({ calories: 160, unitKind: "slice" });
+
+    const weighed = await client.patch(url(`/foods/${saved.id}`), { unitWeight: 40 });
+    expect(weighed.body.foods.find((item: { id: string }) => item.id === saved.id)).toMatchObject({ unitWeight: 40, unitKind: "slice", calories: 80 });
+    const byGram = await client.post(url("/entries"), { ...entry, amount: 100, unit: "g" });
+    const grams = byGram.body.entries.find((item: { foodId: string; unit: string }) => item.foodId === saved.id && item.unit === "g");
+    expect(grams.calories).toBeCloseTo(200);
+    const switched = await client.patch(url(`/entries/${grams.id}`), { unit: "unit" });
+    expect(switched.body.entries.find((item: { id: string }) => item.id === grams.id)).toMatchObject({ unit: "unit", amount: 2.5 });
+
+    // An older app edits it without sending the new fields: they stay.
+    const old = await client.patch(url(`/foods/${saved.id}`), { name: "Rye", emoji: null, unit: "unit", unitLabel: "פרוסה", serving: 1, calories: 90, protein: 3, carbs: 15, fat: 1, favorite: false });
+    expect(old.body.foods.find((item: { id: string }) => item.id === saved.id)).toMatchObject({ calories: 90, unitWeight: 40, unitKind: "slice" });
+
+    const copied = await client.post(url(`/foods/${saved.id}/duplicate`), { name: "Rye copy" });
+    expect(copied.status).toBe(201);
+    expect(copied.body.foods.filter((item: { name: string }) => item.name.startsWith("Rye"))).toHaveLength(2);
+  });
+
+  it("stars a base food", async () => {
+    expect((await client.put(url(`/favorites/${cheeseId}`), {})).body.favorites).toMatchObject([{ id: cheeseId }]);
+    expect((await client.delete(url(`/favorites/${cheeseId}`))).body.favorites).toEqual([]);
+  });
+
+  it("saves a meal, logs it in one request, and keeps meals private", async () => {
+    const body = { name: "Breakfast plate", portions: 2, items: [{ baseFoodId: cheeseId, name: "Cottage", amount: 200, unit: "g" }, { baseFoodId: breadId, servingKey: "slice", name: "Bread", amount: 2, unit: "unit" }] };
+    const created = await client.post("/api/v1/nutrition/meals", body);
+    expect(created.status).toBe(201);
+    expect(created.body.meals[0]).toMatchObject({ totals: { calories: 340 }, perPortion: { calories: 170 }, portionGrams: 130 });
+    const logged = await client.post(`/api/v1/nutrition/meals/${created.body.id}/log`, { day: today, meal: "breakfast" });
+    expect(logged.status).toBe(201);
+    expect(logged.body.entries.find((item: { savedMealId: string }) => item.savedMealId === created.body.id)).toMatchObject({ calories: 170, amount: 1, unitKind: "serving" });
+    const other = await signIn((await seedUser(db.db, "NutritionMeals")).email);
+    expect((await other.get("/api/v1/nutrition/meals")).body.meals).toEqual([]);
+    expect((await other.put(`/api/v1/nutrition/meals/${created.body.id}`, body)).status).toBe(404);
+    expect((await other.delete(`/api/v1/nutrition/meals/${created.body.id}`)).status).toBe(404);
+    expect((await client.patch(`/api/v1/nutrition/meals/${created.body.id}`, { favorite: true })).body.meals[0].favorite).toBe(true);
+    expect((await client.delete(`/api/v1/nutrition/meals/${created.body.id}`)).body.meals).toEqual([]);
   });
 });

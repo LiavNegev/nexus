@@ -107,6 +107,8 @@ export const LIMITS = {
   mobileTwoFactor: { windowMs: 60_000, max: 10 },
   /** App asking for a Google-link hand-off (ADR-025), per client address. */
   mobileOauthHandoff: { windowMs: 60_000, max: 10 },
+  /** Barcode scans, per client: an unknown one asks Open Food Facts, which allows 15 a minute. */
+  barcodeLookup: { windowMs: 60_000, max: 12 },
   /** Sign-in / sign-up through better-auth, in seconds (its unit). */
   signIn: { window: 60, max: 8 },
 } as const;

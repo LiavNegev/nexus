@@ -1,8 +1,8 @@
-import { baseFoodLog, modeOfUnit, unitFitsMode } from "@panel/core/nutrition";
+import { baseFoodLog, modeOfUnit, perInUnit, unitFitsMode } from "@panel/core/nutrition";
 import { getBuiltinFood } from "@panel/core/nutrition-foods";
 import { addEntry, createFood, getBaseFood, ownsFood } from "@panel/core/nutrition-store";
 import { getDb } from "@panel/db";
-import { badRequest, dayResponse, entryCreateSchema, parseBody, today } from "@/lib/nutrition-api";
+import { badRequest, dayResponse, eatenAtFor, entryCreateSchema, legacyUnitLabel, parseBody } from "@/lib/nutrition-api";
 import { withModule } from "@/lib/session";
 
 /** Logs something eaten. Answers with the entry's day. */
@@ -26,6 +26,7 @@ export function POST(request: Request) {
     const baseFoodId = foodId ? null : (body.baseFoodId ?? null);
     let servingKey: string | null = null;
     let servingGrams: number | null = null;
+    let unitKind = body.unit === "unit" ? (body.unitKind ?? null) : null;
     if (baseFoodId) {
       const food = await getBaseFood(db, baseFoodId);
       if (!food) return badRequest("unknown_food", 404);
@@ -37,13 +38,23 @@ export function POST(request: Request) {
       emoji = body.emoji ?? food.emoji;
       servingKey = log.serving?.key ?? null;
       servingGrams = log.serving?.grams ?? null;
+      unitKind = null;
       // The label shown by apps that do not know base foods; newer ones show it in their own language.
       if (log.serving) unitLabel = body.unitLabel ?? log.serving.labelHe;
     } else if (foodId) {
       const food = await ownsFood(db, access.ownerId, foodId);
       if (!food) return badRequest("unknown_food", 404);
-      if (food.unit === body.unit) per = food;
+      // Same unit, or units and weight converted through the food's own weight per unit.
+      per = perInUnit(food, food.unit, food.unitWeight, body.unit) ?? per;
       builtinKey = null;
+      if (food.unit === body.unit || food.unitWeight) {
+        // Kept for weight entries too, so one can later be switched to units.
+        servingGrams = food.unitWeight;
+        if (body.unit === "unit") {
+          unitKind = food.unitKind;
+          unitLabel = body.unitLabel ?? legacyUnitLabel(food.unitKind, food.unitLabel);
+        }
+      }
     } else if (builtinKey) {
       const food = getBuiltinFood(builtinKey);
       if (!food) return badRequest("unknown_food", 404);
@@ -55,7 +66,10 @@ export function POST(request: Request) {
         name: body.name,
         emoji,
         unit: body.unit,
-        unitLabel: body.unitLabel,
+        unitLabel: legacyUnitLabel(unitKind, body.unitLabel),
+        unitKind,
+        unitWeight: body.unitWeight ?? null,
+        barcode: body.barcode ?? null,
         serving: body.amount,
         calories: per.calories,
         protein: per.protein,
@@ -63,14 +77,14 @@ export function POST(request: Request) {
         fat: per.fat,
       });
       builtinKey = null;
+      servingGrams = body.unitWeight ?? null;
     }
 
-    // Past days get a midday time: only today's entries carry the real time.
-    const eatenAt = body.day === today() ? new Date() : new Date(`${body.day}T12:00:00Z`);
+    unitLabel = body.unit === "unit" ? legacyUnitLabel(unitKind, unitLabel) : null;
     await addEntry(db, access.ownerId, {
       day: body.day,
       meal: body.meal,
-      eatenAt,
+      eatenAt: eatenAtFor(body.day),
       name: body.name,
       emoji,
       amount: body.amount,
@@ -83,6 +97,7 @@ export function POST(request: Request) {
       baseFoodId,
       servingKey,
       servingGrams,
+      unitKind,
     });
     return dayResponse(access.ownerId, body.day, 201);
   });

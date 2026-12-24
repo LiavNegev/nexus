@@ -1,4 +1,4 @@
-import type { FoodUnit, LogMode, MealSlot } from "@panel/db/schema";
+import type { FoodUnit, LogMode, MealSlot, UnitKind } from "@panel/db/schema";
 
 // Pure nutrition helpers shared by the store, the API and the screens.
 
@@ -284,4 +284,78 @@ export function streakFrom(loggedDays: ReadonlySet<string>, today: string): numb
     day = addDays(day, -1);
   }
   return streak;
+}
+
+// --- Search -------------------------------------------------------------------
+
+/**
+ * One spelling for searching: like normalizeFoodName, but apostrophes and quotes vanish instead of
+ * splitting the word (צ'דר = צדר, קוטג' = קוטג), and doubled yod/vav count once (עגבנייה = עגבניה).
+ * Used for the stored search columns and for the query, so both must go through here.
+ */
+export function foldForSearch(value: string): string {
+  return normalizeFoodName(value.replace(/['"`´‘’“”׳״]/g, ""))
+    .replace(/י{2,}/g, "י")
+    .replace(/ו{2,}/g, "ו");
+}
+
+export const MAX_SEARCH_WORDS = 8;
+
+/** The words of a query, folded; every one must be found, in any order. */
+export function searchWords(query: string): string[] {
+  return [...new Set(foldForSearch(query).split(" ").filter(Boolean))].slice(0, MAX_SEARCH_WORDS);
+}
+
+/** Digits of a barcode, or null when it cannot be one (EAN-8, UPC-A, EAN-13, GTIN-14). */
+export function cleanBarcode(value: string): string | null {
+  const digits = value.replace(/[\s-]/g, "");
+  if (!/^\d{8,14}$/.test(digits)) return null;
+  // UPC-A is EAN-13 with a leading zero, which is how Open Food Facts stores it.
+  return digits.length === 12 ? `0${digits}` : digits;
+}
+
+// --- Amount units ---------------------------------------------------------------
+
+/** What an amount can be typed in. Stored amounts stay g, ml or units. */
+export type AmountUnit = "mg" | "g" | "kg" | "ml" | "unit" | "slice" | "serving";
+export const WEIGHT_UNITS: readonly AmountUnit[] = ["mg", "g", "kg"];
+export const UNIT_KINDS: readonly UnitKind[] = ["unit", "slice", "serving"];
+
+const GRAMS: Partial<Record<AmountUnit, number>> = { mg: 0.001, g: 1, kg: 1000, ml: 1 };
+
+export const isCountUnit = (unit: AmountUnit): unit is UnitKind => unit === "unit" || unit === "slice" || unit === "serving";
+
+/** Drops floating point dust (0.1 + 0.2) without losing milligrams. */
+export const tidyAmount = (value: number) => Number(value.toPrecision(10));
+
+/**
+ * The same amount in another unit: 1.5 kg = 1500 g; with a weight per unit, 2 slices of 30 g = 60 g.
+ * Null when it cannot be known (units without a weight); the typed number then stays as it is.
+ */
+export function convertAmount(value: number, from: AmountUnit, to: AmountUnit, gramsPerUnit?: number | null): number | null {
+  if (from === to || (isCountUnit(from) && isCountUnit(to))) return value;
+  const perUnit = gramsPerUnit && gramsPerUnit > 0 ? gramsPerUnit : undefined;
+  const fromGrams = GRAMS[from] ?? perUnit;
+  const toGrams = GRAMS[to] ?? perUnit;
+  if (fromGrams === undefined || toGrams === undefined) return null;
+  return tidyAmount((value * fromGrams) / toGrams);
+}
+
+/** How a typed amount is stored: mg and kg as g, slices and servings as units. */
+export function storedAmount(value: number, unit: AmountUnit): { amount: number; unit: FoodUnit; unitKind: UnitKind | null } {
+  if (isCountUnit(unit)) return { amount: value, unit: "unit", unitKind: unit };
+  if (unit === "ml") return { amount: value, unit: "ml", unitKind: null };
+  return { amount: convertAmount(value, unit, "g")!, unit: "g", unitKind: null };
+}
+
+/**
+ * A food's values for another way of counting it: per 100 g from per unit and back.
+ * Null when the units differ and the food has no weight per unit.
+ */
+export function perInUnit(per: Nutrients, foodUnit: FoodUnit, unitWeight: number | null | undefined, wanted: FoodUnit): Nutrients | null {
+  if (foodUnit === wanted) return { calories: per.calories, protein: per.protein, carbs: per.carbs, fat: per.fat };
+  if (!unitWeight || unitWeight <= 0) return null;
+  // g and ml of the same food are not interchangeable without a density.
+  if (foodUnit !== "unit" && wanted !== "unit") return null;
+  return wanted === "unit" ? scaleExact(per, foodUnit, unitWeight) : perBasis(per, wanted, unitWeight);
 }

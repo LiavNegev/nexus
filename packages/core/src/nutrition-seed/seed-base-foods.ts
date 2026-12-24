@@ -1,27 +1,32 @@
 import { createDatabase, schema } from "@panel/db";
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildSeed, DATASTORE_URL, RESOURCES, validateManifest, type BuildResult, type Manifest, type SourceFood, type SourceWeight } from "./build";
+import type { OffProduct } from "../openfoodfacts";
+import { buildMoh, buildOff, DATASTORE_URL, REQUIRED_COLUMNS, RESOURCES, validateManifest, type Manifest, type SeedFood, type SourceFood, type SourceUnit, type SourceWeight, type Translations } from "./build";
 
 /**
- * Fills the shared food database (nutrition_base_foods + servings) from the Israeli Ministry
- * of Health national nutrition database on data.gov.il. Safe to run again and again:
- * foods are upserted by slug and servings by (food, key), so the row count stays the same.
- * Users' own foods (nutrition_foods) and logged entries are never read or written.
+ * Fills the shared food database (nutrition_base_foods, servings, measures) with every food of the
+ * Israeli Ministry of Health database (data.gov.il) and the Israeli products of Open Food Facts.
+ * Safe to run again and again: foods are upserted by slug and servings by (food, key), so the row
+ * count stays the same. Users' own foods, saved meals and logged entries are never read or written.
  *
- *   DATABASE_URL=... tsx packages/core/src/nutrition-seed/seed-base-foods.ts [--dry-run] [--offline] [--refresh] [--cache <dir>]
+ *   DATABASE_URL=... tsx packages/core/src/nutrition-seed/seed-base-foods.ts [options]
  *
  * --dry-run  build and print the report, write nothing to the database
  * --offline  use only the cached source files (no network)
- * --refresh  download the source again even when cached
- * --cache    where the downloaded source files are kept (default <repo>/data/nutrition-source, git-ignored)
+ * --refresh  download the Ministry of Health tables again even when cached
+ * --cache    where the source files are kept (default <repo>/data/nutrition-source, git-ignored)
+ *
+ * The Open Food Facts part reads off.jsonl from the cache; fetch-off.ts makes it (a long download).
+ * Without that file only the Ministry of Health foods are imported, and the report says so.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../../../..");
-const USER_AGENT = "Nexus-nutrition-seed/1.0 (self-hosted home panel; one-off import of open data)";
+const USER_AGENT = "Nexus-nutrition-seed/2.0 (self-hosted home panel; import of open data)";
 /** At most one request every 1.5 seconds. */
 const REQUEST_GAP_MS = 1500;
 
@@ -44,9 +49,10 @@ async function download<T>(resourceId: string): Promise<T[]> {
     if (!response.ok) throw new Error(`data.gov.il answered ${response.status} for ${resourceId}`);
     const body = (await response.json()) as { success: boolean; result: { total: number; records: T[] } };
     if (!body.success) throw new Error(`data.gov.il refused ${resourceId}`);
-    records.push(...body.result.records);
+    for (const record of body.result.records) records.push(record);
     await sleep(REQUEST_GAP_MS);
-    if (records.length >= body.result.total || body.result.records.length === 0) return records;
+    if (records.length >= body.result.total) return records;
+    if (body.result.records.length === 0) throw new Error(`data.gov.il sent ${records.length} of ${body.result.total} rows for ${resourceId}`);
   }
 }
 
@@ -59,6 +65,8 @@ async function table<T>(cacheDir: string, name: keyof typeof RESOURCES): Promise
   if (flag("--offline")) throw new Error(`--offline, and ${file} is not cached`);
   console.log(`Downloading ${name} from data.gov.il ...`);
   const records = await download<T>(RESOURCES[name]);
+  const missing = REQUIRED_COLUMNS[name].filter((column) => !(column in (records[0] as object)));
+  if (missing.length) throw new Error(`the ${name} table no longer has: ${missing.join(", ")}`);
   // The cache only saves downloads next time; a read-only folder (inside a container) is fine.
   await mkdir(cacheDir, { recursive: true })
     .then(() => writeFile(file, JSON.stringify(records)))
@@ -66,74 +74,91 @@ async function table<T>(cacheDir: string, name: keyof typeof RESOURCES): Promise
   return records;
 }
 
-function printReport(result: BuildResult) {
-  const perCategory = new Map<string, number>();
-  for (const food of result.foods) perCategory.set(food.category, (perCategory.get(food.category) ?? 0) + 1);
-  console.log(`\nFoods ready: ${result.foods.length}, servings: ${result.foods.reduce((sum, food) => sum + food.servings.length, 0)}`);
-  for (const [category, count] of [...perCategory].sort()) console.log(`  ${category}: ${count}`);
-  if (result.skipped.length) {
-    console.log(`\nSkipped foods (${result.skipped.length}):`);
-    for (const item of result.skipped) console.log(`  ${item.slug}: ${item.reason}`);
-  }
-  if (result.skippedServings.length) {
-    console.log(`\nSkipped servings (${result.skippedServings.length}):`);
-    for (const item of result.skippedServings) console.log(`  ${item.slug}/${item.key}: ${item.reason}`);
-  }
-  if (result.flagged.length) {
-    console.log(`\nKept as the source has them, but calories differ from 4·P + 4·C + 9·F by more than 20% (${result.flagged.length}):`);
-    for (const item of result.flagged) console.log(`  ${item.slug}: ${item.calories} kcal vs ${item.computed} computed (${Math.round(item.difference * 100)}%)`);
-  }
+async function offProducts(cacheDir: string): Promise<OffProduct[] | null> {
+  const text = await readFile(path.join(cacheDir, "off.jsonl"), "utf8").catch(() => null);
+  return text === null ? null : text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as OffProduct);
 }
+
+/** Every column but the keys takes the new row's value. */
+function overwrite(table: PgTable, keys: readonly string[]): Record<string, SQL> {
+  return Object.fromEntries(
+    Object.entries(getTableColumns(table))
+      .filter(([name]) => !keys.includes(name))
+      .map(([name, column]) => [name, sql.raw(`excluded."${column.name}"`)]),
+  );
+}
+
+const chunks = <T>(items: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
 
 async function main() {
   const manifest = JSON.parse(await readFile(path.join(here, "manifest.json"), "utf8")) as Manifest;
   const problems = validateManifest(manifest);
   if (problems.length) throw new Error(`manifest.json is invalid:\n  ${problems.join("\n  ")}`);
+  const translations = JSON.parse(await readFile(path.join(here, "translations-off.json"), "utf8")) as Translations;
 
   const cacheDir = path.resolve(option("--cache") ?? path.join(repoRoot, "data", "nutrition-source"));
-  const foods = await table<SourceFood>(cacheDir, "foods");
+  const sourceFoods = await table<SourceFood>(cacheDir, "foods");
+  const units = await table<SourceUnit>(cacheDir, "units");
   const weights = await table<SourceWeight>(cacheDir, "weights");
-  const result = buildSeed(manifest, foods, weights);
-  printReport(result);
+  const moh = buildMoh(manifest, sourceFoods, units, weights);
+  const mohServings = moh.foods.reduce((sum, food) => sum + food.servings.length, 0);
+  console.log(`\nMinistry of Health: ${sourceFoods.length} foods read, ${moh.foods.length} ready, ${moh.skipped.length} skipped; ${moh.foods.filter((food) => food.incomplete).length} lack a macro, ${moh.foods.filter((food) => food.nameEnAuto).length} English names are ours`);
+  for (const item of moh.skipped) console.log(`  skipped ${item.code} ${item.name}: ${item.reason}`);
+  console.log(`  Measures: ${units.length} read, ${moh.measures.length} ready. Weights: ${weights.length} read, ${mohServings} ready`);
+  for (const item of moh.skippedWeights) console.log(`  weights not used, ${item.reason}: ${item.count}`);
+
+  const products = await offProducts(cacheDir);
+  const off = products && buildOff(products, translations);
+  if (off) {
+    console.log(`\nOpen Food Facts: ${off.read} Israeli products read, ${off.foods.length} ready, not used: ${JSON.stringify(off.rejected)}`);
+    console.log(`  ${off.foods.filter((food) => food.nameEnAuto).length} English and ${off.foods.filter((food) => food.nameHeAuto).length} Hebrew names are ours, ${off.untranslated} foods still have one language only; ${off.foods.filter((food) => food.incomplete).length} lack a macro`);
+  } else console.log(`\nOpen Food Facts: skipped, no off.jsonl in ${cacheDir} (run fetch-off.ts first)`);
+
+  const foods: SeedFood[] = [...moh.foods, ...(off?.foods ?? [])];
   if (flag("--dry-run")) {
     console.log("\n--dry-run: nothing written.");
     return;
   }
 
   const { db, pool } = createDatabase();
-  const { nutritionBaseFoods: foodsTable, nutritionBaseFoodServings: servingsTable } = schema;
+  const { nutritionBaseFoods: foodsTable, nutritionBaseFoodServings: servingsTable, nutritionMeasures: measuresTable } = schema;
   try {
     const count = async () => {
-      const { rows } = await db.execute<{ foods: number; servings: number }>(
-        sql`select (select count(*)::int from nutrition_base_foods) as foods, (select count(*)::int from nutrition_base_food_servings) as servings`,
+      const { rows } = await db.execute<{ moh: number; off: number; servings: number; measures: number }>(
+        sql`select (select count(*)::int from nutrition_base_foods where source_key = 'moh') as moh, (select count(*)::int from nutrition_base_foods where source_key = 'off') as off,
+          (select count(*)::int from nutrition_base_food_servings) as servings, (select count(*)::int from nutrition_measures) as measures`,
       );
       return rows[0]!;
     };
     const before = await count();
     await db.transaction(async (tx) => {
-      for (const food of result.foods) {
-        const { servings, ...values } = food;
-        const [row] = await tx
+      for (const part of chunks(moh.measures, 500)) await tx.insert(measuresTable).values(part).onConflictDoUpdate({ target: measuresTable.code, set: overwrite(measuresTable, ["code"]) });
+      const updatedAt = new Date();
+      for (const part of chunks(foods, 500)) {
+        const rows = await tx
           .insert(foodsTable)
-          .values({ ...values, updatedAt: new Date() })
-          .onConflictDoUpdate({ target: foodsTable.slug, set: { ...values, updatedAt: new Date() } })
-          .returning({ id: foodsTable.id });
-        const foodId = row!.id;
-        for (const serving of servings) {
-          await tx
-            .insert(servingsTable)
-            .values({ foodId, ...serving })
-            .onConflictDoUpdate({ target: [servingsTable.foodId, servingsTable.key], set: { labelHe: serving.labelHe, labelEn: serving.labelEn, grams: serving.grams, sort: serving.sort } });
+          .values(part.map(({ servings: _servings, ...values }) => (void _servings, { ...values, updatedAt })))
+          .onConflictDoUpdate({ target: foodsTable.slug, set: overwrite(foodsTable, ["id", "slug"]) })
+          .returning({ id: foodsTable.id, slug: foodsTable.slug });
+        const ids = new Map(rows.map((row) => [row.slug, row.id]));
+        const servings = part.flatMap((food) => food.servings.map((serving) => ({ foodId: ids.get(food.slug)!, ...serving })));
+        // Servings the source no longer has go (shared data only; entries keep their own numbers).
+        const wanted = new Set(servings.map((serving) => `${serving.foodId}|${serving.key}`));
+        const existing = await tx.select({ id: servingsTable.id, foodId: servingsTable.foodId, key: servingsTable.key }).from(servingsTable).where(inArray(servingsTable.foodId, [...ids.values()]));
+        for (const stale of chunks(existing.filter((row) => !wanted.has(`${row.foodId}|${row.key}`)), 500)) {
+          await tx.delete(servingsTable).where(
+            inArray(
+              servingsTable.id,
+              stale.map((row) => row.id),
+            ),
+          );
         }
-        // A serving the list no longer offers for this food goes (seed data only; entries keep their numbers).
-        const keys = servings.map((serving) => serving.key);
-        await tx
-          .delete(servingsTable)
-          .where(keys.length ? and(eq(servingsTable.foodId, foodId), notInArray(servingsTable.key, keys)) : eq(servingsTable.foodId, foodId));
+        for (const some of chunks(servings, 1000)) await tx.insert(servingsTable).values(some).onConflictDoUpdate({ target: [servingsTable.foodId, servingsTable.key], set: overwrite(servingsTable, ["id", "foodId", "key"]) });
       }
     });
     const after = await count();
-    console.log(`\nBase foods: ${before.foods} -> ${after.foods}; servings: ${before.servings} -> ${after.servings}.`);
+    const change = (key: keyof typeof after) => `${before[key]} -> ${after[key]}`;
+    console.log(`\nIn the database: Ministry of Health ${change("moh")}, Open Food Facts ${change("off")}, servings ${change("servings")}, measures ${change("measures")}.`);
   } finally {
     await pool.end();
   }
