@@ -1,8 +1,6 @@
 package io.github.liavnegev.nexus.ui
 
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -10,24 +8,24 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -44,35 +42,40 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.AppController
+import io.github.liavnegev.nexus.platform.rememberThresholdTick
 import io.github.liavnegev.nexus.resources.Res
 import io.github.liavnegev.nexus.resources.refresh
 import io.github.liavnegev.nexus.resources.refreshing
-import io.github.liavnegev.nexus.theme.nexusPalette
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /*
  * Pull down to refresh, the one way to refresh a page by hand. Every signed-in page sits in one
- * PullRefresh (ModuleScaffold, Home, Settings), so no page has its own. While the finger pulls,
- * the N draws itself with the pull; letting go past the threshold runs the app-wide refresh and
- * the looping N covers the page until the new data is in. The silent refreshes show nothing.
+ * PullRefresh (ModuleScaffold, Home, Settings), so no page has its own. The standard Material
+ * spinner comes down with the finger, the phone ticks once when the pull is long enough, and
+ * letting go then runs the app-wide refresh: the spinner turns over the page, which stays visible,
+ * until the new data is in. The silent refreshes show nothing. The pull itself is ours and not
+ * Material's PullToRefreshBox, which only works where something scrolls (not on tab rows or on
+ * short and empty pages).
  */
 
 /**
  * How far the page is pulled. The indicator follows at half the finger's speed; [release] says
- * whether the pull was long enough. No Compose UI here, so it is unit-tested.
+ * whether the pull was long enough. [onThreshold] is called once per pull, the first time it is
+ * long enough: going back and forth around the threshold with the finger down does not repeat it.
+ * No Compose UI here, so it is unit-tested.
  */
-internal class PullState(private val thresholdPx: Float) {
+internal class PullState(val thresholdPx: Float, private val onThreshold: () -> Unit = {}) {
     var pulledPx by mutableFloatStateOf(0f)
         private set
     private var held = false
-    val progress: Float get() = (pulledPx / thresholdPx).coerceIn(0f, 1f)
+    private var told = false
 
     /** The finger moves down with nothing left to scroll: takes all of [dy]. */
     fun pull(dy: Float): Float {
         if (dy <= 0f) return 0f
         held = true
         pulledPx = (pulledPx + dy * DRAG).coerceAtMost(thresholdPx * MAX_PULL)
+        if (!told && pulledPx >= thresholdPx) { told = true; onThreshold() }
         return dy
     }
 
@@ -88,11 +91,12 @@ internal class PullState(private val thresholdPx: Float) {
     fun release(): Boolean {
         if (!held) return false
         held = false
+        told = false
         return pulledPx >= thresholdPx
     }
 
-    /** One step of the indicator's way back; a new pull takes over from it. */
-    fun retractTo(px: Float) { if (!held) pulledPx = px.coerceAtLeast(0f) }
+    /** One step of the indicator's own way, back up or to its place while refreshing; a new pull takes over from it. */
+    fun moveTo(px: Float) { if (!held) pulledPx = px.coerceAtLeast(0f) }
 
     private companion object {
         const val DRAG = 0.5f
@@ -120,19 +124,26 @@ fun OnAppRefresh(reload: suspend () -> Unit) {
 @Composable
 fun PullRefresh(app: AppController, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val threshold = with(LocalDensity.current) { 80.dp.toPx() }
-    val state = remember(threshold) { PullState(threshold) }
-    val scope = rememberCoroutineScope()
+    val tick = rememberThresholdTick()
+    val state = remember(threshold, tick) { PullState(threshold, tick) }
+    // Bumped by every release, so the spinner also goes back after a pull that was too short.
+    var releases by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state, app.refreshing, releases) {
+        val rest = if (app.refreshing) state.thresholdPx else 0f
+        if (state.pulledPx != rest) animate(state.pulledPx, rest) { v, _ -> state.moveTo(v) }
+    }
     val connection = remember(state, app) {
         object : NestedScrollConnection {
+            // While refreshing the spinner stays in its place and the page scrolls as usual.
             override fun onPreScroll(available: Offset, source: NestedScrollSource) =
-                if (source == NestedScrollSource.UserInput) Offset(0f, state.giveBack(available.y)) else Offset.Zero
+                if (source == NestedScrollSource.UserInput && !app.refreshing) Offset(0f, state.giveBack(available.y)) else Offset.Zero
 
             // Only a finger pulls: a fling that reaches the top must not refresh.
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
                 if (source == NestedScrollSource.UserInput && !app.refreshing) Offset(0f, state.pull(available.y)) else Offset.Zero
 
             // The end of a pull is not a fling of the list under it.
-            override suspend fun onPreFling(available: Velocity) = if (state.pulledPx > 0f) available else Velocity.Zero
+            override suspend fun onPreFling(available: Velocity) = if (state.pulledPx > 0f && !app.refreshing) available else Velocity.Zero
         }
     }
     CompositionLocalProvider(LocalRefreshTick provides app.refreshTick) {
@@ -144,47 +155,46 @@ fun PullRefresh(app: AppController, modifier: Modifier = Modifier, content: @Com
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed })
-                        if (state.release()) { state.retractTo(0f); app.refreshAll(manual = true) }
-                        else if (state.pulledPx > 0f) scope.launch { animate(state.pulledPx, 0f) { v, _ -> state.retractTo(v) } }
+                        if (state.release()) app.refreshAll(manual = true)
+                        releases++
                     }
                 }
                 .nestedScroll(connection)
                 // Pulls that start where nothing scrolls: tab rows, short or empty pages.
                 .draggable(
-                    rememberDraggableState { dy -> if (dy < 0f) state.giveBack(dy) else if (!app.refreshing) state.pull(dy) },
+                    rememberDraggableState { dy -> if (!app.refreshing) { if (dy < 0f) state.giveBack(dy) else state.pull(dy) } },
                     Orientation.Vertical,
                 ),
         ) {
             content()
-            if (app.refreshing) RefreshCover() else if (state.pulledPx > 0f) PullIndicator(state)
+            RefreshSpinner(state, app.refreshing)
         }
     }
 }
 
-/** The N on a small disc that comes down with the finger and draws itself; whole = let go to refresh. */
+/** Android's standard spinner: it fills with the pull and turns while [refreshing], which screen readers hear. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BoxScope.PullIndicator(state: PullState) {
-    val p = nexusPalette()
-    Box(
-        Modifier.align(Alignment.TopCenter)
-            .graphicsLayer { translationY = state.pulledPx - size.height; alpha = (state.progress * 2f).coerceAtMost(1f) }
-            .size(56.dp).background(p.surface, CircleShape).border(1.dp, p.border, CircleShape)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        NexusMarkFrame(36.dp, markInk(), line = { i -> 0f to (state.progress * 3f - i).coerceIn(0f, 1f) }, node = { 1f })
-    }
-}
-
-/** A manual refresh: the page loader over the page (still visible behind) until the new data is in. */
-@Composable
-private fun RefreshCover() {
+private fun BoxScope.RefreshSpinner(state: PullState, refreshing: Boolean) {
+    val shown by remember(state) { derivedStateOf { state.pulledPx > 0f } }
+    if (!shown && !refreshing) return
     val label = stringResource(Res.string.refreshing)
-    Box(
-        Modifier.fillMaxSize().background(nexusPalette().bg.copy(alpha = 0.7f))
-            .semantics { contentDescription = label; liveRegion = LiveRegionMode.Polite },
-        contentAlignment = Alignment.Center,
-    ) { PageLoaderMark() }
+    val position = remember(state) {
+        // PullState moves the indicator; Material only reads where it is.
+        object : PullToRefreshState {
+            override val distanceFraction get() = state.pulledPx / state.thresholdPx
+            override val isAnimating get() = false
+            override suspend fun animateToThreshold() = state.moveTo(state.thresholdPx)
+            override suspend fun animateToHidden() = state.moveTo(0f)
+            override suspend fun snapTo(targetValue: Float) = state.moveTo(targetValue * state.thresholdPx)
+        }
+    }
+    PullToRefreshDefaults.Indicator(
+        position, refreshing,
+        Modifier.align(Alignment.TopCenter).clearAndSetSemantics {
+            if (refreshing) { contentDescription = label; liveRegion = LiveRegionMode.Polite }
+        },
+    )
 }
 
 /** Refresh for screen readers, who cannot pull: an action on the page's title ("Refresh" in the TalkBack menu). */

@@ -1,5 +1,7 @@
 package io.github.liavnegev.nexus.platform
 
+import androidx.compose.runtime.Composable
+
 /** Opaque handle to whatever the platform needs to reach storage/UI (Android: a Context). */
 expect abstract class PlatformContext
 
@@ -43,3 +45,10 @@ expect class NetworkMonitor(context: PlatformContext) {
     fun start(onChange: () -> Unit)
     fun close()
 }
+
+/**
+ * The phone's own light tick for "far enough, let go now" (pull to refresh). It goes through the
+ * system haptics, so the phone's touch-feedback setting decides whether anything is felt.
+ */
+@Composable
+expect fun rememberThresholdTick(): () -> Unit

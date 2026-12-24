@@ -1,5 +1,10 @@
 package io.github.liavnegev.nexus.platform
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.HapticFeedbackConstantsCompat
+import androidx.core.view.ViewCompat
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -134,4 +139,11 @@ actual class NetworkMonitor actual constructor(context: PlatformContext) {
         callback?.let { try { manager?.unregisterNetworkCallback(it) } catch (_: IllegalArgumentException) { /* already gone */ } }
         callback = null
     }
+}
+
+@Composable
+actual fun rememberThresholdTick(): () -> Unit {
+    val view = LocalView.current
+    // The compat call picks the nearest light tick where Android (before 14) has no threshold one.
+    return remember(view) { { ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_ACTIVATE) } }
 }
