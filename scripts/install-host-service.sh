@@ -25,7 +25,7 @@ fail() { say "FAILED: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || fail "run it with sudo"
 
 # Replacing the program under a running update could leave that update half done.
-if systemctl list-units --plain --no-legend --state=active,activating 'nexus-host-job-*' | grep -q .; then
+if [ -n "$(systemctl list-units --plain --no-legend --state=active,activating 'nexus-host-job-*')" ]; then
   fail "an update is running right now; try again when it has finished"
 fi
 

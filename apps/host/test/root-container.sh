@@ -21,5 +21,5 @@ CMD ["sh", "-c", "mount -o remount,rw /sys/fs/cgroup && exec /sbin/init"]
 DOCKERFILE
 docker run -d --name "$name" --cap-add SYS_ADMIN --security-opt apparmor=unconfined --security-opt seccomp=unconfined \
   --cgroupns=private --tmpfs /run --tmpfs /tmp -v "$root/apps/host:/nexus/apps/host:ro" -v "$root/scripts:/nexus/scripts:ro" "$image" >/dev/null
-for _ in $(seq 1 60); do docker exec "$name" systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded' && break; sleep 0.5; done
+for _ in $(seq 1 60); do [[ "$(docker exec "$name" systemctl is-system-running 2>/dev/null)" =~ ^(running|degraded)$ ]] && break; sleep 0.5; done
 docker exec "$name" bash /nexus/apps/host/test/root-inside.sh

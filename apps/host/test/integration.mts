@@ -246,3 +246,5 @@ assert.equal(logs.includes(SECRET), false);
 const tags = docker("image", "ls", "--format", "{{.Tag}}", "nexus-host-rollback");
 for (const j of readdirSync(path.join(work, "state/jobs"))) assert.equal(tags.includes(j), false, `helper tag of ${j} is left`);
 say("ALL PASSED");
+// The service is still running and would keep this process alive; integration.sh stops it and cleans up.
+process.exit(0);

@@ -6,7 +6,7 @@ import type { Config } from "./config.ts";
 import { recoverUpdate, updateContainer, type Outcome } from "./container-update.ts";
 import { inspectImages, listContainers } from "./docker.ts";
 import { must, run, sleep } from "./exec.ts";
-import { jobContext, writeAtomic, type JobContext, type JobStore } from "./jobs.ts";
+import { isActive, jobContext, writeAtomic, type JobContext, type JobStore } from "./jobs.ts";
 import { imageVersion } from "./parse.ts";
 import { describeAll, planContainer, type CachedImage, type ImageCache } from "./plan.ts";
 import { registryFor } from "./registry.ts";
@@ -164,7 +164,7 @@ async function removeOldHelperTags(ctx: JobContext): Promise<void> {
   for (const tag of stdout.split("\n").filter((t) => t.startsWith("nexus-host-rollback:"))) {
     const job = ctx.store.get(tag.slice("nexus-host-rollback:".length).replace(/-\d+$/, ""));
     // After a failed rollback the tag is the way back: it stays until the owner has repaired it.
-    if (job?.error !== "rollback_failed" && !job?.items.some((i) => i.error === "rollback_failed")) await run("docker", ["image", "rm", "--", tag]);
+    if (job && !isActive(job) && job.error !== "rollback_failed" && !job.items.some((i) => i.error === "rollback_failed")) await run("docker", ["image", "rm", "--", tag]);
   }
 }
 

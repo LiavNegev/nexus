@@ -35,7 +35,7 @@ case "$*" in
       const all = [["web", "web"], ["worker", "worker"], ["app-agent", "agent"]].filter(([s]) => process.argv.slice(1).includes(s));
       console.log(JSON.stringify(all.map(([s, i]) => ({ Id: s, Name: "/home-panel-" + s + "-1", Image: "sha256:" + running(), RestartCount: 0, Mounts: [], HostConfig: { NetworkMode: "x" },
         Config: { Image: "home-panel-" + i, Env: [], Labels: { "com.docker.compose.project": "home-panel", "com.docker.compose.service": s } },
-        State: { Status: running() === "crash" ? "exited" : "running", StartedAt: "t", ExitCode: 1, Health: { Status: "healthy" } } }))));' -- "$@" ;;
+        State: { Status: running() === "crash" ? "exited" : "running", StartedAt: "t", ExitCode: 1, Health: { Status: "healthy" } } }))));' -- "${@:4}" ;;
   "inspect --type image"*) echo '[]' ;;
   "tag "*:nexus-host-rollback) ;;
   "tag sha256:"*) sed -i "s/^${3#home-panel-} .*/${3#home-panel-} ${2#sha256:}/" /fake/tags ;;
@@ -75,7 +75,7 @@ systemctl show --property=ActiveState,ControlGroup "nexus-host-job-$first.servic
 SUDO_USER=owner /nexus/scripts/install-host-service.sh >/dev/null 2>&1 && fail "the installer ran during a job"
 systemctl restart nexus-host
 [ "$(stat -c %i /run/nexus-host)" = "$inode" ] || fail "the socket folder was replaced: the web container would lose it"
-for _ in $(seq 1 20); do api GET /jobs | grep -q '"jobs"' && break; sleep 0.3; done
+for _ in $(seq 1 20); do [[ "$(api GET /jobs)" == *'"jobs"'* ]] && break; sleep 0.3; done
 out="$(wait_job "$first")"; get "$out" '.log'
 [ "$(get "$out" '.job.status')" = succeeded ] || fail "check: $out"
 updates="$(api GET /updates)"
@@ -94,8 +94,9 @@ say "Nexus: a good update, as the owner"
 release two; run_job /updates/check >/dev/null
 out="$(run_job /updates/components/nexus)"; get "$out" '.log'
 [ "$(get "$out" '.job.status')" = succeeded ] && [ "$(cat /fake/running)" = two ] || fail "nexus update"
-get "$out" '.log' | grep -q topsecretvalue && fail "a secret is in the log"
-su owner -s /bin/bash -c 'git -C ~/origin.git tag' | grep -qE '^deploy-[0-9]{8}-[0-9]{4}$' || fail "no pushed tag"
+[[ "$out" == *topsecretvalue* ]] && fail "a secret is in the log"
+[[ "$out" == *"POSTGRES is ***"* ]] || fail "the secret was not blanked"
+[[ "$(su owner -s /bin/bash -c 'git -C ~/origin.git tag')" =~ ^deploy-[0-9]{8}-[0-9]{4}$ ]] || fail "no pushed tag"
 grep -E '^root: compose (build|up)' /fake/calls && fail "root ran compose on the checkout"
 [ -z "$(find /home/owner/home-panel -user root)" ] || fail "files of root in the checkout"
 
@@ -127,7 +128,7 @@ deb 3.0 1; run_job /updates/check >/dev/null
 out="$(run_job /updates/components/cloudflared)"; get "$out" '.log' | tail -6
 [ "$(get "$out" '.job.status')" = rolled_back ] && grep -q '^# 2.0' /usr/bin/cloudflared && systemctl is-active --quiet cloudflared || fail "cloudflared rollback"
 
-say "as root: owners, attributes and capabilities come back"
+say "as root: owners, modes, links and extended attributes come back"
 mkdir -p /data/x; echo a > /data/x/f; chown 123:456 /data/x/f; chmod 4750 /data/x/f; setfattr -n user.k -v v /data/x/f; ln -s /etc/passwd /data/x/l
 node --input-type=module -e '
   import { backupMounts, newBackupFolder, restoreMounts, writeManifest } from "/usr/local/lib/nexus-host/src/backup.ts";
@@ -144,7 +145,7 @@ say "installer again, then uninstall"
 before="$(sha256sum /etc/nexus-host/config.json)"
 SUDO_USER=owner /nexus/scripts/install-host-service.sh | tail -3
 [ "$(sha256sum /etc/nexus-host/config.json)" = "$before" ] || fail "the configuration changed"
-for _ in $(seq 1 60); do systemctl list-units --plain --no-legend 'nexus-host-job-*' | grep -q . || break; sleep 0.5; done
+for _ in $(seq 1 60); do [ -n "$(systemctl list-units --plain --no-legend 'nexus-host-job-*')" ] || break; sleep 0.5; done
 /nexus/scripts/install-host-service.sh --uninstall
 [ ! -e /usr/local/lib/nexus-host ] && [ ! -e /etc/systemd/system/nexus-host.service ] && [ -d /var/backups/nexus-host/t ] || fail "uninstall"
 say "ALL PASSED"
