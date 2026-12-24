@@ -13,6 +13,8 @@
     "./image-updates": "./src/image-updates.ts",
     "./image-updates-store": "./src/image-updates-store.ts",
     "./server-metrics": "./src/server-metrics.ts",
+    "./server-host": "./src/server-host.ts",
+    "./server-live": "./src/server-live.ts",
     "./shopping": "./src/shopping.ts",
     "./shopping-store": "./src/shopping-store.ts",
     "./shopping-emoji": "./src/shopping-emoji.ts",

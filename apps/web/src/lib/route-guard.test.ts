@@ -25,7 +25,7 @@ const PUBLIC_BY_CONTRACT = new Set([
   "mobile/app/apk", // the signed APK file; the app checks its sha256
 ]);
 
-const GUARDS = /\b(withModule|withAdmin|withUser)\s*\(/;
+const GUARDS = /\b(withModule|withAdmin|withServerAdmin|withUser)\s*\(/;
 
 function routeFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -48,6 +48,16 @@ describe("API route guard inventory", () => {
       return !GUARDS.test(readFileSync(path.join(API_ROOT, route, "route.ts"), "utf8"));
     });
     expect(unguarded).toEqual([]);
+  });
+
+  it("every handler under /server answers members with 403 (withServerAdmin, ADR-028)", () => {
+    const server = routes.filter((route) => route === "server" || route.startsWith("server/"));
+    expect(server.length).toBeGreaterThan(10);
+    for (const route of server) {
+      const handlers = readFileSync(path.join(API_ROOT, route, "route.ts"), "utf8").split(/^export (?:async )?function /m).slice(1);
+      expect(handlers.length, route).toBeGreaterThan(0);
+      for (const handler of handlers) expect(handler, route).toMatch(/return withServerAdmin\(/);
+    }
   });
 
   it("the public routes are exactly the documented ones (docs/deploy/cloudflare.md, ADR-023)", () => {

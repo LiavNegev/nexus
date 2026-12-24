@@ -93,6 +93,8 @@ export default async function setup() {
     // Sign in with Google is on for the main test server (google-login.api.ts starts its own with it off).
     FEATURE_GOOGLE_LOGIN: "true",
     MOBILE_RELEASES_DIR: releasesDir,
+    // server-host.api.ts listens here as a fake host service; otherwise nothing does.
+    NEXUS_HOST_SOCKET: path.join(releasesDir, "nexus-host.sock"),
     DOCKER_API_URL: `http://127.0.0.1:${FAKE_DOCKER_PORT}`,
   };
   const server = spawn(path.join(web, "node_modules/.bin/next"), ["start", "-p", String(PORT), "-H", "127.0.0.1"], { cwd: web, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -112,6 +114,7 @@ export default async function setup() {
   process.env.API_TEST_DATABASE_URL = database.url;
   process.env.API_TEST_BASE_URL = BASE_URL;
   process.env.API_TEST_RELEASES_DIR = releasesDir;
+  process.env.API_TEST_HOST_SOCKET = env.NEXUS_HOST_SOCKET;
 
   return async () => {
     server.kill("SIGTERM");

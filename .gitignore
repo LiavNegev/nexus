@@ -47,6 +47,12 @@ pgdata/
 *.sqlite
 *.db
 
+# ---- dev stack: socket and state of its host service (apps/host/dev.sh) ----
+/.devstack/*
+!/.devstack/nexus-host/
+/.devstack/nexus-host/*
+!/.devstack/nexus-host/.gitkeep
+
 # ---- logs ----
 *.log
 /logs/

@@ -305,14 +305,18 @@ describe("/me", () => {
 
 describe("system modules and admin are admin-only", () => {
   it("members get 404 on the API", async () => {
-    for (const path of ["/api/v1/server", "/api/v1/server/history", "/api/v1/apps", "/api/v1/admin/users", "/api/v1/admin/invites", "/api/v1/admin/audit"]) {
+    for (const path of ["/api/v1/apps", "/api/v1/admin/users", "/api/v1/admin/invites", "/api/v1/admin/audit"]) {
       expect((await owner.get(path)).status, path).toBe(404);
     }
     expect((await owner.post("/api/v1/admin/invites", {})).status).toBe(404);
     expect((await owner.patch(`/api/v1/admin/users/${ids.viewer}`, { role: "admin" })).status).toBe(404);
     expect((await owner.delete(`/api/v1/admin/users/${ids.viewer}`, { password: "x" })).status).toBe(404);
-    expect((await owner.post("/api/v1/server/containers/web/restart")).status).toBe(404);
     expect((await owner.post("/api/v1/apps/jellyfin/action", { action: "stop" })).status).toBe(404);
+  });
+
+  it("the server module says 403 instead (ADR-028; every route: server-host.api.ts)", async () => {
+    expect((await owner.get("/api/v1/server")).status).toBe(403);
+    expect((await owner.post("/api/v1/server/containers/web/restart")).status).toBe(403);
   });
 
   it("members get the 404 page for /server, /apps and /admin; admins do not", async () => {

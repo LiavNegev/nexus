@@ -10,6 +10,12 @@ services:
       # Reads only: no start/stop/restart of any container from the dev panel.
       DOCKER_PROXY_READONLY: "true"
 
+  # Its own host service (apps/host/dev.sh, everything on the host simulated), never the live one:
+  # this path deliberately does not read NEXUS_HOST_SOCKET_DIR.
+  web:
+    volumes:
+      - ./.devstack/nexus-host:/run/nexus-host:ro
+
   # The app store installer is disabled in dev (it could create containers on the host).
   app-agent:
     profiles: ["agent"]

@@ -53,7 +53,7 @@ then no longer works (use the https name).
   strength check (length, not common, not built from your name or e-mail). Without SMTP an
   e-mail change applies at once and is audited; with SMTP it waits for a single-use link
   (24 hours, only its SHA-256 stored).
-- Sensitive actions (installing or removing apps) ask for the password again, with a lockout
+- Sensitive actions (installing or removing apps, reboot, shutdown) ask for the password again, with a lockout
   after 5 wrong tries.
 - **Sign in with Google** (optional, off by default, HTTPS address only; see
   [google-oauth.md](google-oauth.md)). Google proves who you are; Nexus still decides who may
@@ -115,6 +115,7 @@ Guessing passwords or invite links is slowed down by limits per client address:
 | Sign-in and sign-up | 8 per minute |
 | Invite lookup and accept | 10 per minute |
 | Mobile code exchange | 10 per minute |
+| Starting an update, reboot or shutdown | 20 per minute |
 | Any other `/api/v1` call | 600 per minute |
 
 Too many requests get `429` with a `Retry-After` header. Counters live in the web
@@ -152,8 +153,8 @@ written to logs or the audit log.
 ### 9. The audit log
 Admins see it under Admin. It records who did what and from which address: sign-in, failed
 sign-in (with the e-mail typed), sign-out, password change, mobile app sign-in/out, invites,
-role changes, sharing, bank/calendar/Home Assistant connections, container start/stop/restart
-and app install/remove/actions. It never stores passwords, tokens or credentials. It is an
+role changes, sharing, bank/calendar/Home Assistant connections, container start/stop/restart,
+updates, reboot and shutdown, and app install/remove/actions. It never stores passwords, tokens or credentials. It is an
 ordinary database table: an attacker with database access could edit it, so it is for
 accountability and incident review, not tamper-proof evidence.
 
@@ -165,6 +166,20 @@ calls the panel needs: list, start, stop, restart, logs, and refuses everything 
 capabilities and a read-only file system. The web app itself has no socket access, so a bug in
 the web app cannot hand out root on the host directly. In the development stack the proxy is
 read-only and the agent is off.
+
+### 11. The host service (updates, reboot)
+Updates and power need root on the server itself. A separate service, `nexus-host`, does that; it is optional and
+installed by hand ([deploy/host-service.md](deploy/host-service.md), ADR-028).
+- **No network port.** It listens on a Unix socket that is mounted into the `web` container only.
+- **A fixed list of actions**, with parameters that are fixed words or names of existing containers. No terminal, no
+  shell, no command from outside.
+- **Admins only.** Members get `403 forbidden` on every `/server` route (the app store and admin pages keep "not found").
+  Reboot and shutdown ask for the password again, with the usual lockout.
+- **Audited**, refused attempts included: container, component and Debian updates, checks for updates, reboot and shutdown.
+- **Its code is a root-owned copy.** Changing the git checkout does not change what root runs.
+
+What this means honestly: someone who fully takes over the web container could start these actions, including a
+reboot, but nothing else on the server.
 
 ## What to back up
 1. The database (the `db-data` volume or a `pg_dump`).
