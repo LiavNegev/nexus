@@ -58,6 +58,7 @@ class TabSwipeTest {
         assertEquals(1, settleStep(80f, 1000, 900f, 400f))
         assertEquals(-1, settleStep(-80f, 1000, -900f, 400f))
         assertEquals(0, settleStep(800f, 1000, -900f, 400f)) // thrown back
+        assertEquals(0, settleStep(-20f, 1000, -900f, 400f)) // thrown back a little too far
     }
 
     @Test fun theBackGestureStripsAreTheSystems() {

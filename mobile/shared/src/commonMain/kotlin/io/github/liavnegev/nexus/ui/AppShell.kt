@@ -202,8 +202,11 @@ private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Screen
             }
             val at by rememberUpdatedState(index)
             LaunchedEffect(tabPx, swipe) {
+                var start: Int? = null // where the bar was when the finger took the page: a swipe that is given up returns there
                 snapshotFlow { swipe.fractionOf(app.screen) }.collect { moved ->
-                    if (moved != 0f && at >= 0) unlessInterrupted { scroll.scrollTo(barScrollFor(at + moved, scroll.value, tabPx)) }
+                    if (moved == 0f || at < 0) { start = null; return@collect }
+                    val from = start ?: scroll.value.also { start = it }
+                    unlessInterrupted { scroll.scrollTo(barScrollFor(at + moved, from, tabPx)) }
                 }
             }
             // The tab most under the highlight has its colour.

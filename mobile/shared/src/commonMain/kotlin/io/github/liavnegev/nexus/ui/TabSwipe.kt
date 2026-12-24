@@ -23,12 +23,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -36,6 +41,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.Screen
@@ -84,9 +90,13 @@ internal fun tabStep(dx: Float): Int = sign(dx).toInt()
 /** A finger that lands in the system's back-gesture strips belongs to the system. */
 internal fun inBackGestureZone(x: Float, windowWidth: Int, left: Int, right: Int): Boolean = x < left || x >= windowWidth - right
 
-/** Where the finger let go: how many tabs to move (-1, 0, 1). A flick decides by its direction, a slow drag by half the page. */
+/**
+ * Where the finger let go: how many tabs to move (-1, 0, 1). A flick decides by its direction, a
+ * slow drag by half the page. A page thrown back to its place may overshoot it by a little; that
+ * is not a flick to the other side, so a flick needs a twentieth of the page.
+ */
 internal fun settleStep(offset: Float, width: Int, velocity: Float, flick: Float): Int = when {
-    offset == 0f -> 0
+    abs(offset) < width / 20f -> 0
     abs(velocity) >= flick -> if (sign(velocity) == sign(offset)) tabStep(offset) else 0
     else -> if (abs(offset) > width / 2f) tabStep(offset) else 0
 }
@@ -138,6 +148,25 @@ class TabSwipeState {
 }
 
 /**
+ * Tells a list that scrolls up and down from everything else that can take a finger (a chart, a
+ * slider, a sideways list). A quick slanted flick crosses the touch slop on both axes in one
+ * event, and the list, being under the finger, takes it even when the move is clearly sideways.
+ */
+private class ListWatch : NestedScrollConnection {
+    /** An up-and-down list took this touch. */
+    var scrolled = false
+    /** The page swipe has it now: the list must not move any more. */
+    var stopped = false
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (available.x == 0f && available.y != 0f) scrolled = true
+        return if (stopped) available else Offset.Zero
+    }
+    override suspend fun onPreFling(available: Velocity) = if (stopped) available else Velocity.Zero
+}
+
+/**
  * Shows the open page and, only while it is away from its place, the neighbour coming in, so no
  * other page loads or polls. The page swiped to is the same one that slid in (keyed by screen):
  * it keeps what it has loaded and where it was scrolled.
@@ -163,27 +192,33 @@ internal fun SwipePages(app: AppController, swipe: TabSwipeState, tabs: List<Scr
             !inBackGestureZone(left + x, window.containerSize.width, gestures.getLeft(density, direction), gestures.getRight(density, direction))
     }
 
+    val list = remember { ListWatch() }
     Box(
-        Modifier.fillMaxSize().clipToBounds()
+        Modifier.fillMaxSize().clipToBounds().nestedScroll(list)
             .onGloballyPositioned { left = it.positionInWindow().x; swipe.widthPx = it.size.width }
             .pointerInput(app, swipe) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    list.scrolled = false; list.stopped = false
                     if (!mayStart(down.position.x)) return@awaitEachGesture
-                    val over = awaitSidewaysDrag(down.id) ?: return@awaitEachGesture
                     val from = app.screen
                     val at = swipeIndex(pages, app.backStack)
                     if (at < 0) return@awaitEachGesture
                     val hasPrevious = at > 0
                     val hasNext = at < pages.lastIndex
-                    // Nothing on that side (and not catching a page still on its way): not a swipe.
-                    if (swipe.offsetOf(from) == 0f && !(if (over > 0f) hasNext else hasPrevious)) return@awaitEachGesture
+                    // Measured from the touch on: a quick flick may be over within one or two events.
+                    val speed = VelocityTracker().apply { addPointerInputChange(down) }
+                    val over = awaitSidewaysDrag(down.id, speed, listTook = { list.scrolled }) { dx ->
+                        // Nothing on that side (and not catching a page still on its way): not a swipe.
+                        swipe.offsetOf(from) != 0f || (if (dx > 0f) hasNext else hasPrevious)
+                    } ?: return@awaitEachGesture
 
+                    list.stopped = true
                     // The page coming in reads what is already in memory, as when its tab is tapped.
                     app.repository?.markEntry()
                     swipe.grab(from)
                     swipe.dragBy(over, hasPrevious, hasNext)
-                    val velocity = followFinger(down.id) { dx -> swipe.dragBy(dx, hasPrevious, hasNext) }
+                    val velocity = followFinger(down.id, speed) { dx -> swipe.dragBy(dx, hasPrevious, hasNext) }
                     if (app.screen != from) return@awaitEachGesture // something else opened meanwhile
                     // null: the system took the finger (its back gesture), so the page goes back.
                     val step = if (velocity == null) 0 else settleStep(swipe.offsetOf(from), swipe.widthPx, velocity, FLICK.toPx())
@@ -207,34 +242,43 @@ private val FLICK = 400.dp
 /**
  * Waits until the finger has clearly moved sideways and nothing under it wanted the move. Returns
  * how far it is past the touch slop, or null: the finger is up, the move is up or down, a child
- * took it, or a second finger is down (a pinch).
+ * took it, a second finger is down (a pinch), or the side is not [wanted]. A list that took a mostly sideways move
+ * ([listTook], see [ListWatch]) has to give it back.
  */
-private suspend fun AwaitPointerEventScope.awaitSidewaysDrag(id: PointerId): Float? {
+private suspend fun AwaitPointerEventScope.awaitSidewaysDrag(id: PointerId, speed: VelocityTracker, listTook: () -> Boolean, wanted: (Float) -> Boolean): Float? {
     val slop = viewConfiguration.touchSlop
-    var dx = 0f
-    var dy = 0f
+    var moved = Offset.Zero
+    var takenFor = 0
     while (true) {
         val event = awaitPointerEvent() // the Main pass: children have had their say
         val change = event.changes.firstOrNull { it.id == id } ?: return null
-        if (change.isConsumed || !change.pressed || event.changes.count { it.pressed } > 1) return null
-        dx += change.positionChange().x
-        dy += change.positionChange().y
-        if (abs(dx) <= slop && abs(dy) <= slop) continue
-        if (abs(dx) <= abs(dy)) return null
+        if (!change.pressed || event.changes.count { it.pressed } > 1) return null
+        speed.addPointerInputChange(change)
+        moved += change.positionChangeIgnoreConsumed()
+        if (change.isConsumed) {
+            // The list reports its scroll a moment after taking the finger, so look at one more event.
+            if (abs(moved.x) <= abs(moved.y) || ++takenFor > 2) return null
+            if (!listTook()) continue
+        } else {
+            if (takenFor > 0) return null
+            if (abs(moved.x) <= slop && abs(moved.y) <= slop) continue
+            if (abs(moved.x) <= abs(moved.y)) return null
+        }
+        if (!wanted(moved.x)) return null
         change.consume()
-        return dx - sign(dx) * slop
+        return moved.x - sign(moved.x) * slop
     }
 }
 
 /** Follows the finger until it is up; its sideways speed then, or null when the system took it away. */
-private suspend fun AwaitPointerEventScope.followFinger(id: PointerId, onMove: (Float) -> Unit): Float? {
-    val speed = VelocityTracker()
+private suspend fun AwaitPointerEventScope.followFinger(id: PointerId, speed: VelocityTracker, onMove: (Float) -> Unit): Float? {
     while (true) {
         // The Initial pass, before the page: a list must not start to scroll in the middle of a swipe.
         val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return null
-        if (!change.pressed) return if (change.isConsumed) null else { change.consume(); speed.calculateVelocity().x }
+        if (!change.pressed && change.isConsumed) return null
         speed.addPointerInputChange(change)
         onMove(change.positionChange().x)
         change.consume()
+        if (!change.pressed) return speed.calculateVelocity().x
     }
 }
