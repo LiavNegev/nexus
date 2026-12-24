@@ -398,6 +398,11 @@ export async function updateEntry(db: Database, userId: string, id: string, patc
     // Without a new amount the same food is meant: 2 slices of 30 g become 60 g.
     const next = patch.amount ?? (row.amount * before) / after;
     const factor = (next * after) / (row.amount * before);
+    if (unit === "unit" && !set.servingKey && row.foodId) {
+      // The unit's name comes from the food it was logged from.
+      const [food] = await db.select({ unitKind: nutritionFoods.unitKind, unitLabel: nutritionFoods.unitLabel }).from(nutritionFoods).where(eq(nutritionFoods.id, row.foodId));
+      if (food) Object.assign(set, food);
+    }
     Object.assign(set, { amount: next, unit, logMode: modeOfUnit(unit), calories: row.calories * factor, protein: row.protein * factor, carbs: row.carbs * factor, fat: row.fat * factor });
   } else if (amount !== row.amount) {
     Object.assign(set, { amount, ...scaleExact(perBasis(row, row.unit, row.amount), row.unit, amount) });

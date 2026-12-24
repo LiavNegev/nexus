@@ -199,7 +199,7 @@ describe("the full food database (ADR-027)", () => {
   });
 
   it("a food counted in slices saves without a weight, and converts once it has one", async () => {
-    const food = { name: "Rye", emoji: null, unit: "unit", unitKind: "slice", serving: 1, calories: 80, protein: 3, carbs: 15, fat: 1 };
+    const food = { name: "Rye", emoji: "🍞", unit: "unit", unitKind: "slice", serving: 1, calories: 80, protein: 3, carbs: 15, fat: 1 };
     const created = await client.post(url("/foods"), food);
     expect(created.status).toBe(201);
     const saved = created.body.foods.find((item: { name: string }) => item.name === "Rye");
@@ -209,12 +209,12 @@ describe("the full food database (ADR-027)", () => {
     expect(bySlice.body.entries.find((item: { foodId: string }) => item.foodId === saved.id)).toMatchObject({ calories: 160, unitKind: "slice" });
 
     const weighed = await client.patch(url(`/foods/${saved.id}`), { unitWeight: 40 });
-    expect(weighed.body.foods.find((item: { id: string }) => item.id === saved.id)).toMatchObject({ unitWeight: 40, unitKind: "slice", calories: 80 });
+    expect(weighed.body.foods.find((item: { id: string }) => item.id === saved.id)).toMatchObject({ unitWeight: 40, unitKind: "slice", unitLabel: "פרוסה", emoji: "🍞", calories: 80 });
     const byGram = await client.post(url("/entries"), { ...entry, amount: 100, unit: "g" });
     const grams = byGram.body.entries.find((item: { foodId: string; unit: string }) => item.foodId === saved.id && item.unit === "g");
     expect(grams.calories).toBeCloseTo(200);
     const switched = await client.patch(url(`/entries/${grams.id}`), { unit: "unit" });
-    expect(switched.body.entries.find((item: { id: string }) => item.id === grams.id)).toMatchObject({ unit: "unit", amount: 2.5 });
+    expect(switched.body.entries.find((item: { id: string }) => item.id === grams.id)).toMatchObject({ unit: "unit", amount: 2.5, unitKind: "slice", unitLabel: "פרוסה" });
 
     // An older app edits it without sending the new fields: they stay.
     const old = await client.patch(url(`/foods/${saved.id}`), { name: "Rye", emoji: null, unit: "unit", unitLabel: "פרוסה", serving: 1, calories: 90, protein: 3, carbs: 15, fat: 1, favorite: false });

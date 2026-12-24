@@ -61,6 +61,8 @@ export function POST(request: Request) {
       if (food.unit === body.unit) per = food;
       emoji = body.emoji ?? food.emoji;
     }
+    // A typed food's weight per unit: with it the entry can later be switched to grams.
+    if (!foodId && !baseFoodId && !builtinKey) servingGrams = body.unitWeight ?? null;
     if (body.saveFood && !foodId && !baseFoodId) {
       foodId = await createFood(db, access.ownerId, {
         name: body.name,
@@ -77,7 +79,6 @@ export function POST(request: Request) {
         fat: per.fat,
       });
       builtinKey = null;
-      servingGrams = body.unitWeight ?? null;
     }
 
     unitLabel = body.unit === "unit" ? legacyUnitLabel(unitKind, unitLabel) : null;

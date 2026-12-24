@@ -1,10 +1,14 @@
 "use client";
 
+import type { SavedMealView } from "@panel/core/nutrition-meals";
 import type { NutritionDay, NutritionReport } from "@panel/core/nutrition-store";
 import { withInstance, canEdit, type InstanceView } from "@/lib/instance";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type MutationError = "network" | "failed";
+export type MutationError = "network" | "failed" | "invalid";
+
+/** 400 = the server understood and refuses the numbers, so trying again will not help. */
+const errorOf = (response: Response): MutationError => (response.status === 400 ? "invalid" : "failed");
 
 const API = "/api/v1/nutrition";
 
@@ -68,7 +72,7 @@ export function useNutrition(initial: NutritionDay, view: InstanceView) {
           headers: body === undefined ? undefined : { "content-type": "application/json" },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
-        if (!response.ok) return "failed";
+        if (!response.ok) return errorOf(response);
         const next = (await response.json()) as NutritionDay;
         if (request === latest.current) apply(next);
         return null;
@@ -81,6 +85,40 @@ export function useNutrition(initial: NutritionDay, view: InstanceView) {
     [apply, instanceId],
   );
 
+  // Saved meals are asked for only when a screen needs them (loadMeals), not with every day.
+  const [meals, setMeals] = useState<SavedMealView[] | null>(null);
+  const [mealsFailed, setMealsFailed] = useState(false);
+  const latestMeals = useRef(0);
+
+  /** Runs a request on saved meals and shows the list it answers with. */
+  const mealRequest = useCallback(
+    async (method: string, path: string, body?: unknown): Promise<MutationError | null> => {
+      const request = ++latestMeals.current;
+      try {
+        const response = await fetch(withInstance(`${API}/meals${path}`, instanceId), {
+          method,
+          cache: "no-store",
+          headers: body === undefined ? undefined : { "content-type": "application/json" },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        if (!response.ok) return errorOf(response);
+        const next = (await response.json()) as { meals: SavedMealView[] };
+        if (request === latestMeals.current) {
+          setMeals(next.meals);
+          setMealsFailed(false);
+        }
+        return null;
+      } catch {
+        return "network";
+      }
+    },
+    [instanceId],
+  );
+
+  const loadMeals = useCallback(async () => {
+    if (await mealRequest("GET", "")) setMealsFailed(true);
+  }, [mealRequest]);
+
   // Back to the tab later (the phone in the morning): pick up what was logged elsewhere,
   // and when the screen was on "today" and the date has changed, move to the new today.
   useEffect(() => {
@@ -92,7 +130,7 @@ export function useNutrition(initial: NutritionDay, view: InstanceView) {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [load]);
 
-  return { data, day, today: data.today, loading, load, mutate, readOnly: !canEdit(view), instanceId };
+  return { data, day, today: data.today, loading, load, mutate, meals, mealsFailed, loadMeals, mealRequest, readOnly: !canEdit(view), instanceId };
 }
 
 export type Nutrition = ReturnType<typeof useNutrition>;

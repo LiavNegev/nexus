@@ -20,7 +20,7 @@ const name = z.string().trim().min(1).max(200);
 const unitLabel = z
   .string()
   .trim()
-  .max(30)
+  .max(60)
   .transform((value) => value || null)
   .nullable();
 const grams = z.number().min(0).max(1000);
@@ -152,7 +152,10 @@ export const eatenAtFor = (value: string) => (value === today() ? new Date() : n
 export const foodSchema = foodFields.refine((food) => plausiblePer(food.unit, food), "implausible_values");
 
 /** A partial edit; the route checks the merged food is still plausible. */
-export const foodPatchSchema = foodFields.partial().refine((patch) => Object.keys(patch).length > 0, "empty");
+export const foodPatchSchema = foodFields
+  // Without the defaults of a new food: they would clear the emoji and unit name when only a star is sent.
+  .extend({ emoji: emoji.optional(), unitLabel: unitLabel.optional() })
+  .partial().refine((patch) => Object.keys(patch).length > 0, "empty");
 
 const goal = (max: number) => z.number().int().min(1).max(max).nullable();
 export const goalsSchema = z.object({ calories: goal(20000), protein: goal(1000), carbs: goal(2000), fat: goal(1000) });

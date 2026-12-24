@@ -1,15 +1,20 @@
 "use client";
 
-import { addDays, MEALS, type Goals, type Nutrients } from "@panel/core/nutrition";
+import { addDays, MEALS, scaleNutrients, type Goals, type Nutrients } from "@panel/core/nutrition";
 import type { EntryView } from "@panel/core/nutrition-store";
 import type { MealSlot } from "@panel/db/schema";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent } from "react";
-import { Button, Card, Input } from "@/components/ui";
+import { useFormatter, useTranslations } from "next-intl";
+import { useId, useState, type FormEvent } from "react";
+import { Button, Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { AddFoodDialog } from "./add-food-dialog";
-import { amountText, entryText, MACROS, useNumber } from "./format";
+import { AmountField } from "./amount-field";
+import { chosenOption, toLog, type TypedAmount } from "./amounts";
+import { useBaseFoods } from "./base-food-cache";
+import { amountText, entryText, MACROS, useLang, useNumber } from "./format";
+import { entryAmountPatch, fromEntry, lacksWeight } from "./loggable";
+import { BaseSource, ErrorText, MealSelect, Modal, Totals } from "./parts";
 import type { MutationError, Nutrition } from "./use-nutrition";
 
 export function DayView({ nutrition, onSetGoals }: { nutrition: Nutrition; onSetGoals: () => void }) {
@@ -153,7 +158,7 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
 function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
   const t = useTranslations("nutrition");
   const number = useNumber();
-  const text = entryText(entry, useLocale() === "en" ? "en" : "he");
+  const text = entryText(entry, useLang());
   return (
     <li>
       <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 py-2 text-start hover:text-text">
@@ -165,7 +170,7 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
             <bdi>{text.name}</bdi>
           </span>
           <span className="block text-xs text-muted">
-            <bdi>{amountText(t, entry.amount, entry.unit, text.unitLabel)}</bdi> · {t("macroLine", { protein: number(entry.protein), carbs: number(entry.carbs), fat: number(entry.fat) })}
+            <bdi>{amountText(t, entry.amount, entry.unit, text.unitLabel, entry.unitKind)}</bdi> · {t("macroLine", { protein: number(entry.protein), carbs: number(entry.carbs), fat: number(entry.fat) })}
           </span>
         </span>
         <span className="text-sm font-medium font-mono tabular-nums">{t("kcal", { value: Math.round(entry.calories) })}</span>
@@ -176,19 +181,18 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
 
 function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entry: EntryView; onClose: () => void }) {
   const t = useTranslations("nutrition");
-  const text = entryText(entry, useLocale() === "en" ? "en" : "he");
-  const opened = useRef(false);
-  const [amount, setAmount] = useState(String(entry.amount));
+  const lang = useLang();
+  const titleId = useId();
+  const base = useBaseFoods([entry.baseFoodId], nutrition.instanceId).get(entry.baseFoodId ?? "") ?? null;
+  const food = fromEntry(entry, nutrition.data.foods, base, lang);
+  // Null until changed, so a field left alone never re-saves a rounded number.
+  const [typed, setTyped] = useState<TypedAmount | null>(null);
   const [meal, setMeal] = useState<MealSlot>(entry.meal);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MutationError | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const attach = (element: HTMLDialogElement | null) => {
-    if (element && !opened.current) {
-      opened.current = true;
-      element.showModal();
-    }
-  };
+  const amount = typed ?? food.start;
+  const log = toLog(food, amount.value, chosenOption(food.options, amount.id));
   const run = async (request: Promise<MutationError | null>) => {
     setBusy(true);
     const result = await request;
@@ -198,40 +202,27 @@ function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entr
   };
   const save = (event: FormEvent) => {
     event.preventDefault();
-    const value = Number(amount);
-    if (!(value > 0)) return;
-    void run(nutrition.mutate("PATCH", `/entries/${entry.id}`, { amount: value, meal }));
+    if (log) void run(nutrition.mutate("PATCH", `/entries/${entry.id}`, { meal, ...(typed ? entryAmountPatch(entry, log) : {}) }));
   };
 
   return (
-    <dialog
-      ref={attach}
-      onClose={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      className="m-auto w-[min(92vw,24rem)] card p-5 text-text backdrop:bg-black/50"
-    >
-      <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+    <Modal labelledBy={titleId} onClose={onClose} className="max-h-[90dvh] w-[min(92vw,24rem)] overflow-y-auto p-5">
+      <h2 id={titleId} className="mb-4 flex items-center gap-2 text-lg font-semibold">
         <span className="emoji" aria-hidden>
           {entry.emoji ?? "🍽️"}
         </span>
-        <bdi>{text.name}</bdi>
+        <span className="line-clamp-2 min-w-0 wrap-anywhere" title={food.name}>
+          <bdi>{food.name}</bdi>
+        </span>
       </h2>
       <form method="post" onSubmit={save} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          {t("amountIn", { unit: unitName(t, entry.unit, text.unitLabel) })}
-          <Input type="number" inputMode="decimal" min="0" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} dir="ltr" />
-        </label>
+        <AmountField label={t("amount")} options={food.options} amount={amount} onChange={setTyped} unitWeight={food.unitWeight} hint={lacksWeight(food) ? t("entryNoWeight") : null} />
+        <Totals totals={log && scaleNutrients(log.per, log.unit, log.amount)} />
         <MealSelect value={meal} onChange={setMeal} />
-        {error && <p className="text-sm text-danger">{t(`errors.${error}`)}</p>}
+        {base && <BaseSource food={base} />}
+        <ErrorText error={error} />
         <div className="flex flex-wrap justify-between gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-danger"
-            disabled={busy}
-            onClick={() => (confirmDelete ? void run(nutrition.mutate("DELETE", `/entries/${entry.id}`)) : setConfirmDelete(true))}
-          >
+          <Button type="button" variant="ghost" className="text-danger" disabled={busy} onClick={() => (confirmDelete ? void run(nutrition.mutate("DELETE", `/entries/${entry.id}`)) : setConfirmDelete(true))}>
             <Trash2 aria-hidden className="size-4" />
             {confirmDelete ? t("confirmDelete") : t("delete")}
           </Button>
@@ -239,41 +230,12 @@ function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entr
             <Button type="button" variant="outline" onClick={onClose}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || !log}>
               {t("save")}
             </Button>
           </div>
         </div>
       </form>
-    </dialog>
+    </Modal>
   );
-}
-
-export function MealSelect({ value, onChange }: { value: MealSlot; onChange: (meal: MealSlot) => void }) {
-  const t = useTranslations("nutrition");
-  const labelId = useId();
-  return (
-    <div className="flex flex-col gap-1.5 text-sm font-medium">
-      <span id={labelId}>{t("meal")}</span>
-      <div className="grid grid-cols-4 gap-1 rounded-full border border-border bg-surface p-0.5" role="radiogroup" aria-labelledby={labelId}>
-        {MEALS.map((meal) => (
-          <button
-            key={meal}
-            type="button"
-            role="radio"
-            aria-checked={value === meal}
-            onClick={() => onChange(meal)}
-            className={cn("cursor-pointer glow rounded-full px-1 py-1.5 text-xs font-medium transition", value === meal ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text")}
-          >
-            {t(`meals.${meal}`)}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function unitName(t: ReturnType<typeof useTranslations<"nutrition">>, unit: EntryView["unit"], label: string | null): string {
-  if (unit === "unit") return label || t("units.unit");
-  return t(`units.${unit}`);
 }
