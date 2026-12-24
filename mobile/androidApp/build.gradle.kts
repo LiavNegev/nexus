@@ -25,7 +25,8 @@ if (hasGoogleServices) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "io.github.liavnegev.nexus"
-    // Latest stable Compose/AndroidX AARs require compiling against API 37.1; targetSdk stays 36.
+    // Latest stable Compose/AndroidX AARs require compiling against API 37.1; targetSdk stays 36:
+    // targeting 37 blocks the home network until the user grants ACCESS_LOCAL_NETWORK (docs/play-protect.md).
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 1 }
     }
@@ -43,10 +44,16 @@ android {
             storePassword = signingProps.getProperty("storePassword")
             keyAlias = signingProps.getProperty("keyAlias")
             keyPassword = signingProps.getProperty("keyPassword")
+            // v2 is what Android 8 reads; v3 (Android 9+) adds the option to rotate the key one day without
+            // breaking updates. v1 is only for Android 6 and older, below our minSdk.
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
     buildTypes {
         release {
+            isDebuggable = false // publish-apk.sh also refuses a debuggable APK
             isMinifyEnabled = false
             // Signed only when the owner's properties file exists. Debug and release use different keys,
             // so one cannot update the other (uninstall first when switching); that is expected.
