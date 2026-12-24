@@ -77,21 +77,14 @@ export function ContainerDetail({ name, initial }: { name: string; initial: Serv
           <ArrowUpCircle aria-hidden className="size-5 shrink-0 text-accent-ink" />
           <div className="min-w-0 flex-1">
             <div className="font-medium">{t("updateAvailableTitle")}</div>
-            <div className="text-sm text-muted">{container.storeApp
-                ? t("updateInStore")
-                : t.rich("updateByHand", {
-                    code: (chunks) => (
-                      <code dir="ltr" className="rounded bg-surface-2 px-1 font-mono text-xs">
-                        {chunks}
-                      </code>
-                    ),
-                  })}</div>
+            <div className="text-sm text-muted">{t(container.storeApp ? "updateInStore" : "updateOnServerPage")}</div>
           </div>
-          {container.storeApp && (
-            <Link href={`/apps/${encodeURIComponent(container.storeApp)}`} className="inline-flex items-center gap-0.5 text-sm font-medium text-text underline-offset-4 hover:underline">
-              {t("openInStore")}
-            </Link>
-          )}
+          <Link
+            href={container.storeApp ? `/apps/${encodeURIComponent(container.storeApp)}` : "/server#updates"}
+            className="inline-flex items-center gap-0.5 text-sm font-medium text-text underline-offset-4 hover:underline"
+          >
+            {t(container.storeApp ? "openInStore" : "openUpdates")}
+          </Link>
         </Card>
       )}
 

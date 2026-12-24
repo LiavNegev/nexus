@@ -1,19 +1,23 @@
 "use client";
 
-import { ArrowUpCircle } from "lucide-react";
+import { ArrowUpCircle, Power } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
 import { stackIconFor } from "@panel/core/app-icons";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppIconView } from "@/components/app-icon";
 import { SegmentedMeter } from "@/components/segmented-meter";
-import { Card } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatBytes, formatDuration, formatPercent, relativeTime } from "@/lib/format";
 import type { ContainerView, ServerOverview } from "@/lib/server-data";
 import { ContainerActions } from "./container-actions";
 import { ContainerStatus } from "./container-status";
 import { HistoryCharts } from "./history-charts";
+import { JobPanel } from "./job-panel";
+import { PowerDialog } from "./power-menu";
+import { UpdatesSection } from "./updates-section";
+import { useServerControl } from "./use-server-control";
 import { useServerOverview } from "./use-server-data";
 
 // The worker samples every 30 seconds; after three misses the numbers are called stale.
@@ -27,6 +31,8 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
   const now = useNow({ updateInterval: 10_000 });
   const { overview, refresh } = useServerOverview(initial);
   const { host, containers } = overview;
+  const control = useServerControl(refresh);
+  const [power, setPower] = useState(false);
 
   const sampledAt = host ? new Date(host.sampledAt) : null;
   const stale = sampledAt !== null && now.getTime() - sampledAt.getTime() > STALE_MS;
@@ -43,13 +49,22 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="type-page-title">{tModule("name")}</h1>
-        {/* Relative times differ by a second between server and browser render. */}
-        <p className="mt-1 text-sm text-muted" suppressHydrationWarning>
-          {sampledAt ? t("updated", { time: relativeTime(format, sampledAt, now) }) : t("waiting")}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="type-page-title">{tModule("name")}</h1>
+          {/* Relative times differ by a second between server and browser render. */}
+          <p className="mt-1 text-sm text-muted" suppressHydrationWarning>
+            {sampledAt ? t("updated", { time: relativeTime(format, sampledAt, now) }) : t("waiting")}
+          </p>
+        </div>
+        <Button variant="outline" className="shrink-0 whitespace-nowrap" disabled={!control.updates?.host.available || control.busy} onClick={() => setPower(true)}>
+          <Power aria-hidden className="size-4" />
+          {t("control.power.open")}
+        </Button>
       </div>
+      {power && <PowerDialog control={control} onClose={() => setPower(false)} />}
+
+      <JobPanel control={control} />
 
       {stale && sampledAt && <Banner tone="danger">{t("stale", { time: relativeTime(format, sampledAt, now) })}</Banner>}
       {!overview.dockerOk && <Banner tone="danger">{t("dockerDown")}</Banner>}
@@ -111,6 +126,8 @@ export function ServerDashboard({ initial }: { initial: ServerOverview }) {
       )}
 
       <HistoryCharts cpuMax={100} />
+
+      <UpdatesSection control={control} containers={containers} onPower={() => setPower(true)} />
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
