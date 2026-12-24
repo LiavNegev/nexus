@@ -314,6 +314,12 @@ export function cleanBarcode(value: string): string | null {
   return digits.length === 12 ? `0${digits}` : digits;
 }
 
+/**
+ * Codes a shop prints itself (scale labels, deli counters) start with 2 and mean something else in
+ * every shop, so only the user's own food may answer to one.
+ */
+export const isInStoreBarcode = (barcode: string) => barcode.length === 13 && barcode.startsWith("2");
+
 // --- Amount units ---------------------------------------------------------------
 
 /** What an amount can be typed in. Stored amounts stay g, ml or units. */

@@ -89,6 +89,9 @@ suite("food search, barcodes, saved meals (real database)", () => {
     expect(await findBarcode(t.db, userId, "7290000000024")).toMatchObject({ hit: { kind: "base", food: { nameHe: "במבה", source: "off", autoTranslated: { en: true } } } });
     await findBarcode(t.db, userId, "7290000000024");
     expect(fetched).toHaveBeenCalledTimes(1);
+    // A shop's own label: another shop's product must not answer to it.
+    expect(await findBarcode(t.db, userId, "2000000000008")).toMatchObject({ hit: null, lookupFailed: false });
+    expect(fetched).toHaveBeenCalledTimes(1);
     expect(await findBarcode(t.db, userId, "abc")).toBeNull();
   });
 

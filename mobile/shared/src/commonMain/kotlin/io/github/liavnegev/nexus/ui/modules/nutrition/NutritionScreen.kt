@@ -52,7 +52,7 @@ fun NutritionScreen(ctx: ModuleContext) {
     val snackbar = remember { SnackbarHostState() }
     var tab by rememberChoice("nutrition.tab", 0, listOf(0, 1, 2))
     var goalsOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { model.load() }
+    LaunchedEffect(Unit) { model.load(); model.loadMeals() }
 
     ModuleScaffold(
         ctx, title = stringResource(Res.string.nutrition_title), onRefresh = { model.reload() }, offlineSinceMs = model.offlineSinceMs, snackbar = snackbar,

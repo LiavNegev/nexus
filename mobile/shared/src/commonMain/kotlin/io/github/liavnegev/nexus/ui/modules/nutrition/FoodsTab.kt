@@ -1,31 +1,16 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.text.font.FontWeight
-import io.github.liavnegev.nexus.theme.NexusType
-import io.github.liavnegev.nexus.ui.icons.Lucide
-import io.github.liavnegev.nexus.ui.kit.*
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,121 +19,189 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import io.github.liavnegev.nexus.data.repo.FoodDraft
-import io.github.liavnegev.nexus.data.repo.Nutrients
+import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.data.repo.NutritionFood
+import io.github.liavnegev.nexus.data.repo.SavedMeal
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.LocalUiLanguage
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.*
 import io.github.liavnegev.nexus.ui.modules.finance.RequestError
+import io.github.liavnegev.nexus.ui.rememberChoice
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
+private val VIEWS = listOf("foods", "favorites", "recent", "meals")
+
+private sealed interface Editing {
+    data class Food(val food: NutritionFood?) : Editing
+    data class Meal(val meal: SavedMeal?) : Editing
+    data class Log(val step: FoodStep) : Editing
+    data class DeleteFood(val food: NutritionFood) : Editing
+    data class DeleteMeal(val meal: SavedMeal) : Editing
+}
+
+/** My foods: the user's own foods, favorites, recents and saved meals, each to log, change or star. */
 @Composable
 internal fun FoodsTab(model: NutritionModel, data: NutritionDay, snackbar: SnackbarHostState) {
-    var editing by remember { mutableStateOf<NutritionFood?>(null) }
-    var creating by remember { mutableStateOf(false) }
-    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                MutedText(stringResource(Res.string.nutrition_foods_hint))
-                if (!model.readOnly) NxButton(stringResource(Res.string.nutrition_foods_new), { creating = true }, icon = Lucide.Plus)
-            }
-        }
-        if (data.foods.isEmpty()) item { NxCard { MutedText(stringResource(Res.string.nutrition_foods_empty)) } }
-        else item {
-            NxCard(padding = androidx.compose.foundation.layout.PaddingValues(0.dp), spacing = 0.dp) {
-                data.foods.forEachIndexed { i, f ->
-                    if (i > 0) NxDivider()
-                    FoodRow(f, !model.readOnly) { editing = f }
-                }
-            }
-        }
-    }
-    if (creating) FoodSheet(model, null) { creating = false }
-    editing?.let { FoodSheet(model, it) { editing = null } }
-}
-
-@Composable
-private fun FoodRow(f: NutritionFood, enabled: Boolean, onOpen: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-        Text(f.emoji ?: "🍽️", style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.weight(1f)) {
-            Text(f.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(kcalText(kotlin.math.floor(f.calories + 0.5)) + " " + basisText(f.unit, f.unitLabel) + " · " + macroLine(f.protein, f.carbs, f.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
-        }
-        if (f.favorite) Icon(Lucide.Star, null, tint = nexusPalette().accent, modifier = Modifier.size(16.dp))
-    }
-}
-
-@Composable
-private fun FoodSheet(model: NutritionModel, food: NutritionFood?, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(food?.name ?: "") }
-    var emoji by remember { mutableStateOf(food?.emoji ?: "") }
-    var unit by remember { mutableStateOf(food?.unit ?: "g") }
-    var unitLabel by remember { mutableStateOf(food?.unitLabel ?: "") }
-    var serving by remember { mutableStateOf(plainNumber(food?.serving ?: 100.0)) }
-    var cal by remember { mutableStateOf(food?.let { plainNumber(it.calories) } ?: "") }
-    var pro by remember { mutableStateOf(food?.let { plainNumber(it.protein) } ?: "") }
-    var carb by remember { mutableStateOf(food?.let { plainNumber(it.carbs) } ?: "") }
-    var fat by remember { mutableStateOf(food?.let { plainNumber(it.fat) } ?: "") }
-    var favorite by remember { mutableStateOf(food?.favorite ?: false) }
+    val language = LocalUiLanguage.current
+    var view by rememberChoice("nutrition.foods.view", "foods", VIEWS)
+    var filter by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<Editing?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<RequestError?>(null) }
-    var confirm by remember { mutableStateOf(false) }
-    fun num(s: String) = if (s.isBlank()) 0.0 else parseNum(s)
-    val per = Nutrients(num(cal) ?: -1.0, num(pro) ?: -1.0, num(carb) ?: -1.0, num(fat) ?: -1.0)
-    val servingValue = parseNum(serving)
-    val valid = name.isNotBlank() && cal.isNotBlank() && per.calories >= 0 && per.protein >= 0 && per.carbs >= 0 && per.fat >= 0 && servingValue != null && servingValue > 0 && plausiblePer(unit, per)
-    val gramShort = stringResource(Res.string.nutrition_grams_short)
-    val basis = if (unit == "unit") stringResource(Res.string.nutrition_per_unit) else basisText(unit, null)
-    fun run(block: suspend (String) -> NutritionDay) {
+    val writable = !model.readOnly
+    val copyName = stringResource(Res.string.nutrition_copy_name, "\u0001")
+    val meals = model.meals
+
+    fun run(done: (() -> Unit)? = null, block: suspend () -> RequestError?) {
+        if (busy) return
         busy = true
-        scope.launch { val r = model.mutate(block); busy = false; if (r == null) onClose() else error = r }
+        scope.launch { error = block(); busy = false; if (error == null) done?.invoke() }
     }
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = nexusPalette().surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = NexusSpace.lg).padding(bottom = NexusSpace.xl).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-            stringResource(if (food == null) Res.string.nutrition_foods_new else Res.string.nutrition_foods_edit).let { Text(it, style = NexusType.pageTitle(it)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                NxTextField(emoji, { emoji = it.take(4) }, singleLine = true, modifier = Modifier.weight(1f), label = stringResource(Res.string.nutrition_foods_emoji))
-                NxTextField(name, { name = it.take(80) }, singleLine = true, modifier = Modifier.weight(3f), label = stringResource(Res.string.nutrition_food_name))
+    fun added(slot: String) {
+        scope.launch {
+            val name = getString(when (slot) { "breakfast" -> Res.string.nutrition_meal_breakfast; "lunch" -> Res.string.nutrition_meal_lunch; "dinner" -> Res.string.nutrition_meal_dinner; else -> Res.string.nutrition_meal_snack })
+            snackbar.showSnackbar(getString(Res.string.nutrition_added_to, name))
+        }
+    }
+    // The name keeps room for the word "copy" within what the server takes.
+    fun copyOf(name: String) = copyName.replace("\u0001", name.take(NAME_MAX - copyName.length))
+
+    val picks = remember(data, meals, language, view) {
+        when (view) {
+            "foods" -> data.foods.map { RecentRow.Food(ownPick(it)) }
+            "favorites" -> favoritePicks(data, language).map { RecentRow.Food(it) } + meals.orEmpty().filter { it.favorite }.map { RecentRow.Meal(it) }
+            "recent" -> recentRows(data, meals.orEmpty(), language)
+            else -> meals.orEmpty().map { RecentRow.Meal(it) }
+        }
+    }
+    val shown = remember(picks, filter) {
+        picks.filter { r ->
+            when (r) {
+                is RecentRow.Food -> matchesFilter(filter, r.pick.filterTexts())
+                is RecentRow.Meal -> matchesFilter(filter, listOf(r.meal.name) + r.meal.items.flatMap { listOf(it.name, it.names?.he, it.names?.en) })
             }
-            Text(stringResource(Res.string.nutrition_foods_counted_by), style = NexusType.label, color = nexusPalette().muted)
-            NxSegmented(
-                listOf("g" to stringResource(Res.string.nutrition_foods_opt_g), "ml" to stringResource(Res.string.nutrition_foods_opt_ml), "unit" to stringResource(Res.string.nutrition_foods_opt_unit)), unit,
-                { u ->
-                    unit = u
-                    val s = servingValue ?: 0.0
-                    if (u == "unit" && s >= 10) serving = "1"
-                    if (u != "unit" && s < 10) serving = "100"
-                },
+        }
+    }
+
+    @Composable
+    fun foodRow(pick: FoodPick) {
+        val own = pick.own
+        val open = { editing = if (own != null && view == "foods") Editing.Food(own) else Editing.Log(FoodStep.Amount(pick)) }
+        ListRow(onOpen = open.takeIf { writable }, text = { FoodText(pick, it) }) {
+            if (own != null || pick.base != null) StarButton(model.isStarred(pick), pick.name, enabled = writable && !busy) { on -> run { model.star(pick, on) } }
+            if (own != null && writable) RowMenu(
+                pick.name,
+                listOf(
+                    RowAction(stringResource(Res.string.nutrition_log), Lucide.Plus) { editing = Editing.Log(FoodStep.Amount(pick)) },
+                    RowAction(stringResource(Res.string.nutrition_edit), Lucide.Pencil) { editing = Editing.Food(own) },
+                    RowAction(stringResource(Res.string.nutrition_duplicate), Lucide.Copy) { run { model.mutate { model.repo.duplicateFood(own.id, copyOf(own.name), it) } } },
+                    RowAction(stringResource(Res.string.nutrition_delete), Lucide.Trash2, danger = true) { error = null; editing = Editing.DeleteFood(own) },
+                ),
             )
-            if (unit == "unit") NxTextField(unitLabel, { unitLabel = it.take(30) }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_foods_unit_label), placeholder = stringResource(Res.string.nutrition_foods_unit_label_placeholder))
-            Text(stringResource(Res.string.nutrition_foods_values_for, basis), style = NexusType.label, color = nexusPalette().muted)
-            NumberField(cal, stringResource(Res.string.nutrition_kcal_unit)) { cal = it }
-            NumberField(pro, stringResource(Res.string.nutrition_macro_protein) + " ($gramShort)") { pro = it }
-            NumberField(carb, stringResource(Res.string.nutrition_macro_carbs) + " ($gramShort)") { carb = it }
-            NumberField(fat, stringResource(Res.string.nutrition_macro_fat) + " ($gramShort)") { fat = it }
-            NumberField(serving, stringResource(Res.string.nutrition_foods_serving, unitName(unit, unitLabel.trim().ifEmpty { null }))) { serving = it }
-            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(favorite, { favorite = it }, colors = CheckboxDefaults.colors(checkedColor = nexusPalette().accent, checkmarkColor = nexusPalette().accentFg)); Text(stringResource(Res.string.nutrition_foods_favorite)) }
-            error?.let { Text(errorText(it), color = nexusPalette().danger) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                if (food != null) NxButton(
-                    stringResource(if (confirm) Res.string.nutrition_confirm_delete else Res.string.nutrition_delete),
-                    { if (confirm) run { model.repo.deleteFood(food.id, it) } else confirm = true },
-                    variant = if (confirm) NxButtonVariant.Danger else NxButtonVariant.Ghost, enabled = !busy, icon = Lucide.Trash2,
-                ) else Column {}
-                Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                    NxButton(stringResource(Res.string.nutrition_cancel), onClose, variant = NxButtonVariant.Outline)
-                    NxButton(stringResource(Res.string.nutrition_save), {
-                        val draft = FoodDraft(name.trim(), emoji.trim().ifEmpty { null }, unit, if (unit == "unit") unitLabel.trim().ifEmpty { null } else null, servingValue!!, per, favorite)
-                        run { shown -> if (food == null) model.repo.createFood(draft, shown) else model.repo.updateFood(food.id, draft, shown) }
-                    }, enabled = !busy && valid)
+        }
+    }
+
+    @Composable
+    fun mealRow(m: SavedMeal) {
+        ListRow(onOpen = { editing = Editing.Log(FoodStep.Portions(m)) }.takeIf { writable }, text = { MealText(m, it) }) {
+            NxIconButton(Lucide.Plus, stringResource(Res.string.nutrition_meal_log_now, m.name), enabled = writable && !busy, tint = nexusPalette().accent, onClick = {
+                val slot = mealNow()
+                run({ added(slot) }) { model.logMeal(m, slot, 1.0) }
+            })
+            StarButton(m.favorite, m.name, enabled = writable && !busy) { on -> run { model.mutateMeals { model.repo.setMealFavorite(m.id, on) } } }
+            if (writable) RowMenu(
+                m.name,
+                listOf(
+                    RowAction(stringResource(Res.string.nutrition_edit), Lucide.Pencil) { editing = Editing.Meal(m) },
+                    RowAction(stringResource(Res.string.nutrition_duplicate), Lucide.Copy) { run { model.mutateMeals { model.repo.duplicateMeal(m.id, copyOf(m.name)) } } },
+                    RowAction(stringResource(Res.string.nutrition_delete), Lucide.Trash2, danger = true) { error = null; editing = Editing.DeleteMeal(m) },
+                ),
+            )
+        }
+    }
+
+    LazyColumn(contentPadding = PaddingValues(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+        item("head") {
+            Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                NxSegmented(
+                    listOf("foods" to stringResource(Res.string.nutrition_view_foods), "favorites" to stringResource(Res.string.nutrition_favorites), "recent" to stringResource(Res.string.nutrition_recents), "meals" to stringResource(Res.string.nutrition_view_meals)),
+                    view, { view = it; error = null },
+                )
+                if (view == "foods") MutedText(stringResource(Res.string.nutrition_foods_hint))
+                if (writable && view == "foods") NxButton(stringResource(Res.string.nutrition_foods_new), { editing = Editing.Food(null) }, icon = Lucide.Plus)
+                if (writable && view == "meals") NxButton(stringResource(Res.string.nutrition_meal_new), { editing = Editing.Meal(null) }, icon = Lucide.Plus)
+                if (picks.isNotEmpty()) NxTextField(
+                    filter, { filter = it }, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.nutrition_filter),
+                    leadingIcon = { Icon(Lucide.Search, null, tint = nexusPalette().muted, modifier = Modifier.size(18.dp)) },
+                    trailingIcon = if (filter.isNotEmpty()) ({ NxIconButton(Lucide.X, stringResource(Res.string.nutrition_clear), onClick = { filter = "" }, tint = nexusPalette().muted, needsServer = false) }) else null,
+                )
+                if (editing == null) error?.let { ErrorLine(errorText(it)) }
+            }
+        }
+        if (shown.isEmpty()) item("empty") {
+            when {
+                view == "meals" && meals == null && model.mealsFailed -> ErrorLine(stringResource(Res.string.nutrition_load_failed), onRetry = { model.loadMeals() })
+                view == "meals" && meals == null -> BusyMark(stringResource(Res.string.nutrition_loading), 56.dp)
+                else -> NxCard {
+                    MutedText(
+                        stringResource(
+                            when {
+                                picks.isNotEmpty() -> Res.string.nutrition_filter_none
+                                view == "foods" -> Res.string.nutrition_foods_empty
+                                view == "favorites" -> Res.string.nutrition_favorites_empty
+                                view == "recent" -> Res.string.nutrition_recents_empty
+                                else -> Res.string.nutrition_meals_empty
+                            },
+                        ),
+                    )
+                }
+            }
+        } else item("list") {
+            NxCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
+                shown.forEachIndexed { i, r ->
+                    if (i > 0) NxDivider()
+                    when (r) { is RecentRow.Food -> foodRow(r.pick); is RecentRow.Meal -> mealRow(r.meal) }
                 }
             }
         }
+        if (shown.mapNotNull { (it as? RecentRow.Food)?.pick }.anyOff()) item("off") { OffNotice() }
+    }
+
+    when (val e = editing) {
+        null -> {}
+        is Editing.Food -> FoodSheet(model, e.food) { editing = null }
+        is Editing.Meal -> MealEditor(model, data, e.meal) { editing = null }
+        is Editing.Log -> AddFoodSheet(model, data, remember(e) { mealNow() }, e.step, onLogged = { added(it) }) { editing = null }
+        is Editing.DeleteFood -> DeleteDialog(e.food.name, error, busy, { editing = null; error = null }) {
+            run({ editing = null }) { model.mutate { model.repo.deleteFood(e.food.id, it) } }
+        }
+        is Editing.DeleteMeal -> DeleteDialog(e.meal.name, error, busy, { editing = null; error = null }) {
+            run({ editing = null }) { model.mutateMeals { model.repo.deleteMeal(e.meal.id) } }
+        }
+    }
+}
+
+@Composable
+private fun DeleteDialog(name: String, error: RequestError?, busy: Boolean, onCancel: () -> Unit, onConfirm: () -> Unit) = ConfirmDialog(
+    stringResource(Res.string.nutrition_delete_title, name), stringResource(Res.string.nutrition_delete_body), stringResource(Res.string.nutrition_delete),
+    onCancel, error = error?.let { errorText(it) }, enabled = !busy, onConfirm = onConfirm,
+)
+
+private fun mealNow(): String = mealForHour(kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).hour)
+
+/** A row with its buttons beside the text, or under it on a narrow phone or with a large font. */
+@Composable
+private fun ListRow(onOpen: (() -> Unit)?, text: @Composable (Modifier) -> Unit, actions: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
+        BesideOrBelow(action = { Row(verticalAlignment = Alignment.CenterVertically) { actions() } }, content = text)
     }
 }

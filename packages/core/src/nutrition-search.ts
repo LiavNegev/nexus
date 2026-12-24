@@ -1,6 +1,6 @@
 import { schema, type Database } from "@panel/db";
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
-import { cleanBarcode, foldForSearch, searchWords } from "./nutrition";
+import { cleanBarcode, foldForSearch, isInStoreBarcode, searchWords } from "./nutrition";
 import { getBaseFoodByBarcode, getBaseFoods, toFood, type BaseFoodView, type FoodView } from "./nutrition-store";
 import { fetchOffProduct, OFF_SOURCE_NAME, offFood, offNames, offProductUrl, type OffFood } from "./openfoodfacts";
 import { guessItemEmoji } from "./shopping-emoji";
@@ -147,6 +147,7 @@ export async function findBarcode(db: Database, userId: string, value: string): 
     .orderBy(desc(nutritionFoods.createdAt))
     .limit(1);
   if (mine) return found({ kind: "mine", food: toFood(mine) });
+  if (isInStoreBarcode(barcode)) return { barcode, hit: null, draft: null, lookupFailed: false };
   const base = await getBaseFoodByBarcode(db, barcode);
   if (base) return found({ kind: "base", food: base });
 
