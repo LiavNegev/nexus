@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -216,14 +217,15 @@ fun BarChart(
                 maxLines = 1,
             )
             val labelW = remember(labels) { labels.maxOfOrNull { measurer.measure(it, AxisStyle).size.width } ?: 0 }
+            val padLeftPx = labelW + with(LocalDensity.current) { 8.dp.toPx() }
+            fun pick(x: Float, width: Int) {
+                picked = ((x - padLeftPx) / ((width - padLeftPx) / groups.size)).toInt().coerceIn(0, groups.size - 1)
+            }
             Canvas(
-                Modifier.fillMaxWidth().height(height.dp).pointerInput(groups) {
-                    detectTapGestures { pos ->
-                        val padLeft = labelW + 8.dp.toPx()
-                        val slot = (size.width - padLeft) / groups.size
-                        picked = ((pos.x - padLeft) / slot).toInt().coerceIn(0, groups.size - 1)
-                    }
-                },
+                Modifier.fillMaxWidth().height(height.dp)
+                    .pointerInput(groups) { detectTapGestures { pick(it.x, size.width) } }
+                    // Sideways the finger reads the bars, like the line chart, and does not turn the page.
+                    .pointerInput(groups) { detectHorizontalDragGestures { change, _ -> pick(change.position.x, size.width) } },
             ) {
                 val padLeft = labelW + 8.dp.toPx()
                 val padTop = 6.dp.toPx()

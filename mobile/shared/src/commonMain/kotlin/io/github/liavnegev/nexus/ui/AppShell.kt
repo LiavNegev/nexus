@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,11 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,7 +88,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalLayoutDirection
 
 /*
@@ -130,12 +137,13 @@ class TabBarState {
     internal var active: List<Module>? = null
 }
 
-/** Wraps every signed-in screen: the page above, the tab bar below. */
+/** Wraps every signed-in screen: the pages above (swiped sideways, ui/TabSwipe.kt), the tab bar below. */
 @Composable
-fun SignedInFrame(app: AppController, bar: TabBarState, content: @Composable () -> Unit) {
+fun SignedInFrame(app: AppController, bar: TabBarState, page: @Composable (Screen) -> Unit) {
     val repo = app.repository
     val scope = rememberCoroutineScope()
     val shell = remember { ShellState() }
+    val swipe = remember { TabSwipeState() }
     val modules = remember(repo) { repo?.let { r -> RemoteState(scope) { r.modules() } } }
     val notifications = remember(repo) { repo?.let { r -> RemoteState(scope) { NotificationsRepository(r).list() } } }
     shell.refreshUnread = { notifications?.refresh() }
@@ -150,48 +158,33 @@ fun SignedInFrame(app: AppController, bar: TabBarState, content: @Composable () 
     shell.unread = notifications?.data?.unread ?: shell.unread
 
     modules?.data?.let { data -> bar.active = data.modules.filter { it.status == Module.Status.ACTIVE } }
+    val tabs = remember(bar.active, app.isAdmin) { tabScreens(bar.active?.map { it.id }, app.isAdmin) }
     CompositionLocalProvider(LocalShell provides shell) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                SwipePages(app, swipe, tabs, page)
+                // Every screen loads hidden under the startup splash (ui/Splash.kt).
+                if (app.launching) PreloadScreens(app)
+            }
             // The same arrangement in every language, the Hebrew one: Home on the far right. Only the
             // labels are translated; the pages above keep their language's direction.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { BottomTabBar(app, bar, tabsFor(app, bar.active)) }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { BottomTabBar(app, bar, tabs, swipe) }
         }
     }
 }
 
-private sealed interface Tab {
-    data object Home : Tab
-    data class Page(val d: Destination) : Tab
-}
-
-/** The web's menu groups (app-shell.tsx GROUPS): "life" then "lab"; anything else after them. */
-private val TAB_ORDER = listOf("calendar", "tasks", "finance", "nutrition", "shopping", "server", "apps", "smartHome", "printer")
-
-/**
- * The tabs in the web's order: Home, the active modules by the web's groups, then Admin for
- * admins. Before /modules has answered, every module page the role allows is shown.
- */
-private fun tabsFor(app: AppController, active: List<Module>?): List<Tab> {
-    val ids = active?.map { it.id } ?: Destination.entries.mapNotNull { it.moduleId }
-    val ordered = ids.sortedBy { id -> TAB_ORDER.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
-    val modulePages = ordered
-        .mapNotNull { id -> Destination.entries.firstOrNull { it.moduleId == id } }
-        .filter { !it.adminOnly || app.isAdmin }
-    return listOf(Tab.Home) + modulePages.map { Tab.Page(it) } + (if (app.isAdmin) listOf(Tab.Page(Destination.ADMIN)) else emptyList())
-}
-
 /**
  * MobileBar + TabLink from app-shell.tsx: a fifth of the screen per tab, the rest a swipe away;
- * the current tab is orange (`accent-ink`) with a short bar on its top edge.
+ * the current tab is orange (`accent-ink`) with a short bar on its top edge. The highlight is one
+ * piece under the tabs, so it slides along with a page swipe, and the bar scrolls to keep it in view.
  */
 @Composable
-private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Tab>) {
+private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Screen>, swipe: TabSwipeState) {
     val p = nexusPalette()
-    val current: Tab? = when (val s = app.screen) {
-        Screen.Home -> Tab.Home
-        is Screen.Module -> Tab.Page(s.destination)
-        else -> null
+    // A container's or a shared item's page belongs to its module's tab.
+    val index = when (val s = app.screen) {
+        is Screen.Module -> tabs.indexOf(Screen.Module(s.destination))
+        else -> tabs.indexOf(s)
     }
     val navLabel = stringResource(Res.string.shell_main_nav)
     Column(Modifier.fillMaxWidth().background(p.surface).semantics { contentDescription = navLabel }) {
@@ -201,28 +194,39 @@ private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Tab>) 
             val scroll = bar.scroll
             val tabPx = with(androidx.compose.ui.platform.LocalDensity.current) { tabWidth.roundToPx() }
             // Keep the open page's tab in view (the web does scrollIntoView on the current tab).
-            val index = tabs.indexOf(current)
             LaunchedEffect(index, tabPx, tabs.size) {
                 if (index == bar.followed) return@LaunchedEffect
-                val visibleFrom = scroll.value / tabPx
-                if (index >= 0 && (index < visibleFrom || index > visibleFrom + 4)) {
-                    try {
-                        scroll.animateScrollTo(((index - 4).coerceAtLeast(0)) * tabPx)
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        // Tabs still arriving restart this effect, which then scrolls again; a finger on the bar wins.
-                        if (!currentCoroutineContext().isActive) throw e
-                    }
-                }
+                // After a swipe the bar is already on its way there, with the finger (below).
+                if (index >= 0 && swipe.offsetOf(app.screen) == 0f) unlessInterrupted { scroll.animateScrollTo(barScrollFor(index.toFloat(), scroll.value, tabPx)) }
                 bar.followed = index
             }
-            Row(Modifier.horizontalScroll(scroll)) {
-                tabs.forEach { tab ->
-                    val (icon, label) = when (tab) {
-                        Tab.Home -> Lucide.LayoutDashboard to stringResource(Res.string.home_title)
-                        is Tab.Page -> destinationIcon(tab.d) to stringResource(destinationLabel(tab.d))
+            val at by rememberUpdatedState(index)
+            LaunchedEffect(tabPx, swipe) {
+                snapshotFlow { swipe.fractionOf(app.screen) }.collect { moved ->
+                    if (moved != 0f && at >= 0) unlessInterrupted { scroll.scrollTo(barScrollFor(at + moved, scroll.value, tabPx)) }
+                }
+            }
+            // The tab most under the highlight has its colour.
+            val lit by remember(index) { derivedStateOf { if (index < 0) -1 else (index + swipe.fractionOf(app.screen)).roundToInt() } }
+            Box(Modifier.horizontalScroll(scroll)) {
+                if (index >= 0) {
+                    Box(Modifier.matchParentSize()) {
+                        Box(
+                            Modifier.offset { IntOffset(((index + swipe.fractionOf(app.screen)) * tabPx).roundToInt(), 0) }
+                                .width(tabWidth).fillMaxHeight().background(p.accentSoft.copy(alpha = 0.35f)),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            Box(Modifier.fillMaxWidth(0.5f).height(3.dp).background(p.accent, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)))
+                        }
                     }
-                    TabButton(icon, label, selected = tab == current, width = tabWidth) {
-                        app.openTab(if (tab is Tab.Page) Screen.Module(tab.d) else Screen.Home)
+                }
+                Row {
+                    tabs.forEachIndexed { i, tab ->
+                        val (icon, label) = when (tab) {
+                            is Screen.Module -> destinationIcon(tab.destination) to stringResource(destinationLabel(tab.destination))
+                            else -> Lucide.LayoutDashboard to stringResource(Res.string.home_title)
+                        }
+                        TabButton(icon, label, selected = i == index, lit = i == lit, width = tabWidth) { app.openTab(tab) }
                     }
                 }
             }
@@ -230,22 +234,24 @@ private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Tab>) 
     }
 }
 
+/** Runs a scroll of the bar; a finger on the bar (or the next scroll) wins over it. */
+private suspend fun unlessInterrupted(scroll: suspend () -> Unit) {
+    try {
+        scroll()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        if (!currentCoroutineContext().isActive) throw e
+    }
+}
+
 @Composable
-private fun TabButton(icon: ImageVector, label: String, selected: Boolean, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+private fun TabButton(icon: ImageVector, label: String, selected: Boolean, lit: Boolean, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val p = nexusPalette()
-    val tint = if (selected) p.accentInk else p.muted
+    val tint = if (lit) p.accentInk else p.muted
     Box(
         Modifier.width(width)
-            .background(if (selected) p.accentSoft.copy(alpha = 0.35f) else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected },
     ) {
-        if (selected) {
-            Box(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth(0.5f).height(3.dp)
-                    .background(p.accent, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)),
-            )
-        }
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = NexusSpace.sm),
             horizontalAlignment = Alignment.CenterHorizontally,

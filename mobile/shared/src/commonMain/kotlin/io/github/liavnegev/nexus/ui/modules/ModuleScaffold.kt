@@ -36,7 +36,7 @@ class ModuleContext(val app: AppController, val instanceId: String?) {
  *
  * [onRefresh] reloads the page's data without clearing it; it runs on every app-wide refresh
  * (every 5 minutes, on return after a few minutes away, when the server answers again, and on
- * pull-to-refresh, which every page gets from [PullRefresh] and which also shows the page loader
+ * pull-to-refresh, which every page gets from [PullRefresh] and which also shows a spinner
  * until the data is in). [onPull] replaces it for a pull, for a page that then does more than read
  * (the calendar syncs with Google). Inner tabs with data of their own use [OnAppRefresh].
  * While the server cannot be reached, buttons that need it are disabled and the floating button
