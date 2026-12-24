@@ -1,0 +1,16 @@
+{
+  "name": "host",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "nexus-host: the small root service that runs updates and power actions on the server (ADR-028). No npm dependencies at runtime",
+  "scripts": {
+    "dev": "bash dev.sh",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:integration": "bash test/integration.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^5"
+  }
+}

@@ -51,6 +51,12 @@ export type AuditAction =
   | "smart_home.connection_save"
   | "smart_home.connection_delete"
   | "server.container_action"
+  | "server.update_container"
+  | "server.update_all"
+  | "server.update_component"
+  | "server.update_check"
+  | "server.debian_upgrade"
+  | "server.power"
   | "app.install"
   | "app.uninstall"
   | "app.action";
