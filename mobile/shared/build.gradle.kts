@@ -104,6 +104,10 @@ val prepareOpenApiSpec = tasks.register("prepareOpenApiSpec") {
             if (ref.startsWith("#/components/schemas/")) {
                 val inner = mutableSetOf<String>(); refsIn(schemas[name], inner); queue.addAll(inner)
             }
+            // A shared response (409, 503) can name a schema nothing else uses.
+            if (ref.startsWith("#/components/responses/")) {
+                val inner = mutableSetOf<String>(); refsIn(components["responses"]?.get(name), inner); queue.addAll(inner)
+            }
         }
         val keepSchemas = used.filter { it.startsWith("#/components/schemas/") }.map { it.substringAfterLast('/') }.toSet()
         schemas.keys.retainAll(keepSchemas)

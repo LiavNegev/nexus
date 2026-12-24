@@ -1200,7 +1200,7 @@ paths:
 
   # ---------------------------------------------------------------- server (admin)
   /server:
-    get: { tags: [server], operationId: getServerState, x-contract: loose, summary: Admin only., responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } } }
+    get: { tags: [server], operationId: getServerState, x-contract: loose, summary: Admin only., responses: { "200": { $ref: "#/components/responses/LooseOk" }, "403": { $ref: "#/components/responses/ServerForbidden" } } }
   /server/history:
     get: { tags: [server], operationId: getServerHistory, x-contract: loose, summary: Admin only., responses: { "200": { $ref: "#/components/responses/LooseOk" } } }
   /server/breakdown:
@@ -1223,6 +1223,150 @@ paths:
       summary: Admin only.
       parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
       responses: { "200": { description: Log stream, content: { text/plain: { schema: { type: string } } } } }
+
+  /server/live:
+    get:
+      tags: [server]
+      operationId: streamServerLive
+      x-contract: loose
+      summary: "Admin only. Server-sent events: `event: history` once with {points: LivePoint[]} (up to the last 5 minutes, may be empty), then `event: sample` with one LivePoint about every 2 seconds, and a comment line every 15 s to keep proxies from closing it."
+      parameters: [{ name: container, in: query, required: false, description: "One container instead of the host.", schema: { type: string, minLength: 1, maxLength: 200 } }]
+      responses: { "200": { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }, "403": { $ref: "#/components/responses/ServerForbidden" } }
+  /server/updates:
+    get:
+      tags: [server]
+      operationId: getServerUpdates
+      x-contract: strict
+      summary: "Admin only. What can be updated. Always 200: host.available=false when the host service is not installed or not answering."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ServerUpdates" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+  /server/updates/check:
+    post:
+      tags: [server]
+      operationId: checkServerUpdates
+      x-contract: strict
+      summary: "Admin only. Asks the registries, the package lists and the Nexus repository again (a job of kind `check`)."
+      responses:
+        "202": { description: The job was started, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobStarted" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ServerConflict" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
+  /server/updates/all:
+    post:
+      tags: [server]
+      operationId: updateAllContainers
+      x-contract: strict
+      summary: "Admin only. Updates, one after another, every container with status available, blocked null and no warnings. A failed one is rolled back and the rest go on."
+      responses:
+        "202": { description: The job was started, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobStarted" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ServerConflict" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
+  /server/updates/containers/{name}:
+    get:
+      tags: [server]
+      operationId: getContainerUpdatePlan
+      x-contract: strict
+      summary: Admin only. What an update of this container would do; shown in the confirmation.
+      parameters: [{ $ref: "#/components/parameters/ContainerName" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ContainerUpdatePlan" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
+    post:
+      tags: [server]
+      operationId: updateContainer
+      x-contract: strict
+      summary: Admin only. Back up the data, pull, recreate, check health, roll back on failure.
+      parameters: [{ $ref: "#/components/parameters/ContainerName" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ContainerUpdateRequest" } } } }
+      responses:
+        "202": { description: The job was started, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobStarted" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ServerConflict" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
+  /server/updates/components/{component}:
+    post:
+      tags: [server]
+      operationId: updateServerComponent
+      x-contract: strict
+      summary: Admin only. Runs detached on the host; the panel may be unreachable for a while.
+      parameters: [{ name: component, in: path, required: true, schema: { $ref: "#/components/schemas/ServerComponentId" } }]
+      responses:
+        "202": { description: The job was started, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobStarted" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ServerConflict" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
+  /server/updates/debian:
+    post:
+      tags: [server]
+      operationId: installDebianUpdates
+      x-contract: strict
+      summary: "Admin only. apt update + upgrade. No release upgrade; stops before changing anything if a package would be removed."
+      responses:
+        "202": { description: The job was started, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobStarted" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ServerConflict" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
+  /server/power/{action}:
+    post:
+      tags: [server]
+      operationId: runServerPower
+      x-contract: strict
+      summary: "Admin only; password re-entry (403 wrong_password, 429 too_many_attempts). A machine that was shut down cannot be started from the app."
+      parameters: [{ name: action, in: path, required: true, schema: { type: string, enum: [reboot, shutdown] } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FreshAuth" } } } }
+      responses:
+        "202": { description: The job was started, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobStarted" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ServerConflict" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /server/jobs:
+    get:
+      tags: [server]
+      operationId: listServerJobs
+      x-contract: strict
+      summary: "Admin only. The last 20 jobs, newest first; empty when the host service is not available."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobList" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+  /server/jobs/{jobId}:
+    get:
+      tags: [server]
+      operationId: getServerJob
+      x-contract: strict
+      summary: "Admin only. Poll every 1-2 s while running. A network error or a 502/503 meanwhile means the panel or Docker is restarting: keep polling (show reconnecting) for at least 10 minutes."
+      parameters: [{ name: jobId, in: path, required: true, schema: { type: string, format: uuid } }, { name: after, in: query, required: false, description: "Byte offset: the previous answer's logOffset.", schema: { type: integer, minimum: 0 } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ServerJobDetail" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ServerForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/HostUnavailable" }
 
   # ---------------------------------------------------------------- apps (admin)
   /apps:
@@ -1255,6 +1399,7 @@ components:
     bearerAuth: { type: http, scheme: bearer, description: "Session token from POST /auth/mobile/token (Android app)." }
 
   parameters:
+    ContainerName: { name: name, in: path, required: true, schema: { type: string, pattern: "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,199}$" } }
     Instance: { name: instance, in: query, required: false, description: "A module instance shared with the caller. Omit for the caller's own instance.", schema: { type: string, format: uuid } }
     InstanceId: { name: instanceId, in: path, required: true, schema: { type: string, format: uuid } }
     ShareId: { name: shareId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1265,6 +1410,9 @@ components:
     EntityId: { name: entityId, in: path, required: true, schema: { type: string, pattern: "^[a-z_]+\\.[a-z0-9_]+$" } }
 
   responses:
+    ServerForbidden: { description: "Signed in, but not an admin: {\"error\":\"forbidden\"}. All /server routes answer this (ADR-028).", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    ServerConflict: { description: "busy (another job is running; jobId), blocked (reason), warnings_not_accepted (warnings) or up_to_date.", content: { application/json: { schema: { $ref: "#/components/schemas/ServerConflictError" } } } }
+    HostUnavailable: { description: "{\"error\":\"host_unavailable\"}: the host service is not installed or not answering.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     Unauthorized: { description: Not signed in, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     NotFound: { description: Does not exist or the caller has no access, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     BadRequest: { description: Invalid input, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -1272,6 +1420,150 @@ components:
     LooseOk: { description: "OK (response body not yet specified: x-contract loose)", content: { application/json: { schema: { type: object } } } }
 
   schemas:
+    LivePoint:
+      type: object
+      required: [t, cpu, mem]
+      properties:
+        t: { type: integer, format: int64, description: Epoch milliseconds. }
+        cpu: { type: [number, "null"], description: "Percent, same scale as /server/history." }
+        mem: { type: [number, "null"], description: Bytes. }
+    UpdateStatus: { type: string, enum: [current, available, unknown] }
+    UpdateBlockReason:
+      type: string
+      enum: [own_stack, store_app, not_compose, compose_missing, local_image, pinned_digest, database_major]
+      description: "own_stack: part of Nexus, use the nexus component. store_app: update it in the app store. database_major: the new image is another major version of a database (never done automatically)."
+    UpdateWarning:
+      type: string
+      enum: [compose_changed, backup_incomplete, restarts_dependents]
+      description: "compose_changed: the Compose file was edited since the container was created, those edits will apply too. backup_incomplete: some writable data is not backed up (see mounts). restarts_dependents: other containers share its network and restart with it."
+    ContainerUpdate:
+      type: object
+      required: [name, project, image, status, currentVersion, newVersion, blocked, warnings]
+      properties:
+        name: { type: string }
+        project: { type: [string, "null"] }
+        image: { type: string }
+        status: { $ref: "#/components/schemas/UpdateStatus" }
+        currentVersion: { type: [string, "null"], description: "The image's version label, else a short digest." }
+        newVersion: { type: [string, "null"] }
+        blocked: { oneOf: [{ $ref: "#/components/schemas/UpdateBlockReason" }, { type: "null" }] }
+        warnings: { type: array, items: { $ref: "#/components/schemas/UpdateWarning" }, description: "Cheap ones only; the plan is authoritative." }
+    ContainerUpdatePlan:
+      type: object
+      required: [container, mounts, backupBytes, freeBytes, healthCheck, databaseDump]
+      properties:
+        container: { $ref: "#/components/schemas/ContainerUpdate" }
+        mounts:
+          type: array
+          items:
+            type: object
+            required: [source, destination, bytes, backedUp, reason]
+            properties:
+              source: { type: string }
+              destination: { type: string }
+              bytes: { type: [integer, "null"], format: int64, description: "null when larger than the limit or not measured." }
+              backedUp: { type: boolean }
+              reason: { type: [string, "null"], enum: [read_only, too_large, shared, system, null], description: Why it is not backed up. }
+        backupBytes: { type: integer, format: int64 }
+        freeBytes: { type: integer, format: int64 }
+        healthCheck: { type: boolean, description: "false: the image has no health check, only \"still running\" is checked." }
+        databaseDump: { type: boolean, description: "A logical dump is taken as well (Postgres)." }
+    ContainerUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [acceptWarnings]
+      properties:
+        acceptWarnings: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/UpdateWarning" }, description: The warnings the person saw and accepted. }
+    ServerComponentId: { type: string, enum: [nexus, cloudflared, docker] }
+    ServerComponent:
+      type: object
+      required: [id, installed, status, currentVersion, newVersion, blocked]
+      properties:
+        id: { $ref: "#/components/schemas/ServerComponentId" }
+        installed: { type: boolean }
+        status: { $ref: "#/components/schemas/UpdateStatus" }
+        currentVersion: { type: [string, "null"] }
+        newVersion: { type: [string, "null"] }
+        blocked: { type: [string, "null"], enum: [local_changes, not_fast_forward, not_git, null], description: "nexus only: why the live checkout cannot be updated." }
+    DebianPackage:
+      type: object
+      required: [name, currentVersion, newVersion, security]
+      properties:
+        name: { type: string }
+        currentVersion: { type: [string, "null"], description: "null: a new package an update needs (a kernel)." }
+        newVersion: { type: string }
+        security: { type: boolean }
+    DebianUpdates:
+      type: object
+      required: [checkedAt, packages, rebootRequired, restartsDocker, blocked]
+      properties:
+        checkedAt: { type: [string, "null"], format: date-time, description: When the package lists were last downloaded. }
+        packages: { type: array, items: { $ref: "#/components/schemas/DebianPackage" } }
+        rebootRequired: { type: boolean }
+        restartsDocker: { type: boolean, description: "Docker or containerd is on the list: every container restarts." }
+        blocked: { type: [string, "null"], enum: [would_remove, release_change, null] }
+    ServerUpdates:
+      type: object
+      required: [host, checkedAt, containers, components, debian, activeJob]
+      properties:
+        host:
+          type: object
+          required: [available, version, dryRun]
+          properties:
+            available: { type: boolean }
+            version: { type: [string, "null"] }
+            dryRun: { type: boolean, description: "Test installs: host actions are simulated." }
+        checkedAt: { type: [string, "null"], format: date-time }
+        containers: { type: array, items: { $ref: "#/components/schemas/ContainerUpdate" } }
+        components: { type: array, items: { $ref: "#/components/schemas/ServerComponent" } }
+        debian: { oneOf: [{ $ref: "#/components/schemas/DebianUpdates" }, { type: "null" }] }
+        activeJob: { oneOf: [{ $ref: "#/components/schemas/ServerJob" }, { type: "null" }] }
+    ServerJobStarted:
+      type: object
+      required: [jobId]
+      properties: { jobId: { type: string, format: uuid } }
+    ServerJob:
+      type: object
+      required: [id, kind, target, status, step, progressPct, error, startedAt, finishedAt, items]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [check, container_update, container_update_all, component_update, debian_upgrade, reboot, shutdown] }
+        target: { type: [string, "null"], description: Container or component. }
+        status: { type: string, enum: [queued, running, succeeded, failed, rolled_back, interrupted], description: "rolled_back: the update failed and the old version runs again. interrupted: the host went down during the job." }
+        step: { type: [string, "null"], enum: [checking, backing_up, pulling, building, stopping, installing, starting, health_check, rolling_back, waiting_for_host, null] }
+        progressPct: { type: [integer, "null"], minimum: 0, maximum: 100 }
+        error: { type: [string, "null"], description: "A snake_case code: health_check_failed, backup_failed, pull_failed, no_space, database_major, would_remove, release_change, tag_push_failed, rollback_failed, command_failed." }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+        items:
+          type: array
+          description: "container_update_all: one entry per container."
+          items:
+            type: object
+            required: [name, status, error]
+            properties:
+              name: { type: string }
+              status: { type: string, enum: [queued, running, succeeded, failed, rolled_back, skipped] }
+              error: { type: [string, "null"] }
+    ServerJobDetail:
+      type: object
+      required: [job, log, logOffset]
+      properties:
+        job: { $ref: "#/components/schemas/ServerJob" }
+        log: { type: string, description: "Log text from `after` on (at most 64 KiB per answer)." }
+        logOffset: { type: integer, format: int64, description: Pass as `after` next time. }
+    ServerJobList:
+      type: object
+      required: [jobs]
+      properties: { jobs: { type: array, items: { $ref: "#/components/schemas/ServerJob" } } }
+    ServerConflictError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, enum: [busy, blocked, warnings_not_accepted, up_to_date] }
+        jobId: { type: string, format: uuid }
+        reason: { type: string }
+        warnings: { type: array, items: { $ref: "#/components/schemas/UpdateWarning" } }
     Error:
       type: object
       required: [error]

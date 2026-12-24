@@ -1578,6 +1578,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/server/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin only. Server-sent events: `event: history` once with {points: LivePoint[]} (up to the last 5 minutes, may be empty), then `event: sample` with one LivePoint about every 2 seconds, and a comment line every 15 s to keep proxies from closing it. */
+        get: operations["streamServerLive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin only. What can be updated. Always 200: host.available=false when the host service is not installed or not answering. */
+        get: operations["getServerUpdates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/updates/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin only. Asks the registries, the package lists and the Nexus repository again (a job of kind `check`). */
+        post: operations["checkServerUpdates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/updates/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin only. Updates, one after another, every container with status available, blocked null and no warnings. A failed one is rolled back and the rest go on. */
+        post: operations["updateAllContainers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/updates/containers/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin only. What an update of this container would do; shown in the confirmation. */
+        get: operations["getContainerUpdatePlan"];
+        put?: never;
+        /** Admin only. Back up the data, pull, recreate, check health, roll back on failure. */
+        post: operations["updateContainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/updates/components/{component}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin only. Runs detached on the host; the panel may be unreachable for a while. */
+        post: operations["updateServerComponent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/updates/debian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin only. apt update + upgrade. No release upgrade; stops before changing anything if a package would be removed. */
+        post: operations["installDebianUpdates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/power/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin only; password re-entry (403 wrong_password, 429 too_many_attempts). A machine that was shut down cannot be started from the app. */
+        post: operations["runServerPower"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin only. The last 20 jobs, newest first; empty when the host service is not available. */
+        get: operations["listServerJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/server/jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin only. Poll every 1-2 s while running. A network error or a 502/503 meanwhile means the panel or Docker is restarting: keep polling (show reconnecting) for at least 10 minutes. */
+        get: operations["getServerJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/apps": {
         parameters: {
             query?: never;
@@ -1715,6 +1886,173 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LivePoint: {
+            /**
+             * Format: int64
+             * @description Epoch milliseconds.
+             */
+            t: number;
+            /** @description Percent, same scale as /server/history. */
+            cpu: number | null;
+            /** @description Bytes. */
+            mem: number | null;
+        };
+        /** @enum {string} */
+        UpdateStatus: "current" | "available" | "unknown";
+        /**
+         * @description own_stack: part of Nexus, use the nexus component. store_app: update it in the app store. database_major: the new image is another major version of a database (never done automatically).
+         * @enum {string}
+         */
+        UpdateBlockReason: "own_stack" | "store_app" | "not_compose" | "compose_missing" | "local_image" | "pinned_digest" | "database_major";
+        /**
+         * @description compose_changed: the Compose file was edited since the container was created, those edits will apply too. backup_incomplete: some writable data is not backed up (see mounts). restarts_dependents: other containers share its network and restart with it.
+         * @enum {string}
+         */
+        UpdateWarning: "compose_changed" | "backup_incomplete" | "restarts_dependents";
+        ContainerUpdate: {
+            name: string;
+            project: string | null;
+            image: string;
+            status: components["schemas"]["UpdateStatus"];
+            /** @description The image's version label, else a short digest. */
+            currentVersion: string | null;
+            newVersion: string | null;
+            blocked: components["schemas"]["UpdateBlockReason"] | null;
+            /** @description Cheap ones only; the plan is authoritative. */
+            warnings: components["schemas"]["UpdateWarning"][];
+        };
+        ContainerUpdatePlan: {
+            container: components["schemas"]["ContainerUpdate"];
+            mounts: {
+                source: string;
+                destination: string;
+                /**
+                 * Format: int64
+                 * @description null when larger than the limit or not measured.
+                 */
+                bytes: number | null;
+                backedUp: boolean;
+                /**
+                 * @description Why it is not backed up.
+                 * @enum {string|null}
+                 */
+                reason: "read_only" | "too_large" | "shared" | "system" | null;
+            }[];
+            /** Format: int64 */
+            backupBytes: number;
+            /** Format: int64 */
+            freeBytes: number;
+            /** @description false: the image has no health check, only "still running" is checked. */
+            healthCheck: boolean;
+            /** @description A logical dump is taken as well (Postgres). */
+            databaseDump: boolean;
+        };
+        ContainerUpdateRequest: {
+            /** @description The warnings the person saw and accepted. */
+            acceptWarnings: components["schemas"]["UpdateWarning"][];
+        };
+        /** @enum {string} */
+        ServerComponentId: "nexus" | "cloudflared" | "docker";
+        ServerComponent: {
+            id: components["schemas"]["ServerComponentId"];
+            installed: boolean;
+            status: components["schemas"]["UpdateStatus"];
+            currentVersion: string | null;
+            newVersion: string | null;
+            /**
+             * @description nexus only: why the live checkout cannot be updated.
+             * @enum {string|null}
+             */
+            blocked: "local_changes" | "not_fast_forward" | "not_git" | null;
+        };
+        DebianPackage: {
+            name: string;
+            /** @description null: a new package an update needs (a kernel). */
+            currentVersion: string | null;
+            newVersion: string;
+            security: boolean;
+        };
+        DebianUpdates: {
+            /**
+             * Format: date-time
+             * @description When the package lists were last downloaded.
+             */
+            checkedAt: string | null;
+            packages: components["schemas"]["DebianPackage"][];
+            rebootRequired: boolean;
+            /** @description Docker or containerd is on the list: every container restarts. */
+            restartsDocker: boolean;
+            /** @enum {string|null} */
+            blocked: "would_remove" | "release_change" | null;
+        };
+        ServerUpdates: {
+            host: {
+                available: boolean;
+                version: string | null;
+                /** @description Test installs: host actions are simulated. */
+                dryRun: boolean;
+            };
+            /** Format: date-time */
+            checkedAt: string | null;
+            containers: components["schemas"]["ContainerUpdate"][];
+            components: components["schemas"]["ServerComponent"][];
+            debian: components["schemas"]["DebianUpdates"] | null;
+            activeJob: components["schemas"]["ServerJob"] | null;
+        };
+        ServerJobStarted: {
+            /** Format: uuid */
+            jobId: string;
+        };
+        ServerJob: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "check" | "container_update" | "container_update_all" | "component_update" | "debian_upgrade" | "reboot" | "shutdown";
+            /** @description Container or component. */
+            target: string | null;
+            /**
+             * @description rolled_back: the update failed and the old version runs again. interrupted: the host went down during the job.
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed" | "rolled_back" | "interrupted";
+            /** @enum {string|null} */
+            step: "checking" | "backing_up" | "pulling" | "building" | "stopping" | "installing" | "starting" | "health_check" | "rolling_back" | "waiting_for_host" | null;
+            progressPct: number | null;
+            /** @description A snake_case code: health_check_failed, backup_failed, pull_failed, no_space, database_major, would_remove, release_change, tag_push_failed, rollback_failed, command_failed. */
+            error: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** @description container_update_all: one entry per container. */
+            items: {
+                name: string;
+                /** @enum {string} */
+                status: "queued" | "running" | "succeeded" | "failed" | "rolled_back" | "skipped";
+                error: string | null;
+            }[];
+        };
+        ServerJobDetail: {
+            job: components["schemas"]["ServerJob"];
+            /** @description Log text from `after` on (at most 64 KiB per answer). */
+            log: string;
+            /**
+             * Format: int64
+             * @description Pass as `after` next time.
+             */
+            logOffset: number;
+        };
+        ServerJobList: {
+            jobs: components["schemas"]["ServerJob"][];
+        };
+        ServerConflictError: {
+            /** @enum {string} */
+            error: "busy" | "blocked" | "warnings_not_accepted" | "up_to_date";
+            /** Format: uuid */
+            jobId?: string;
+            reason?: string;
+            warnings?: components["schemas"]["UpdateWarning"][];
+        };
         Error: {
             error: string;
         };
@@ -2346,6 +2684,33 @@ export interface components {
         };
     };
     responses: {
+        /** @description Signed in, but not an admin: {"error":"forbidden"}. All /server routes answer this (ADR-028). */
+        ServerForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description busy (another job is running; jobId), blocked (reason), warnings_not_accepted (warnings) or up_to_date. */
+        ServerConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ServerConflictError"];
+            };
+        };
+        /** @description {"error":"host_unavailable"}: the host service is not installed or not answering. */
+        HostUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Not signed in */
         Unauthorized: {
             headers: {
@@ -2395,6 +2760,7 @@ export interface components {
         };
     };
     parameters: {
+        ContainerName: string;
         /** @description A module instance shared with the caller. Omit for the caller's own instance. */
         Instance: string;
         InstanceId: string;
@@ -5296,7 +5662,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["LooseOk"];
-            404: components["responses"]["NotFound"];
+            403: components["responses"]["ServerForbidden"];
         };
     };
     getServerHistory: {
@@ -5359,6 +5725,300 @@ export interface operations {
                     "text/plain": string;
                 };
             };
+        };
+    };
+    streamServerLive: {
+        parameters: {
+            query?: {
+                /** @description One container instead of the host. */
+                container?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            403: components["responses"]["ServerForbidden"];
+        };
+    };
+    getServerUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerUpdates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+        };
+    };
+    checkServerUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job was started */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ServerConflict"];
+            503: components["responses"]["HostUnavailable"];
+        };
+    };
+    updateAllContainers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job was started */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ServerConflict"];
+            503: components["responses"]["HostUnavailable"];
+        };
+    };
+    getContainerUpdatePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: components["parameters"]["ContainerName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerUpdatePlan"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["HostUnavailable"];
+        };
+    };
+    updateContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: components["parameters"]["ContainerName"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContainerUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The job was started */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ServerConflict"];
+            503: components["responses"]["HostUnavailable"];
+        };
+    };
+    updateServerComponent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                component: components["schemas"]["ServerComponentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job was started */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ServerConflict"];
+            503: components["responses"]["HostUnavailable"];
+        };
+    };
+    installDebianUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job was started */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ServerConflict"];
+            503: components["responses"]["HostUnavailable"];
+        };
+    };
+    runServerPower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: "reboot" | "shutdown";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreshAuth"];
+            };
+        };
+        responses: {
+            /** @description The job was started */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ServerConflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["HostUnavailable"];
+        };
+    };
+    listServerJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+        };
+    };
+    getServerJob: {
+        parameters: {
+            query?: {
+                /** @description Byte offset: the previous answer's logOffset. */
+                after?: number;
+            };
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerJobDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ServerForbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["HostUnavailable"];
         };
     };
     listApps: {
