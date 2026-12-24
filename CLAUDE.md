@@ -20,6 +20,8 @@ Android app.
 - **apps/host**: `nexus-host`, the root systemd service on the server itself, behind updates and power (ADR-028). Node stdlib only,
   no workspace imports, runs `.ts` directly (erasable syntax only). `scripts/install-host-service.sh` (sudo) copies it to
   `/usr/local/lib/nexus-host`; run it again after changing `apps/host`, and bump VERSION in `src/config.ts`. Guide: `docs/deploy/host-service.md`.
+  A mount shared with another container (also via symlink), holding another filesystem, or as broad as `/home/<user>` is never
+  backed up or restored by an update; the person must accept that in the update dialog.
 - **packages/db**: Drizzle ORM schema + SQL migrations (`packages/db/drizzle/`), Postgres 17.
 - **packages/core**: domain logic shared by web/worker (stores, Google Calendar client,
   crypto, module registry) and translation files `packages/core/messages/{he,en}.json`.

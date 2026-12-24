@@ -247,7 +247,8 @@ export async function updateNexus(config: Config, ctx: JobContext): Promise<Outc
       return { status: "succeeded", error: null };
     }
     const envFile = path.join(config.liveDir!, ".env");
-    if (existsSync(envFile)) log.hide([...envMap(readFileSync(envFile, "utf8").split("\n").filter((l) => /^[A-Z]\w*=/.test(l))).values()].map((v) => v.replace(/^(["'])(.*)\1$/, "$2")).filter((v) => !v.startsWith("/") && !v.startsWith("docker-compose") && v !== config.panelProject));
+    // Real paths stay readable; anything else may be a secret, also a base64 one that starts with "/".
+    if (existsSync(envFile)) log.hide([...envMap(readFileSync(envFile, "utf8").split("\n").filter((l) => /^[A-Z]\w*=/.test(l))).values()].map((v) => v.replace(/^(["'])(.*)\1$/, "$2")).filter((v) => !(v.startsWith("/") && existsSync(v)) && !v.startsWith("docker-compose") && v !== config.panelProject));
     oldCommit = await git(config, ["rev-parse", "HEAD"]);
     for (const c of await listContainers({ onlyContainers: null })) {
       const labels = c.Config.Labels ?? {};
