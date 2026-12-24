@@ -16,7 +16,8 @@ export function PATCH(request: Request, { params }: Context) {
     if (!entryId.success || !day) return badRequest("invalid_request");
     const body = await parseBody(request, entryPatchSchema);
     if (body instanceof Response) return body;
-    if (!(await updateEntry(getDb(), access.ownerId, entryId.data, body))) return badRequest("not_found", 404);
+    const result = await updateEntry(getDb(), access.ownerId, entryId.data, body);
+    if (result !== "ok") return badRequest(result, result === "not_found" ? 404 : 400);
     return dayResponse(access.ownerId, day);
   });
 }

@@ -14,6 +14,8 @@ androidx-core = "1.19.1"
 firebase-bom = "35.3.0"
 google-services = "4.6.0"
 androidx-work = "2.12.0"
+androidx-camera = "1.7.0"
+zxing = "3.5.4"
 android-compileSdk = "37"
 android-targetSdk = "36"
 android-minSdk = "26"
@@ -43,6 +45,11 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 # WorkManager: the periodic background update check that backs up the push.
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
+# Barcode scanner: CameraX opens the camera, ZXing core reads the code on the phone (no Google Play services).
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "androidx-camera" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "androidx-camera" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "androidx-camera" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

@@ -18,7 +18,7 @@ suite("serving or weight logging (real database)", () => {
     await t.db.insert(schema.user).values({ id: userId, name: "N", email: "n@example.test" });
     const [bread] = await t.db
       .insert(schema.nutritionBaseFoods)
-      .values({ slug: "bread-white", category: "grains", nameHe: "לחם לבן", nameEn: "White bread", emoji: "🍞", calories: 250, protein: 9, carbs: 48, fat: 3, source: "test", sourceUrl: "https://example.test/1" })
+      .values({ slug: "bread-white", curated: true, category: "grains", nameHe: "לחם לבן", nameEn: "White bread", emoji: "🍞", calories: 250, protein: 9, carbs: 48, fat: 3, source: "test", sourceUrl: "https://example.test/1" })
       .returning();
     breadId = bread!.id;
     await t.db.insert(schema.nutritionBaseFoodServings).values({ foodId: breadId, key: "slice", labelHe: "פרוסה", labelEn: "slice", grams: 30 });

@@ -127,6 +127,13 @@
       "when": 1797837921356,
       "tag": "0017_nutrition_servings_base_foods",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798090746633,
+      "tag": "0018_nutrition_full_database",
+      "breakpoints": true
     }
   ]
 }

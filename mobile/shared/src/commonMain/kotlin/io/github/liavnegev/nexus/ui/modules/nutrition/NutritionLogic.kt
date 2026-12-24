@@ -62,17 +62,6 @@ fun normalizeFoodName(value: String): String {
     return sb.toString().trim()
 }
 
-/** 0 = no match; higher is better: whole name, start of name, start of a word, anywhere. */
-fun matchScore(name: String, query: String): Int {
-    val n = normalizeFoodName(name)
-    val q = normalizeFoodName(query)
-    if (q.isEmpty()) return 1
-    if (n == q) return 4
-    if (n.startsWith(q)) return 3
-    if (n.split(" ").any { it.startsWith(q) }) return 2
-    return if (n.contains(q)) 1 else 0
-}
-
 // --- Serving or weight (packages/core/src/nutrition.ts) ---------------------------------
 
 /** The name in the app's language, or the other one when that is missing. */
@@ -113,9 +102,6 @@ fun baseFoodLog(food: BaseFood, mode: String, quantity: Double, servingKey: Stri
     return BaseFoodLog(mode, "unit", quantity, Nutrients(p.calories * f, p.protein * f, p.carbs * f, p.fat * f), serving, quantity * serving.grams)
 }
 
-/** Best match of either name, so a food is found in Hebrew or English whatever the UI language. */
-fun bilingualMatchScore(nameHe: String, nameEn: String, query: String): Int = maxOf(matchScore(nameHe, query), matchScore(nameEn, query))
-
 /**
  * Days folded into weeks of seven counted back from the last day, so the newest week is whole.
  * Each bar is the week's average logged day; a day still going is left out unless it is the only one.
@@ -144,14 +130,8 @@ fun plausiblePer(unit: String, n: Nutrients): Boolean =
     if (unit == "unit") n.calories <= 5000 && n.protein + n.carbs + n.fat <= 1000
     else n.calories <= 950 && n.protein + n.carbs + n.fat <= 100.5
 
-/** Quick amounts offered under the amount field. */
-fun amountPresets(unit: String, serving: Double): List<Double> {
-    val base = when (unit) { "unit" -> listOf(1.0, 2.0, 3.0); "ml" -> listOf(100.0, 200.0, 250.0, 330.0); else -> listOf(50.0, 100.0, 150.0, 200.0) }
-    return (listOf(serving) + base).distinct().sorted().take(5)
-}
-
-/** "150" or "1.5". */
-fun plainNumber(v: Double): String = if (v == floor(v) && kotlin.math.abs(v) < 1e9) v.toLong().toString() else (floor(v * 10 + 0.5) / 10).toString()
+/** "150", "1.5" or "0.25": up to two decimals from 1 up, and below 1 as many as it takes to never show 0. */
+fun plainNumber(v: Double): String = decimal(v, if (kotlin.math.abs(v) >= 100) 1 else 2, 2)
 
 /** Whole numbers from 10 up, one decimal below (3.5 g of fat, 120 g of protein). */
 fun displayNumber(v: Double): String {

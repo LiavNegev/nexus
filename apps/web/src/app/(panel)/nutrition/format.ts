@@ -1,9 +1,12 @@
 "use client";
 
-import { localized } from "@panel/core/nutrition";
-import type { FoodUnit } from "@panel/db/schema";
-import { useFormatter, type useTranslations } from "next-intl";
+import { isCountUnit } from "@panel/core/nutrition";
+import type { FoodUnit, UnitKind } from "@panel/db/schema";
+import { useFormatter, useLocale, type useTranslations } from "next-intl";
 import { useCallback } from "react";
+import { ownLabel, shownAmount, type AmountOption } from "./amounts";
+
+export { entryText } from "./entry-text";
 
 export const MACROS = [
   { key: "protein", bar: "bg-protein", text: "text-protein" },
@@ -17,19 +20,29 @@ export function useNumber() {
   return useCallback((value: number) => format.number(value, { maximumFractionDigits: Math.abs(value) < 10 ? 1 : 0 }), [format]);
 }
 
-type T = ReturnType<typeof useTranslations<"nutrition">>;
+export const useLang = () => (useLocale() === "en" ? "en" : "he");
 
-/** "150 g", "250 ml", "2 slices". */
-export function amountText(t: T, amount: number, unit: FoodUnit, unitLabel: string | null): string {
-  const value = Number.isInteger(amount) ? String(amount) : amount.toFixed(1);
-  if (unit === "unit") return unitLabel ? `${value} × ${unitLabel}` : t("units.count", { count: amount });
-  return t(`units.amount_${unit}`, { value });
+export type T = ReturnType<typeof useTranslations<"nutrition">>;
+
+/** "150 g", "250 mg", "2 slices", "2 × cup". */
+export function amountText(t: T, amount: number, unit: FoodUnit, unitLabel: string | null, unitKind: UnitKind | null = null): string {
+  const shown = shownAmount(amount, unit);
+  if (shown.unit !== "unit") return t(`units.amount_${shown.unit}`, { value: shown.value });
+  const label = ownLabel(unitKind, unitLabel);
+  return label ? `${shown.value} × ${label}` : t(`units.count_${unitKind ?? "unit"}`, { count: Number(shown.value) });
 }
 
-/** An entry's name and unit label in the app's language, when it came from a base food. */
-export function entryText(entry: { name: string; unitLabel: string | null; names?: { he: string; en: string } | null; unitLabels?: { he: string; en: string } | null }, locale: "he" | "en") {
-  return {
-    name: entry.names ? localized(entry.names.he, entry.names.en, locale) || entry.name : entry.name,
-    unitLabel: entry.unitLabels ? localized(entry.unitLabels.he, entry.unitLabels.en, locale) || entry.unitLabel : entry.unitLabel,
-  };
+/** A number in the unit chosen in an amount field. */
+export function optionAmountText(t: T, amount: number, option: AmountOption): string {
+  if (isCountUnit(option.unit)) return amountText(t, amount, "unit", option.label, option.label ? null : option.unit);
+  return t(`units.amount_${option.unit}`, { value: String(amount) });
+}
+
+export const optionName = (t: T, option: AmountOption) => option.label ?? t(`units.pick.${option.unit}`);
+
+/** What a food's values are for: "per 100 g", "per slice", "per cup". */
+export function basisText(t: T, food: { unit: FoodUnit; unitKind: UnitKind | null; unitLabel: string | null }): string {
+  if (food.unit !== "unit") return t(`units.per100_${food.unit}`);
+  const label = ownLabel(food.unitKind, food.unitLabel);
+  return label ? t("units.perNamed", { label }) : t(`units.per_${food.unitKind ?? "unit"}`);
 }

@@ -1,27 +1,28 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontWeight
-import io.github.liavnegev.nexus.theme.NexusType
-import io.github.liavnegev.nexus.theme.nexusPalette
-import io.github.liavnegev.nexus.ui.icons.Lucide
-import io.github.liavnegev.nexus.ui.kit.*
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -33,360 +34,402 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
-import io.github.liavnegev.nexus.data.repo.BaseFood
-import io.github.liavnegev.nexus.data.repo.NewEntry
-import io.github.liavnegev.nexus.data.repo.Serving
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import io.github.liavnegev.nexus.data.DisplayFormat
+import io.github.liavnegev.nexus.data.repo.BarcodeResult
 import io.github.liavnegev.nexus.data.repo.Nutrients
 import io.github.liavnegev.nexus.data.repo.NutritionDay
+import io.github.liavnegev.nexus.data.repo.SavedMeal
 import io.github.liavnegev.nexus.resources.*
-import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.NexusType
+import io.github.liavnegev.nexus.theme.nexusPalette
+import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
 import io.github.liavnegev.nexus.ui.LocalUiLanguage
+import io.github.liavnegev.nexus.ui.PageLoaderMark
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.*
 import io.github.liavnegev.nexus.ui.modules.finance.RequestError
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
-/** Anything that can be logged: a recent food, a saved one, a base food or one from the built-in list. */
-internal data class Candidate(
-    val id: String, val source: String, val name: String, val emoji: String?, val unit: String, val unitLabel: String?,
-    val serving: Double, val per: Nutrients, val foodId: String?, val builtinKey: String?,
-    /** Every name it can be found by: both languages for base and built-in foods. */
-    val search: List<String> = listOf(name),
-    /** Set for foods of the shared database, which are logged by serving or by weight. */
-    val base: BaseFood? = null,
-    /** How it was logged last time (recent base foods). */
-    val mode: String? = null,
-    val servingKey: String? = null,
-)
-
-private const val MAX_RESULTS = 30
-
-private fun fromBase(food: BaseFood, id: String, source: String, language: String) = Candidate(
-    id, source, localized(food.nameHe, food.nameEn, language), food.emoji, "g", null, 100.0, food.per100, null, null,
-    search = listOf(food.nameHe, food.nameEn), base = food,
-)
-
-/** Builds the searchable list: recent, saved, base, then built-in; the same food shows once, the recent way. */
-internal fun buildCandidates(data: NutritionDay, baseFoods: List<BaseFood>, language: String, query: String): List<Candidate> {
-    val saved = data.foods.associateBy { it.id }
-    val baseById = baseFoods.associateBy { it.id }
-    val list = buildList {
-        data.recent.forEachIndexed { i, r ->
-            // A recent base food opens like the base food, on the mode, serving and amount used last time.
-            val base = r.baseFoodId?.let { baseById[it] }
-            if (base != null) {
-                add(fromBase(base, "r$i", "recent", language).copy(mode = r.logMode, servingKey = r.servingKey, serving = r.lastAmount))
-                return@forEachIndexed
-            }
-            // A recent food that came from a saved or built-in one shows that food's current values: the server logs with them.
-            val s = r.foodId?.let { saved[it] }
-            val b = r.builtinKey?.let { builtinFood(it) }
-            val per = when {
-                s != null && s.unit == r.unit -> Nutrients(s.calories, s.protein, s.carbs, s.fat)
-                b != null && b.unit == r.unit -> b.per
-                else -> Nutrients(r.calories, r.protein, r.carbs, r.fat)
-            }
-            val name = localizedOr(r.name, r.names, language) ?: r.name
-            add(
-                Candidate(
-                    "r$i", "recent", name, r.emoji, r.unit, localizedOr(r.unitLabel, r.unitLabels, language), r.lastAmount, per, r.foodId, r.builtinKey,
-                    search = r.names?.let { listOf(it.he, it.en) } ?: listOf(name),
-                ),
-            )
-        }
-        data.foods.forEach { add(Candidate("m${it.id}", "mine", it.name, it.emoji, it.unit, it.unitLabel, it.serving, Nutrients(it.calories, it.protein, it.carbs, it.fat), it.id, null)) }
-        baseFoods.forEach { add(fromBase(it, "s${it.id}", "base", language)) }
-        BUILTIN_FOODS.forEach {
-            add(Candidate("b${it.key}", "builtin", it.name(language), it.emoji, it.unit, it.unitLabel(language), it.serving, it.per, null, it.key, search = listOf(it.he, it.en)))
-        }
-    }
-    val order = mapOf("recent" to 0, "mine" to 1, "base" to 2, "builtin" to 3)
-    val seen = mutableSetOf<String>()
-    val out = mutableListOf<Candidate>()
-    // Hebrew or English finds a food whatever language the app is in.
-    for (c in list.map { c -> c to c.search.maxOf { matchScore(it, query) } }.filter { it.second > 0 }
-        .sortedWith(compareByDescending<Pair<Candidate, Int>> { it.second }.thenBy { order[it.first.source] }).map { it.first }) {
-        val key = c.base?.let { "s:${it.id}" } ?: (c.name.lowercase() + "|" + c.unit)
-        if (!seen.add(key)) continue
-        out += c
-        if (out.size >= MAX_RESULTS) break
-    }
-    return out
+/** Where choosing a food stands. */
+internal sealed interface FoodStep {
+    data object Search : FoodStep
+    data class Amount(val pick: FoodPick) : FoodStep
+    data class Portions(val meal: SavedMeal) : FoodStep
+    data object Manual : FoodStep
+    /** A new own food, started from a barcode nobody knows; continues to its amount once saved. */
+    data class NewFood(val barcode: String, val name: String, val lookupFailed: Boolean) : FoodStep
 }
 
+/** What happens with the chosen food: it is logged to a meal of the day, or handed to the saved meal being edited. */
+internal sealed interface FoodTarget {
+    class Log(val meal: String, val onLogged: (meal: String) -> Unit) : FoodTarget
+    class Item(val onItem: (FoodPick, AmountInput) -> Unit) : FoodTarget
+}
+
+/** Logs a food. [start] opens it on a food or a saved meal that was already chosen. */
 @Composable
-internal fun AddFoodSheet(model: NutritionModel, data: NutritionDay, meal: String, onClose: () -> Unit) {
-    val language = LocalUiLanguage.current
-    var query by remember { mutableStateOf("") }
-    var picked by remember { mutableStateOf<Candidate?>(null) }
-    var manual by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { model.loadBaseFoods() }
-    val baseFoods = model.baseFoods
-    val results = remember(data, baseFoods, language, query) { buildCandidates(data, baseFoods, language, query) }
+internal fun AddFoodSheet(model: NutritionModel, data: NutritionDay, meal: String, start: FoodStep = FoodStep.Search, onLogged: (String) -> Unit = {}, onClose: () -> Unit) {
+    val prefs = LocalDisplayPrefs.current
     ModalBottomSheet(onDismissRequest = onClose, containerColor = nexusPalette().surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = NexusSpace.lg).padding(bottom = NexusSpace.xl).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+        Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = NexusSpace.lg)) {
             stringResource(Res.string.nutrition_add_to, mealName(meal)).let { Text(it, style = NexusType.pageTitle(it)) }
-            val p = picked
-            when {
-                p?.base != null -> BaseAmountStep(model, p, p.base, meal, onBack = { picked = null }, onDone = onClose)
-                p != null -> AmountStep(model, p, meal, onBack = { picked = null }, onDone = onClose)
-                manual -> ManualStep(model, meal, query, onBack = { manual = false }, onDone = onClose)
-                else -> {
-                    NxTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.nutrition_search_placeholder), label = stringResource(Res.string.nutrition_search), leadingIcon = { Icon(Lucide.Search, null, tint = nexusPalette().muted, modifier = Modifier.size(18.dp)) })
-                    results.forEach { c -> CandidateRow(c) { picked = c } }
-                    if (results.isEmpty()) MutedText(stringResource(Res.string.nutrition_no_results))
-                    NxButton(stringResource(Res.string.nutrition_manual), { manual = true }, variant = NxButtonVariant.Outline, icon = Lucide.Plus, fullWidth = true)
-                    MutedText(stringResource(Res.string.nutrition_builtin_note))
-                }
-            }
+            // Never log to another day than the person thinks.
+            if (data.day != data.today) MutedText(stringResource(Res.string.nutrition_logging_day, DisplayFormat.numericDate(LocalDate.parse(data.day), prefs.dateFormat)))
+            FoodFlow(model, data, start, FoodTarget.Log(meal) { onLogged(it); onClose() })
         }
     }
 }
 
+/** Search, then the amount (or a saved meal's portions, free values, or a new food). */
 @Composable
-private fun CandidateRow(c: Candidate, onPick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onPick).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-        Text(c.emoji ?: "🍽️", style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.weight(1f)) {
-            Text(c.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(kcalText(kotlin.math.floor(c.per.calories + 0.5)) + " " + basisText(c.unit, c.unitLabel) + " · " + macroLine(c.per.protein, c.per.carbs, c.per.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
-        }
-        if (c.source != "builtin") Text(stringResource(if (c.source == "recent") Res.string.nutrition_source_recent else Res.string.nutrition_source_mine), style = MaterialTheme.typography.labelMedium, color = nexusPalette().muted)
-    }
-}
-
-@Composable
-private fun BackLink(onBack: () -> Unit) {
-    NxButton(stringResource(Res.string.nutrition_back_to_search), onBack, variant = NxButtonVariant.Ghost, icon = Lucide.ChevronLeft)
-}
-
-@Composable
-private fun TotalsRow(t: Nutrients?) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        @Composable fun cell(value: String, label: String, color: androidx.compose.ui.graphics.Color) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.titleMedium.merge(NexusNumbers), color = color)
-            Text(label, style = NexusType.label, color = nexusPalette().muted)
-        }
-        cell(t?.let { displayNumber(it.calories) } ?: "–", stringResource(Res.string.nutrition_kcal_unit), nexusPalette().text)
-        cell(t?.let { displayNumber(it.protein) } ?: "–", stringResource(Res.string.nutrition_macro_protein), macroColor("protein"))
-        cell(t?.let { displayNumber(it.carbs) } ?: "–", stringResource(Res.string.nutrition_macro_carbs), macroColor("carbs"))
-        cell(t?.let { displayNumber(it.fat) } ?: "–", stringResource(Res.string.nutrition_macro_fat), macroColor("fat"))
-    }
-}
-
-@Composable
-private fun AmountStep(model: NutritionModel, c: Candidate, initialMeal: String, onBack: () -> Unit, onDone: () -> Unit) {
+internal fun ColumnScope.FoodFlow(model: NutritionModel, data: NutritionDay, start: FoodStep, target: FoodTarget) {
     val scope = rememberCoroutineScope()
-    var amount by remember { mutableStateOf(plainNumber(c.serving)) }
-    var meal by remember { mutableStateOf(initialMeal) }
-    var saveFood by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<RequestError?>(null) }
-    val value = parseNum(amount)
-    val totals = if (value != null && value > 0) scaleNutrients(c.per, c.unit, value) else null
-    val canSave = c.source == "recent" && c.foodId == null && c.builtinKey == null
-    BackLink(onBack)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-        Text(c.emoji ?: "🍽️", style = MaterialTheme.typography.headlineMedium)
-        Column {
-            Text(c.name, style = MaterialTheme.typography.titleMedium)
-            Text(kcalText(kotlin.math.floor(c.per.calories + 0.5)) + " " + basisText(c.unit, c.unitLabel), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
-        }
-    }
-    NxTextField(
-        amount, { amount = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        label = stringResource(Res.string.nutrition_amount_in, unitName(c.unit, c.unitLabel)),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    )
-    // Quick amounts: the chosen one is outlined, the rest are plain; typing a custom amount selects none.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-        amountPresets(c.unit, c.serving).forEach { p ->
-            NxButton(amountText(p, c.unit, c.unitLabel), { amount = plainNumber(p) }, variant = if (value == p) NxButtonVariant.Outline else NxButtonVariant.Ghost)
-        }
-    }
-    TotalsRow(totals)
-    MealChooser(meal) { meal = it }
-    if (canSave) Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(saveFood, { saveFood = it }, colors = CheckboxDefaults.colors(checkedColor = nexusPalette().accent, checkmarkColor = nexusPalette().accentFg)); Text(stringResource(Res.string.nutrition_save_to_mine))
-    }
-    error?.let { Text(errorText(it), color = nexusPalette().danger) }
-    NxButton(stringResource(Res.string.nutrition_add_to, mealName(meal)), fullWidth = true, enabled = !busy && totals != null, onClick = {
-        busy = true
-        scope.launch {
-            val r = model.mutate { shown ->
-                model.repo.addEntry(
-                    NewEntry(
-                        day = shown, meal = meal, name = c.name, emoji = c.emoji, amount = value!!, unit = c.unit, unitLabel = c.unitLabel,
-                        per = c.per, foodId = c.foodId, builtinKey = if (c.foodId != null) null else c.builtinKey, saveFood = canSave && saveFood,
-                    ),
-                    shown,
-                )
+    var step by remember { mutableStateOf(start) }
+    // Both live here, so coming back from a food finds the same results at the same place.
+    val search = remember { FoodSearch(scope) { q, offset -> model.repo.search(q, offset) } }
+    val list = rememberLazyListState()
+    val back = { step = FoodStep.Search }
+    when (val s = step) {
+        FoodStep.Search -> SearchStep(model, data, search, list, target, onStep = { step = it })
+        is FoodStep.Amount -> StepBody { AmountStep(model, s.pick, target, back) }
+        is FoodStep.Portions -> StepBody { if (target is FoodTarget.Log) PortionsStep(model, s.meal, target, back) }
+        FoodStep.Manual -> StepBody { ManualStep(model, search.query.trim(), target, back) }
+        is FoodStep.NewFood -> StepBody {
+            BackLink(back)
+            Text(stringResource(Res.string.nutrition_foods_new), style = MaterialTheme.typography.titleMedium, color = nexusPalette().text)
+            MutedText(stringResource(if (s.lookupFailed) Res.string.nutrition_scan_off_unreachable else Res.string.nutrition_scan_not_found))
+            FoodForm(model, null, barcode = s.barcode, name = s.name, saveLabel = stringResource(Res.string.nutrition_save_and_continue), onCancel = back) { food ->
+                step = if (food != null) FoodStep.Amount(ownPick(food)) else FoodStep.Search
             }
-            busy = false
-            if (r == null) onDone() else error = r
         }
-    })
+    }
 }
 
-private val SERVING_PRESETS = listOf(0.5, 1.0, 1.5, 2.0, 3.0)
-private fun round1(v: Double) = kotlin.math.floor(v * 10 + 0.5) / 10
-
-/** A base food: by serving (how many of which serving) or by weight (grams), with a live preview. */
 @Composable
-private fun BaseAmountStep(model: NutritionModel, c: Candidate, base: BaseFood, initialMeal: String, onBack: () -> Unit, onDone: () -> Unit) {
+internal fun StepBody(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = NexusSpace.sm, bottom = NexusSpace.xl), verticalArrangement = Arrangement.spacedBy(NexusSpace.md), content = content)
+}
+
+@Composable
+internal fun BackLink(onBack: () -> Unit) {
+    // Back points to the start edge: right in Hebrew.
+    val icon = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Lucide.ChevronRight else Lucide.ChevronLeft
+    NxButton(stringResource(Res.string.nutrition_back), onBack, variant = NxButtonVariant.Ghost, icon = icon, needsServer = false)
+}
+
+/** The page loader mark, small, with what it waits for. */
+@Composable
+internal fun BusyMark(label: String, size: androidx.compose.ui.unit.Dp = 40.dp) {
+    Box(Modifier.fillMaxWidth().padding(vertical = NexusSpace.lg).semantics { contentDescription = label }, contentAlignment = Alignment.Center) { PageLoaderMark(size) }
+}
+
+@Composable
+private fun ColumnScope.SearchStep(model: NutritionModel, data: NutritionDay, search: FoodSearch, list: LazyListState, target: FoodTarget, onStep: (FoodStep) -> Unit) {
     val scope = rememberCoroutineScope()
     val language = LocalUiLanguage.current
-    val uri = LocalUriHandler.current
-    val hasServings = base.servings.isNotEmpty()
-    // A food without servings can only be weighed; a recent one opens the way it was logged.
-    val startMode = c.mode?.takeIf { it == "weight" || (it == "serving" && hasServings) } ?: defaultLogMode(base)
-    val remembered = c.servingKey?.takeIf { key -> base.servings.any { it.key == key } }
-    var mode by remember { mutableStateOf(startMode) }
-    var servingKey by remember { mutableStateOf(remembered ?: base.servings.firstOrNull()?.key) }
-    var quantity by remember { mutableStateOf(plainNumber(if (c.mode == startMode) c.serving else if (startMode == "serving") 1.0 else 100.0)) }
-    var meal by remember { mutableStateOf(initialMeal) }
-    var busy by remember { mutableStateOf(false) }
+    val p = nexusPalette()
+    var scanning by remember { mutableStateOf(false) }
+    var looking by remember { mutableStateOf(false) }
+    var lookupError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<RequestError?>(null) }
-    fun label(s: Serving) = localized(s.labelHe, s.labelEn, language)
-    val value = parseNum(quantity)
-    val log = if (value != null && value > 0) baseFoodLog(base, mode, value, servingKey) else null
-    val totals = log?.let { scaleNutrients(it.per, it.unit, it.amount) }
-    val serving = base.servings.firstOrNull { it.key == servingKey }
+    var busy by remember { mutableStateOf(false) }
+    val logTarget = target as? FoodTarget.Log
 
-    // Switching keeps the same amount of food: 2 slices of 30 g become 60 g and back.
-    fun switchMode(next: String) {
-        if (next == mode) return
-        if (log != null && next == "weight") quantity = plainNumber(round1(log.grams))
-        if (log != null && next == "serving" && serving != null) quantity = plainNumber(round1(log.grams / serving.grams).takeIf { it > 0 } ?: 1.0)
-        mode = next
-    }
-
-    BackLink(onBack)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-        Text(base.emoji ?: "🍽️", style = MaterialTheme.typography.headlineMedium)
-        Column {
-            Text(c.name, style = MaterialTheme.typography.titleMedium)
-            Text(kcalText(kotlin.math.floor(base.per100.calories + 0.5)) + " " + stringResource(Res.string.nutrition_per100_g), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
+    fun lookup(code: String) {
+        scanning = false; lookupError = null; looking = true
+        scope.launch {
+            try {
+                onStep(stepFor(model.repo.barcode(code), language))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                lookupError = code
+            } finally {
+                looking = false
+            }
         }
     }
-    if (hasServings) Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
-        Text(stringResource(Res.string.nutrition_log_by), style = NexusType.label, color = nexusPalette().muted)
-        NxSegmented(listOf("serving" to stringResource(Res.string.nutrition_by_serving), "weight" to stringResource(Res.string.nutrition_by_weight)), mode, { switchMode(it) })
+    fun star(pick: FoodPick, on: Boolean) {
+        if (busy) return
+        busy = true
+        scope.launch { error = model.star(pick, on); busy = false }
     }
-    if (mode == "serving" && serving != null) {
-        if (base.servings.size > 1) Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
-            Text(stringResource(Res.string.nutrition_serving_choice), style = NexusType.label, color = nexusPalette().muted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-                base.servings.forEach { s ->
-                    NxButton(stringResource(Res.string.nutrition_serving_grams, label(s), plainNumber(s.grams)), { servingKey = s.key }, variant = if (s.key == servingKey) NxButtonVariant.Outline else NxButtonVariant.Ghost)
+    fun logOnce(meal: SavedMeal) {
+        if (busy || logTarget == null) return
+        busy = true
+        scope.launch {
+            error = model.logMeal(meal, logTarget.meal, 1.0)
+            busy = false
+            if (error == null) logTarget.onLogged(logTarget.meal)
+        }
+    }
+
+    Row(Modifier.padding(top = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
+        NxTextField(
+            search.query, { search.type(it.take(100)) }, Modifier.weight(1f), placeholder = stringResource(Res.string.nutrition_search),
+            leadingIcon = { Icon(Lucide.Search, null, tint = p.muted, modifier = Modifier.size(18.dp)) },
+            trailingIcon = if (search.query.isNotEmpty()) ({ NxIconButton(Lucide.X, stringResource(Res.string.nutrition_clear), onClick = { search.type("") }, tint = p.muted, needsServer = false) }) else null,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        )
+        NxIconButton(Lucide.ScanBarcode, stringResource(Res.string.nutrition_scan), onClick = { scanning = true }, enabled = !looking)
+    }
+    val searching = search.query.isNotBlank()
+    val favorites = remember(data, language) { favoritePicks(data, language) }
+    val meals = model.meals.orEmpty().takeIf { logTarget != null }.orEmpty()
+    val recents = remember(data, meals, language) { recentRows(data, meals, language) }
+    val found = remember(search.items, language) { search.items.map { hitPick(it, language) } }
+
+    // The next page is asked for a little before the end comes into view.
+    LaunchedEffect(search, list) {
+        snapshotFlow { Triple((list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= list.layoutInfo.totalItemsCount - 8, search.items.size, search.loadingMore) }
+            .collect { (nearEnd, count, more) -> if (nearEnd && count > 0 && !more) search.more() }
+    }
+    // Another search starts at the top (the list would otherwise follow the row it had there); coming back from a food keeps the place.
+    LaunchedEffect(search, list) { snapshotFlow { search.shown }.drop(1).collect { list.requestScrollToItem(0) } }
+
+    val pickRow: LazyListScope.(List<FoodPick>) -> Unit = { picks ->
+        items(picks, key = { it.key }) { pick ->
+            Row(Modifier.fillMaxWidth().clickable { onStep(FoodStep.Amount(pick)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                FoodText(pick, Modifier.weight(1f))
+                if (pick.base != null || pick.own != null) StarButton(model.isStarred(pick), pick.name, enabled = !busy) { star(pick, it) }
+            }
+        }
+    }
+    LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(), state = list, contentPadding = PaddingValues(top = NexusSpace.md, bottom = NexusSpace.xl), verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
+        if (looking) item("looking") { BusyMark(stringResource(Res.string.nutrition_scan_looking)) }
+        lookupError?.let { code ->
+            item("lookupError") {
+                Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                    ErrorLine(stringResource(Res.string.nutrition_scan_failed), onRetry = { lookup(code) })
+                    NxButton(stringResource(Res.string.nutrition_foods_new), { onStep(FoodStep.NewFood(code, "", false)) }, variant = NxButtonVariant.Outline, icon = Lucide.Plus)
                 }
             }
         }
-        NxTextField(
-            quantity, { quantity = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = stringResource(Res.string.nutrition_amount_in, label(serving)),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        )
-        log?.let { MutedText(stringResource(Res.string.nutrition_equals_grams, plainNumber(it.grams))) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-            SERVING_PRESETS.forEach { p ->
-                NxButton(amountText(p, "unit", label(serving)), { quantity = plainNumber(p) }, variant = if (value == p) NxButtonVariant.Outline else NxButtonVariant.Ghost)
+        error?.let { e -> item("error") { ErrorLine(errorText(e)) } }
+        if (searching) {
+            if (found.isNotEmpty()) {
+                item("count") { MutedText(if (search.total == 1) stringResource(Res.string.nutrition_results_one) else stringResource(Res.string.nutrition_results_many, DisplayFormat.grouped(search.total.toDouble()))) }
+                if (found.anyOff()) item("off") { OffNotice() }
             }
-        }
-    } else {
-        NxTextField(
-            quantity, { quantity = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = stringResource(Res.string.nutrition_amount_in, stringResource(Res.string.nutrition_unit_g)),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm), verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
-            amountPresets("g", 100.0).forEach { p ->
-                NxButton(amountText(p, "g", null), { quantity = plainNumber(p) }, variant = if (value == p) NxButtonVariant.Outline else NxButtonVariant.Ghost)
+            pickRow(found)
+            when {
+                search.failed -> item("failed") { ErrorLine(stringResource(Res.string.nutrition_search_failed), onRetry = { search.retry() }) }
+                search.loadingMore || (search.loading && found.isEmpty()) -> item("loading") { BusyMark(stringResource(Res.string.nutrition_searching)) }
+                !search.loading && found.isEmpty() -> item("none") { MutedText(stringResource(Res.string.nutrition_no_results)) }
             }
+        } else {
+            fun title(key: String, text: @Composable () -> String) = item("h-$key") { text().let { Text(it, style = NexusType.cardTitle(it), color = p.text, modifier = Modifier.padding(top = NexusSpace.sm)) } }
+            if (favorites.isEmpty() && recents.isEmpty() && meals.isEmpty()) item("hint") { MutedText(stringResource(Res.string.nutrition_search_hint)) }
+            if (favorites.isNotEmpty()) { title("fav") { stringResource(Res.string.nutrition_favorites) }; pickRow(favorites) }
+            if (recents.isNotEmpty()) {
+                title("recent") { stringResource(Res.string.nutrition_recents) }
+                recents.forEach { r ->
+                    when (r) {
+                        is RecentRow.Food -> pickRow(listOf(r.pick))
+                        is RecentRow.Meal -> item("rm${r.meal.id}") { MealRow(r.meal, busy, { onStep(FoodStep.Portions(r.meal)) }, { logOnce(r.meal) }) }
+                    }
+                }
+            }
+            if (meals.isNotEmpty()) {
+                title("meals") { stringResource(Res.string.nutrition_meals) }
+                items(meals, key = { "meal${it.id}" }) { m -> MealRow(m, busy, { onStep(FoodStep.Portions(m)) }, { logOnce(m) }) }
+            }
+            if ((favorites + recents.mapNotNull { (it as? RecentRow.Food)?.pick }).anyOff()) item("off2") { OffNotice(Modifier.padding(top = NexusSpace.sm)) }
         }
+        item("manual") { NxButton(stringResource(Res.string.nutrition_manual), { onStep(FoodStep.Manual) }, variant = NxButtonVariant.Outline, icon = Lucide.Plus, fullWidth = true, modifier = Modifier.padding(top = NexusSpace.sm)) }
     }
-    TotalsRow(totals)
-    MealChooser(meal) { meal = it }
-    MutedText(stringResource(Res.string.nutrition_base_source))
-    if (base.sourceUrl.isNotBlank()) NxButton(stringResource(Res.string.nutrition_source_link), { uri.openUri(base.sourceUrl) }, variant = NxButtonVariant.Ghost, icon = Lucide.ExternalLink)
-    error?.let { Text(errorText(it), color = nexusPalette().danger) }
-    NxButton(stringResource(Res.string.nutrition_add_to, mealName(meal)), fullWidth = true, enabled = !busy && totals != null, onClick = {
-        val l = log ?: return@NxButton
-        busy = true
-        scope.launch {
-            val r = model.mutate { shown ->
-                model.repo.addEntry(
-                    NewEntry(
-                        day = shown, meal = meal, name = c.name, emoji = base.emoji, amount = l.amount, unit = l.unit,
-                        unitLabel = l.serving?.let { label(it) }, per = l.per, foodId = null, builtinKey = null, saveFood = false,
-                        mode = l.mode, baseFoodId = base.id, servingKey = l.serving?.key,
-                    ),
-                    shown,
-                )
-            }
-            busy = false
-            if (r == null) onDone() else error = r
-        }
-    })
+    if (scanning) ScannerDialog({ scanning = false }, ::lookup)
 }
 
-/** Free entry: values per serving, or per 100 g with an amount. */
+/** What a scan leads to: the food's amount, or a new food with what is known filled in. */
+internal fun stepFor(r: BarcodeResult, language: String): FoodStep =
+    r.hit?.let { FoodStep.Amount(hitPick(it, language)) }
+        ?: FoodStep.NewFood(r.barcode, listOfNotNull(r.draft?.name, r.draft?.brand?.takeIf { b -> r.draft.name?.contains(b, ignoreCase = true) != true }).joinToString(" "), r.lookupFailed)
+
+/** A tap on the row chooses the portions; the plus logs one at once. */
 @Composable
-private fun ManualStep(model: NutritionModel, initialMeal: String, initialName: String, onBack: () -> Unit, onDone: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(initialName) }
-    var per100 by remember { mutableStateOf(false) }
-    var amount by remember { mutableStateOf("100") }
-    var cal by remember { mutableStateOf("") }
-    var pro by remember { mutableStateOf("") }
-    var carb by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
-    var meal by remember { mutableStateOf(initialMeal) }
+private fun MealRow(m: SavedMeal, busy: Boolean, onOpen: () -> Unit, onLog: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        MealText(m, Modifier.weight(1f))
+        NxIconButton(Lucide.Plus, stringResource(Res.string.nutrition_meal_log_now, m.name), onClick = onLog, tint = nexusPalette().accent, enabled = !busy)
+    }
+}
+
+@Composable
+private fun AmountStep(model: NutritionModel, pick: FoodPick, target: FoodTarget, onBack: () -> Unit) {
+    val uri = LocalUriHandler.current
+    var input by remember(pick.key) { mutableStateOf(pick.start) }
     var saveFood by remember { mutableStateOf(false) }
+    BackLink(onBack)
+    PickAmount(pick, input) { input = it }
+    pick.base?.let { base ->
+        if (base.isTranslated(LocalUiLanguage.current)) MutedText(stringResource(Res.string.nutrition_auto_translated))
+        if (base.incomplete) MutedText(stringResource(Res.string.nutrition_incomplete_note))
+    }
+    FinishStep(model, target, ready = pick.totals(input) != null, before = { if (pick.isFree && target is FoodTarget.Log) CheckRow(saveFood, stringResource(Res.string.nutrition_save_to_mine)) { saveFood = it } }, onItem = { it.onItem(pick, input) }) { shown, meal ->
+        model.repo.addEntry(pick.entry(input, shown, meal, saveFood)!!, shown)
+    }
+    pick.base?.let { base ->
+        if (base.source == "off") OffNotice() else MutedText(stringResource(Res.string.nutrition_base_source))
+        if (base.sourceUrl.isNotBlank()) NxButton(stringResource(Res.string.nutrition_source_link), { uri.openUri(base.sourceUrl) }, variant = NxButtonVariant.Ghost, icon = Lucide.ExternalLink, needsServer = false)
+    }
+}
+
+/** How many portions of a saved meal. */
+@Composable
+private fun PortionsStep(model: NutritionModel, meal: SavedMeal, target: FoodTarget.Log, onBack: () -> Unit) {
+    val option = UnitOption("serving", grams = meal.portionGrams)
+    var input by remember { mutableStateOf(AmountInput.of(1.0, option)) }
+    val value = input.value?.takeIf { it <= 1000 }
+    BackLink(onBack)
+    MealText(meal)
+    AmountField(input, listOf(option), stringResource(Res.string.nutrition_meal_portions_log), supportingText = value?.let { v -> meal.portionGrams?.let { stringResource(Res.string.nutrition_equals, amountText(v * it, "g", null)) } }) { input = it }
+    TotalsRow(value?.let { v ->
+        val by = if (meal.portions > 0) v / meal.portions else v
+        val t = meal.totals
+        sumNutrients(listOf(Nutrients(t.calories * by, t.protein * by, t.carbs * by, t.fat * by)))
+    })
+    FinishStep(model, target, ready = value != null, onItem = {}) { shown, slot -> model.repo.logMeal(meal.id, shown, slot, value!!) }
+}
+
+/** The end of every step: which meal and the button that logs, or the one that adds to the saved meal. */
+@Composable
+private fun FinishStep(
+    model: NutritionModel, target: FoodTarget, ready: Boolean, before: @Composable () -> Unit = {},
+    onItem: (FoodTarget.Item) -> Unit, log: suspend (shown: String, meal: String) -> NutritionDay,
+) {
+    val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<RequestError?>(null) }
-    fun num(s: String) = if (s.isBlank()) 0.0 else parseNum(s)
-    val per = Nutrients(num(cal) ?: -1.0, num(pro) ?: -1.0, num(carb) ?: -1.0, num(fat) ?: -1.0)
-    val unit = if (per100) "g" else "unit"
-    val grams = if (per100) parseNum(amount) ?: 0.0 else 1.0
-    val valid = name.isNotBlank() && cal.isNotBlank() && per.calories >= 0 && per.protein >= 0 && per.carbs >= 0 && per.fat >= 0 && grams > 0 && plausiblePer(unit, per)
-    val serving = stringResource(Res.string.nutrition_serving)
-    val gramShort = stringResource(Res.string.nutrition_grams_short)
-    BackLink(onBack)
-    NxTextField(name, { name = it.take(80) }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_food_name))
-    NxSegmented(listOf(false to stringResource(Res.string.nutrition_per_serving), true to stringResource(Res.string.nutrition_per100)), per100, { per100 = it })
-    NumberField(cal, stringResource(Res.string.nutrition_kcal_unit)) { cal = it }
-    NumberField(pro, stringResource(Res.string.nutrition_macro_protein) + " ($gramShort)") { pro = it }
-    NumberField(carb, stringResource(Res.string.nutrition_macro_carbs) + " ($gramShort)") { carb = it }
-    NumberField(fat, stringResource(Res.string.nutrition_macro_fat) + " ($gramShort)") { fat = it }
-    if (per100) NumberField(amount, stringResource(Res.string.nutrition_amount_in, stringResource(Res.string.nutrition_unit_g))) { amount = it }
-    MealChooser(meal) { meal = it }
-    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(saveFood, { saveFood = it }, colors = CheckboxDefaults.colors(checkedColor = nexusPalette().accent, checkmarkColor = nexusPalette().accentFg)); Text(stringResource(Res.string.nutrition_save_to_mine)) }
-    error?.let { Text(errorText(it), color = nexusPalette().danger) }
-    NxButton(stringResource(Res.string.nutrition_add_to, mealName(meal)), fullWidth = true, enabled = !busy && valid, onClick = {
-        busy = true
-        scope.launch {
-            val r = model.mutate { shown ->
-                model.repo.addEntry(
-                    NewEntry(shown, meal, name.trim(), guessEmoji(name), grams, unit, if (per100) null else serving, per, null, null, saveFood),
-                    shown,
-                )
-            }
-            busy = false
-            if (r == null) onDone() else error = r
+    when (target) {
+        is FoodTarget.Item -> { before(); NxButton(stringResource(Res.string.nutrition_meal_add_to), { onItem(target) }, fullWidth = true, enabled = ready, needsServer = false) }
+        is FoodTarget.Log -> {
+            var meal by remember { mutableStateOf(target.meal) }
+            MealChooser(meal) { meal = it }
+            before()
+            error?.let { ErrorLine(errorText(it)) }
+            NxButton(stringResource(Res.string.nutrition_add_to, mealName(meal)), fullWidth = true, enabled = !busy && ready, onClick = {
+                busy = true
+                scope.launch {
+                    val r = model.mutate { shown -> log(shown, meal) }
+                    busy = false
+                    if (r == null) target.onLogged(meal) else error = r
+                }
+            })
         }
-    })
+    }
 }
+
+private val BASES = listOf("g", "ml") + UNIT_KINDS
+
+/** What values are for, or what a food is counted by: g or ml ([hundred]: "100 g"), or one unit, slice or serving. */
+@Composable
+internal fun BasisChooser(selected: String, hundred: Boolean, onSelect: (String) -> Unit) {
+    NxSegmented(BASES.map { it to (if (hundred && !isCountUnit(it)) "100 " else "") + optionName(UnitOption(it)) }, selected, onSelect)
+}
+
+/** The units of a basis itself. Choosing "slice" starts at one slice, even when a slice has a weight and grams would do. */
+internal fun basisOptions(basis: String): List<UnitOption> = if (isCountUnit(basis)) listOf(UnitOption(basis)) else measureOptions(basis)
+
+/** The amount after its options changed: the same unit if it is still there, else a sensible start in the new one. */
+internal fun AmountInput.fit(options: List<UnitOption>): AmountInput {
+    options.firstOrNull { it.id == option.id }?.let { return copy(option = it) }
+    val first = options.first()
+    // "2 slices" becomes "2 servings"; 100 g does not become 100 slices.
+    return if (first.isCount && option.isCount) copy(option = first) else AmountInput.of(if (first.isCount) 1.0 else 100.0, first)
+}
+
+/** The four values and their labels, as typed. */
+internal class ValuesState(per: Nutrients?) {
+    var cal by mutableStateOf(per?.let { inputNumber(it.calories) } ?: "")
+    var pro by mutableStateOf(per?.let { inputNumber(it.protein) } ?: "")
+    var carb by mutableStateOf(per?.let { inputNumber(it.carbs) } ?: "")
+    var fat by mutableStateOf(per?.let { inputNumber(it.fat) } ?: "")
+
+    /** Null until calories are filled in and every value is a plausible number; empty macros count as 0. */
+    fun per(unit: String): Nutrients? {
+        fun num(s: String) = if (s.isBlank()) 0.0 else parseNum(s)
+        if (cal.isBlank()) return null
+        val n = Nutrients(num(cal) ?: return null, num(pro) ?: return null, num(carb) ?: return null, num(fat) ?: return null)
+        return n.takeIf { plausiblePer(unit, it) }
+    }
+}
+
+@Composable
+internal fun ValuesFields(v: ValuesState) {
+    val gram = stringResource(Res.string.nutrition_grams_short)
+    NumberField(v.cal, stringResource(Res.string.nutrition_kcal_unit)) { v.cal = it }
+    NumberField(v.pro, stringResource(Res.string.nutrition_macro_protein) + " ($gram)") { v.pro = it }
+    NumberField(v.carb, stringResource(Res.string.nutrition_macro_carbs) + " ($gram)") { v.carb = it }
+    NumberField(v.fat, stringResource(Res.string.nutrition_macro_fat) + " ($gram)") { v.fat = it }
+}
+
+/** The optional weight of one unit. */
+@Composable
+internal fun UnitWeightField(input: AmountInput, measure: String, counted: Boolean, onChange: (AmountInput) -> Unit) {
+    AmountField(
+        input, measureOptions(measure), stringResource(Res.string.nutrition_weight_per_unit),
+        supportingText = stringResource(if (counted) Res.string.nutrition_weight_per_unit_hint else Res.string.nutrition_weight_per_unit_hint_weighed), isError = !unitWeightOk(input), onChange = onChange,
+    )
+}
+
+private const val MAX_UNIT_WEIGHT = 20_000.0
+
+/** Empty is fine: the weight is optional. */
+internal fun unitWeightOk(input: AmountInput): Boolean = input.text.isBlank() || unitWeightOf(input) != null
+internal fun unitWeightOf(input: AmountInput): Double? = input.stored?.amount?.takeIf { it <= MAX_UNIT_WEIGHT }
+
+/** Free entry: values per 100 g or ml, or per unit, slice or serving, and how much was eaten. */
+@Composable
+private fun ManualStep(model: NutritionModel, initialName: String, target: FoodTarget, onBack: () -> Unit) {
+    var name by remember { mutableStateOf(initialName) }
+    var basis by remember { mutableStateOf("serving") }
+    var weight by remember { mutableStateOf(AmountInput("", UnitOption("g"))) }
+    val values = remember { ValuesState(null) }
+    var amount by remember { mutableStateOf(AmountInput.of(1.0, UnitOption("serving"))) }
+    var saveFood by remember { mutableStateOf(false) }
+    val count = isCountUnit(basis)
+    val unit = if (count) "unit" else basis
+    val unitWeight = if (count) unitWeightOf(weight) else null
+    val options = unitOptions(unit, basis.takeIf { count }, null, unitWeight)
+    val shown = amount.fit(options)
+    val per = values.per(unit)
+    val pick = per?.takeIf { name.isNotBlank() && (!count || unitWeightOk(weight)) }
+        ?.let { freePick("manual", name.trim(), null, it, unit, shown.value ?: 1.0, unitKind = basis.takeIf { count }, unitWeight = unitWeight) }
+    BackLink(onBack)
+    NxTextField(name, { name = it.take(NAME_MAX) }, Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_food_name))
+    Text(stringResource(Res.string.nutrition_values_for), style = NexusType.label, color = nexusPalette().muted)
+    BasisChooser(basis, hundred = true) { basis = it; amount = shown.fit(basisOptions(it)) }
+    ValuesFields(values)
+    if (count) UnitWeightField(weight, "g", counted = true) { weight = it }
+    AmountField(shown, options, stringResource(Res.string.nutrition_amount)) { amount = it }
+    TotalsRow(pick?.totals(shown))
+    FinishStep(
+        model, target, ready = pick?.totals(shown) != null,
+        before = { if (target is FoodTarget.Log) CheckRow(saveFood, stringResource(Res.string.nutrition_save_to_mine)) { saveFood = it } },
+        onItem = { it.onItem(pick!!, shown) },
+    ) { day, meal -> model.repo.addEntry(pick!!.entry(shown, day, meal, saveFood)!!, day) }
+}
+
+internal const val NAME_MAX = 200
 
 @Composable
 internal fun NumberField(value: String, label: String, onChange: (String) -> Unit) {
     NxTextField(value, onChange, singleLine = true, modifier = Modifier.fillMaxWidth(), label = label, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
-
-/** The web guesses a food emoji from its name (shopping-emoji); the app lets the server's list stand and uses a plate. */
-internal fun guessEmoji(@Suppress("UNUSED_PARAMETER") name: String): String? = null

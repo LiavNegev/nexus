@@ -20,12 +20,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +56,7 @@ import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
 import io.github.liavnegev.nexus.ui.LocalUiLanguage
 import io.github.liavnegev.nexus.ui.modules.finance.RequestError
 import io.github.liavnegev.nexus.ui.modules.finance.addDays
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -96,8 +100,8 @@ internal fun DayTab(model: NutritionModel, data: NutritionDay, snackbar: Snackba
             }
         }
     }
-    adding?.let { AddFoodSheet(model, data, it) { adding = null } }
-    editing?.let { EntryDialog(model, it) { editing = null } }
+    adding?.let { AddFoodSheet(model, data, it, onClose = { adding = null }) }
+    editing?.let { EntryDialog(model, data, it) { editing = null } }
 }
 
 @Composable
@@ -177,12 +181,12 @@ private fun EntryRow(e: NutritionEntry, onOpen: () -> Unit) {
     // A base food's name and serving follow the app's language; other entries show what was stored.
     val language = LocalUiLanguage.current
     val name = localizedOr(e.name, e.names, language) ?: e.name
-    val unitLabel = localizedOr(e.unitLabel, e.unitLabels, language)
+    val unitLabel = kindLabel(e.unitKind, localizedOr(e.unitLabel, e.unitLabels, language))
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
         Text(e.emoji ?: "🍽️", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(amountText(e.amount, e.unit, unitLabel) + " · " + macroLine(e.protein, e.carbs, e.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
+            Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(amountText(e.amount, e.unit, unitLabel) + "\u00A0· " + macroLine(e.protein, e.carbs, e.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
         }
         Text(kcalText(kotlin.math.floor(e.calories + 0.5)), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold))
     }
@@ -198,17 +202,26 @@ internal fun MealChooser(value: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun EntryDialog(model: NutritionModel, entry: NutritionEntry, onClose: () -> Unit) {
+private fun EntryDialog(model: NutritionModel, data: NutritionDay, entry: NutritionEntry, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var amount by remember { mutableStateOf(plainNumber(entry.amount)) }
+    val language = LocalUiLanguage.current
+    val own = data.foods.firstOrNull { it.id == entry.foodId }
+    // A base food's other servings: at hand when the food is starred or recent, else asked for.
+    var base by remember { mutableStateOf(entry.baseFoodId?.let { id -> data.favorites.firstOrNull { it.id == id } ?: data.recent.firstNotNullOfOrNull { r -> r.base?.takeIf { it.id == id } } }) }
+    LaunchedEffect(Unit) {
+        val id = entry.baseFoodId
+        if (id == null || base != null) return@LaunchedEffect
+        try { base = model.repo.baseFood(id) } catch (e: CancellationException) { throw e } catch (_: Exception) { /* the entry's own units still work */ }
+    }
+    val options = entryOptions(entry, own, base, language)
+    var amount by remember { mutableStateOf(inputFor(entry.amount, entry.unit, options, entry.servingKey)) }
+    val input = amount.copy(option = options.firstOrNull { it.id == amount.option.id } ?: amount.option)
     var meal by remember { mutableStateOf(entry.meal) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<RequestError?>(null) }
     var confirm by remember { mutableStateOf(false) }
-    val value = parseNum(amount)
-    val language = LocalUiLanguage.current
+    val change = entryChange(entry, input)
     val name = localizedOr(entry.name, entry.names, language) ?: entry.name
-    val unitLabel = localizedOr(entry.unitLabel, entry.unitLabels, language)
     fun run(block: suspend (String) -> NutritionDay) {
         busy = true
         scope.launch {
@@ -221,13 +234,13 @@ private fun EntryDialog(model: NutritionModel, entry: NutritionEntry, onClose: (
         onDismissRequest = onClose,
         title = { Text((entry.emoji ?: "🍽️") + " " + name) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                NxTextField(
-                    amount, { amount = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(Res.string.nutrition_amount_in, unitName(entry.unit, unitLabel)),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+                AmountField(
+                    input, options, stringResource(Res.string.nutrition_amount),
+                    supportingText = input.value?.let { v -> input.option.grams?.takeIf { input.option.isCount }?.let { stringResource(Res.string.nutrition_equals, amountText(v * it, if (own?.unit == "ml") "ml" else "g", null)) } },
+                ) { amount = it }
                 MealChooser(meal) { meal = it }
+                if (base?.source == "off") OffNotice()
                 error?.let { Text(errorText(it), color = nexusPalette().danger) }
                 NxButton(
                     stringResource(if (confirm) Res.string.nutrition_confirm_delete else Res.string.nutrition_delete),
@@ -237,7 +250,7 @@ private fun EntryDialog(model: NutritionModel, entry: NutritionEntry, onClose: (
             }
         },
         confirmButton = {
-            NxButton(stringResource(Res.string.nutrition_save), { run { model.repo.updateEntry(entry.id, value!!, meal, it) } }, enabled = !busy && value != null && value > 0)
+            NxButton(stringResource(Res.string.nutrition_save), { run { model.repo.updateEntry(entry.id, change!!.amount, meal, it, change.unit, change.servingKey) } }, enabled = !busy && change != null)
         },
         dismissButton = { NxButton(stringResource(Res.string.nutrition_cancel), onClose, variant = NxButtonVariant.Ghost) },
         containerColor = nexusPalette().surface,

@@ -962,6 +962,7 @@ paths:
       tags: [nutrition]
       operationId: getNutritionDay
       x-contract: loose
+      description: "NutritionDay. Since ADR-027 also `favorites` (starred BaseFoods); recent items carry unitKind, savedMealId and `base` (the whole BaseFood) | null; foods carry altName, barcode, unitKind, unitWeight."
       parameters: [{ $ref: "#/components/parameters/Instance" }, { name: day, in: query, schema: { type: string, format: date } }]
       responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
   /nutrition/stats:
@@ -984,15 +985,121 @@ paths:
       tags: [nutrition]
       operationId: listNutritionBaseFoods
       x-contract: loose
-      description: "The shared food database (same for every user): {foods: [{id, slug, category, nameHe, nameEn, emoji, per100: {calories, protein, carbs, fat}, servings: [{key, labelHe, labelEn, grams}], sourceUrl}]}. Values per 100 g."
+      description: "Only the ~280 hand-picked common foods, kept for apps that download the list; newer clients use /nutrition/search. {foods: [{id, slug, category, nameHe, nameEn, emoji, per100: {calories, protein, carbs, fat}, servings: [{key, labelHe, labelEn, grams}], sourceUrl, source: moh | off, brand, barcode, autoTranslated: {he, en}, incomplete}]}. Values per 100 g. source=off must be shown with the Open Food Facts attribution."
       parameters: [{ $ref: "#/components/parameters/Instance" }]
       responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/base-foods/{id}:
+    get:
+      tags: [nutrition]
+      operationId: getNutritionBaseFood
+      x-contract: loose
+      description: "One BaseFood (same shape as in /nutrition/base-foods)."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/search:
+    get:
+      tags: [nutrition]
+      operationId: searchNutritionFoods
+      x-contract: loose
+      description: "Foods whose Hebrew or English name, brand or barcode holds every word of q (parts of words, any order, apostrophes ignored). {items: [{kind: mine, food: Food} | {kind: base, food: BaseFood}], total, offset, nextOffset | null}. Own foods come first. Empty q = no items."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { name: q, in: query, schema: { type: string, maxLength: 100 } }, { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }, { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 30 } }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/barcode/{code}:
+    get:
+      tags: [nutrition]
+      operationId: lookupNutritionBarcode
+      x-contract: loose
+      description: "{barcode, hit: {kind, food} | null, draft: {name, brand} | null, lookupFailed}. Own foods, then the shared database, then Open Food Facts (a product found there is saved). hit=null: open a new food with the barcode (and draft) filled in; lookupFailed=true means Open Food Facts could not be reached. 400 invalid_barcode, 429 rate_limited."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { name: code, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+  /nutrition/favorites/{id}:
+    put:
+      tags: [nutrition]
+      operationId: addNutritionFavorite
+      x-contract: loose
+      description: "Stars a base food. Answers with the day (?day=), whose `favorites` lists the starred BaseFoods."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [nutrition]
+      operationId: removeNutritionFavorite
+      x-contract: loose
+      description: "Unstars a base food. Answers with the day."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/meals:
+    get:
+      tags: [nutrition]
+      operationId: listNutritionMeals
+      x-contract: loose
+      description: "Saved meals: {meals: [{id, name, emoji, portions, favorite, items: [{id, foodId, baseFoodId, name, names {he,en} | null, emoji, amount, unit, unitLabel, unitLabels {he,en} | null, unitKind, servingKey, servingGrams, calories, protein, carbs, fat (totals for amount)}], totals, perPortion, portionGrams | null}]}."
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" } }
+    post:
+      tags: [nutrition]
+      operationId: createNutritionMeal
+      x-contract: loose
+      description: "Body {name, emoji?, portions? (default 1), favorite?, items: [{foodId? | baseFoodId? + servingKey? | per {calories, protein, carbs, fat}, name, emoji?, amount, unit: g | ml | unit, unitLabel?, unitKind?}]}. Values come from the food; `per` (per 100 g/ml or per unit) only counts without one. Answers {id, meals}. 400 unit_mismatch | unknown_serving, 404 unknown_food."
+      parameters: [{ $ref: "#/components/parameters/Instance" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/meals/{id}:
+    put:
+      tags: [nutrition]
+      operationId: replaceNutritionMeal
+      x-contract: loose
+      description: "Same body as create; replaces everything. Answers {meals}. Logged entries keep their numbers."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      tags: [nutrition]
+      operationId: favoriteNutritionMeal
+      x-contract: loose
+      description: "Body {favorite: boolean}. Answers {meals}."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [nutrition]
+      operationId: deleteNutritionMeal
+      x-contract: loose
+      description: "Answers {meals}. Logged entries stay."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/meals/{id}/duplicate:
+    post:
+      tags: [nutrition]
+      operationId: duplicateNutritionMeal
+      x-contract: loose
+      description: "Body {name?}. Answers {id, meals}."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/meals/{id}/log:
+    post:
+      tags: [nutrition]
+      operationId: logNutritionMeal
+      x-contract: loose
+      description: "Body {day, meal, portions? (default 1)}. Logs one entry with the totals (unit=unit, unitKind=serving, savedMealId). Answers with that day."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /nutrition/foods/{id}/duplicate:
+    post:
+      tags: [nutrition]
+      operationId: duplicateNutritionFood
+      x-contract: loose
+      description: "Body {name?}. The copy has no barcode and is not a favorite. Answers with the day."
+      parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
   /nutrition/entries:
     post:
       tags: [nutrition]
       operationId: addNutritionEntry
       x-contract: loose
-      description: "Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. With foodId or builtinKey the food's own values are used when its unit equals `unit`, otherwise `per` (its unit changed since it was last logged). 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null."
+      description: "Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. With foodId or builtinKey the food's own values are used when its unit equals `unit`, otherwise converted through its unitWeight when it has one, otherwise `per` (its unit changed since it was last logged). Optional for typed foods: unitKind (unit | slice | serving), and with saveFood also unitWeight and barcode. 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null, unitKind, savedMealId. servingGrams is the weight of one unit or serving when known, also on weight entries."
       parameters: [{ $ref: "#/components/parameters/Instance" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses: { "200": { $ref: "#/components/responses/LooseOk" } }
@@ -1001,6 +1108,7 @@ paths:
       tags: [nutrition]
       operationId: updateNutritionEntry
       x-contract: loose
+      description: "{amount?, meal?, day?, unit?, servingKey?}. unit (g | ml | unit) counts the entry another way; without amount the food eaten stays the same (2 slices of 30 g = 60 g). Needs servingGrams, or servingKey for a base food. 400 unit_mismatch."
       parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }
@@ -1015,6 +1123,7 @@ paths:
       tags: [nutrition]
       operationId: createNutritionFood
       x-contract: loose
+      description: "{name, emoji, unit: g | ml | unit, unitLabel, serving, calories, protein, carbs, fat, favorite?, altName?, barcode?, unitKind?: unit | slice | serving | null, unitWeight?: grams in one unit | null}. unitWeight is optional; with it units and weight convert."
       parameters: [{ $ref: "#/components/parameters/Instance" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses: { "200": { $ref: "#/components/responses/LooseOk" } }
@@ -1023,6 +1132,7 @@ paths:
       tags: [nutrition]
       operationId: updateNutritionFood
       x-contract: loose
+      description: "Any of the create fields; what is not sent stays. Logged entries keep their numbers."
       parameters: [{ $ref: "#/components/parameters/Instance" }, { $ref: "#/components/parameters/Id" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses: { "200": { $ref: "#/components/responses/LooseOk" }, "404": { $ref: "#/components/responses/NotFound" } }

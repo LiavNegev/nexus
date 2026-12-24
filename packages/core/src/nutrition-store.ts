@@ -1,6 +1,6 @@
 import { schema, type Database } from "@panel/db";
-import type { BaseFoodCategory, FoodUnit, LogMode, MealSlot } from "@panel/db/schema";
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import type { BaseFoodCategory, BaseFoodSource, FoodUnit, LogMode, MealSlot, UnitKind } from "@panel/db/schema";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import {
   addDays,
   buildStats,
@@ -16,7 +16,7 @@ import {
   type Serving,
 } from "./nutrition";
 
-const { nutritionBaseFoods, nutritionBaseFoodServings, nutritionEntries, nutritionFoods, nutritionGoals } = schema;
+const { nutritionBaseFoods, nutritionBaseFoodServings, nutritionEntries, nutritionFavorites, nutritionFoods, nutritionGoals } = schema;
 
 /** A name in both languages; screens show the one the app is in. */
 export interface Bilingual {
@@ -45,6 +45,9 @@ export interface EntryView extends Nutrients {
   /** For base foods: the name and serving label in both languages, so they follow the app's language. */
   names: Bilingual | null;
   unitLabels: Bilingual | null;
+  /** What one unit was (own foods, saved meals): shown in the app's language. */
+  unitKind: UnitKind | null;
+  savedMealId: string | null;
 }
 
 /** A food of the shared database, values per 100 g. */
@@ -58,6 +61,14 @@ export interface BaseFoodView {
   per100: Nutrients;
   servings: Serving[];
   sourceUrl: string;
+  /** "moh" = Ministry of Health, "off" = Open Food Facts (needs its attribution shown). */
+  source: BaseFoodSource;
+  brand: string | null;
+  barcode: string | null;
+  /** Which names were translated by us rather than given by the source. */
+  autoTranslated: { he: boolean; en: boolean };
+  /** A macro is missing in the source and counted as 0. */
+  incomplete: boolean;
 }
 
 export interface FoodView extends Nutrients {
@@ -68,6 +79,13 @@ export interface FoodView extends Nutrients {
   unitLabel: string | null;
   serving: number;
   favorite: boolean;
+  /** The name in the other language (optional). */
+  altName: string | null;
+  barcode: string | null;
+  /** What one unit is called; null = plain unit, named by unitLabel. */
+  unitKind: UnitKind | null;
+  /** Grams (or ml) in one unit, optional. */
+  unitWeight: number | null;
 }
 
 /** Something eaten lately, ready to log again with the same values (per 100 g/ml or per unit). */
@@ -86,6 +104,10 @@ export interface RecentFood extends Nutrients {
   servingKey: string | null;
   names: Bilingual | null;
   unitLabels: Bilingual | null;
+  unitKind: UnitKind | null;
+  savedMealId: string | null;
+  /** The whole base food it came from, so it can be logged again without another request. */
+  base: BaseFoodView | null;
 }
 
 export interface NutritionDay {
@@ -97,6 +119,8 @@ export interface NutritionDay {
   goals: Goals | null;
   foods: FoodView[];
   recent: RecentFood[];
+  /** Starred foods of the shared database (own foods carry `favorite` themselves). */
+  favorites: BaseFoodView[];
 }
 
 type EntryRow = typeof nutritionEntries.$inferSelect;
@@ -147,10 +171,12 @@ const toEntry = (row: EntryRow, lookup: Names): EntryView => ({
   baseFoodId: row.baseFoodId,
   servingKey: row.servingKey,
   servingGrams: row.servingGrams,
+  unitKind: row.unitKind,
+  savedMealId: row.savedMealId,
   ...localizedOf(row, lookup),
 });
 
-const toFood = (row: typeof nutritionFoods.$inferSelect): FoodView => ({
+export const toFood = (row: typeof nutritionFoods.$inferSelect): FoodView => ({
   id: row.id,
   name: row.name,
   emoji: row.emoji,
@@ -162,6 +188,10 @@ const toFood = (row: typeof nutritionFoods.$inferSelect): FoodView => ({
   protein: row.protein,
   carbs: row.carbs,
   fat: row.fat,
+  altName: row.altName,
+  barcode: row.barcode,
+  unitKind: row.unitKind,
+  unitWeight: row.unitWeight,
 });
 
 export async function getGoals(db: Database, userId: string): Promise<Goals | null> {
@@ -201,7 +231,7 @@ export async function recentFoods(db: Database, userId: string): Promise<RecentF
         ? `s:${row.baseFoodId}`
         : row.builtinKey
           ? `b:${row.builtinKey}`
-          : `n:${row.name.toLowerCase()}|${row.unit}`;
+          : row.savedMealId ? `m:${row.savedMealId}` : `n:${row.name.toLowerCase()}|${row.unit}`;
     const existing = byKey.get(key);
     if (existing) {
       existing.count += 1;
@@ -220,21 +250,44 @@ export async function recentFoods(db: Database, userId: string): Promise<RecentF
       baseFoodId: row.baseFoodId,
       logMode: row.logMode ?? modeOfUnit(row.unit),
       servingKey: row.servingKey,
+      unitKind: row.unitKind,
+      savedMealId: row.savedMealId,
+      base: null,
       ...localizedOf(row, lookup),
       last: row.eatenAt.getTime(),
     });
   }
-  return [...byKey.values()]
+  const top = [...byKey.values()]
     .sort((a, b) => b.count - a.count || b.last - a.last)
     .slice(0, RECENT_LIMIT)
     .map(({ last: _last, ...food }) => {
       void _last;
       return food;
     });
+  const bases = new Map((await getBaseFoods(db, top.flatMap((food) => (food.baseFoodId ? [food.baseFoodId] : [])))).map((food) => [food.id, food]));
+  return top.map((food) => ({ ...food, base: (food.baseFoodId && bases.get(food.baseFoodId)) || null }));
+}
+
+/** Base foods the user starred, by name. */
+export async function listFavorites(db: Database, userId: string): Promise<BaseFoodView[]> {
+  const rows = await db.select({ id: nutritionFavorites.baseFoodId }).from(nutritionFavorites).where(eq(nutritionFavorites.userId, userId)).orderBy(desc(nutritionFavorites.createdAt)).limit(200);
+  return getBaseFoods(db, rows.map((row) => row.id));
+}
+
+/** Stars or unstars a base food. False when there is no such food. */
+export async function setFavorite(db: Database, userId: string, baseFoodId: string, on: boolean): Promise<boolean> {
+  if (!on) {
+    await db.delete(nutritionFavorites).where(and(eq(nutritionFavorites.userId, userId), eq(nutritionFavorites.baseFoodId, baseFoodId)));
+    return true;
+  }
+  const [food] = await db.select({ id: nutritionBaseFoods.id }).from(nutritionBaseFoods).where(eq(nutritionBaseFoods.id, baseFoodId));
+  if (!food) return false;
+  await db.insert(nutritionFavorites).values({ userId, baseFoodId }).onConflictDoNothing();
+  return true;
 }
 
 export async function getNutritionDay(db: Database, userId: string, day: string, today: string): Promise<NutritionDay> {
-  const [rows, goals, foods, recent] = await Promise.all([
+  const [rows, goals, foods, recent, favorites] = await Promise.all([
     db
       .select()
       .from(nutritionEntries)
@@ -243,10 +296,11 @@ export async function getNutritionDay(db: Database, userId: string, day: string,
     getGoals(db, userId),
     listFoods(db, userId),
     recentFoods(db, userId),
+    listFavorites(db, userId),
   ]);
   const lookup = await baseFoodNames(db, rows);
   const entries = rows.map((row) => toEntry(row, lookup));
-  return { day, today, entries, totals: sumNutrients(entries), goals, foods, recent };
+  return { day, today, entries, totals: sumNutrients(entries), goals, foods, recent, favorites };
 }
 
 export interface NewEntry {
@@ -267,6 +321,8 @@ export interface NewEntry {
   baseFoodId?: string | null;
   servingKey?: string | null;
   servingGrams?: number | null;
+  unitKind?: UnitKind | null;
+  savedMealId?: string | null;
 }
 
 export async function addEntry(db: Database, userId: string, entry: NewEntry): Promise<string> {
@@ -290,26 +346,69 @@ export async function addEntry(db: Database, userId: string, entry: NewEntry): P
       baseFoodId: entry.baseFoodId ?? null,
       servingKey: entry.servingKey ?? null,
       servingGrams: entry.servingGrams ?? null,
+      unitKind: entry.unitKind ?? null,
+      savedMealId: entry.savedMealId ?? null,
     })
     .returning({ id: nutritionEntries.id });
   return row!.id;
 }
 
-/** Changes the amount (totals follow in proportion), the meal or the day. False when not found. */
-export async function updateEntry(db: Database, userId: string, id: string, patch: { amount?: number; meal?: MealSlot; day?: string }): Promise<boolean> {
+export interface EntryPatch {
+  amount?: number;
+  meal?: MealSlot;
+  day?: string;
+  /** Counts it another way (units to grams or back); needs the weight of one unit. */
+  unit?: FoodUnit;
+  /** For entries of a base food: which serving the units are. */
+  servingKey?: string;
+}
+
+/**
+ * Changes the amount (totals follow in proportion), how it is counted, the meal or the day.
+ * The values always come from the entry itself, never from the food, which may have changed since.
+ */
+export async function updateEntry(db: Database, userId: string, id: string, patch: EntryPatch): Promise<"ok" | "not_found" | "unit_mismatch"> {
   const [row] = await db
     .select()
     .from(nutritionEntries)
     .where(and(eq(nutritionEntries.id, id), eq(nutritionEntries.userId, userId)));
-  if (!row) return false;
+  if (!row) return "not_found";
   const set: Partial<typeof nutritionEntries.$inferInsert> = {};
   if (patch.meal) set.meal = patch.meal;
   if (patch.day) set.day = patch.day;
-  if (patch.amount !== undefined && patch.amount !== row.amount) {
-    Object.assign(set, { amount: patch.amount, ...scaleExact(perBasis(row, row.unit, row.amount), row.unit, patch.amount) });
+
+  const unit = patch.unit ?? row.unit;
+  const amount = patch.amount ?? row.amount;
+  if (unit === "ml" ? row.unit === "g" : unit === "g" && row.unit === "ml") return "unit_mismatch";
+  let oneUnit = row.servingGrams;
+  if (patch.servingKey && unit === "unit" && row.baseFoodId) {
+    const [serving] = await db
+      .select()
+      .from(nutritionBaseFoodServings)
+      .where(and(eq(nutritionBaseFoodServings.foodId, row.baseFoodId), eq(nutritionBaseFoodServings.key, patch.servingKey)));
+    if (!serving) return "unit_mismatch";
+    oneUnit = serving.grams;
+    Object.assign(set, { servingKey: serving.key, servingGrams: serving.grams, unitLabel: serving.labelHe });
+  }
+  const changesUnit = unit !== row.unit || (unit === "unit" && oneUnit !== row.servingGrams);
+  if (changesUnit) {
+    const before = row.unit === "unit" ? row.servingGrams : 1;
+    const after = unit === "unit" ? oneUnit : 1;
+    if (!before || !after) return "unit_mismatch";
+    // Without a new amount the same food is meant: 2 slices of 30 g become 60 g.
+    const next = patch.amount ?? (row.amount * before) / after;
+    const factor = (next * after) / (row.amount * before);
+    if (unit === "unit" && !set.servingKey && row.foodId) {
+      // The unit's name comes from the food it was logged from.
+      const [food] = await db.select({ unitKind: nutritionFoods.unitKind, unitLabel: nutritionFoods.unitLabel }).from(nutritionFoods).where(eq(nutritionFoods.id, row.foodId));
+      if (food) Object.assign(set, food);
+    }
+    Object.assign(set, { amount: next, unit, logMode: modeOfUnit(unit), calories: row.calories * factor, protein: row.protein * factor, carbs: row.carbs * factor, fat: row.fat * factor });
+  } else if (amount !== row.amount) {
+    Object.assign(set, { amount, ...scaleExact(perBasis(row, row.unit, row.amount), row.unit, amount) });
   }
   if (Object.keys(set).length > 0) await db.update(nutritionEntries).set(set).where(eq(nutritionEntries.id, id));
-  return true;
+  return "ok";
 }
 
 export async function deleteEntry(db: Database, userId: string, id: string): Promise<boolean> {
@@ -327,6 +426,10 @@ export interface FoodInput extends Nutrients {
   unitLabel: string | null;
   serving: number;
   favorite?: boolean;
+  altName?: string | null;
+  barcode?: string | null;
+  unitKind?: UnitKind | null;
+  unitWeight?: number | null;
 }
 
 export async function createFood(db: Database, userId: string, food: FoodInput): Promise<string> {
@@ -344,6 +447,23 @@ export async function updateFood(db: Database, userId: string, id: string, food:
     .where(and(eq(nutritionFoods.id, id), eq(nutritionFoods.userId, userId)))
     .returning({ id: nutritionFoods.id });
   return updated.length > 0;
+}
+
+/** A copy to change freely. The barcode stays with the original, so a scan has one answer. */
+export async function duplicateFood(db: Database, userId: string, id: string, name?: string): Promise<string | null> {
+  const [food] = await db
+    .select()
+    .from(nutritionFoods)
+    .where(and(eq(nutritionFoods.id, id), eq(nutritionFoods.userId, userId)));
+  if (!food) return null;
+  const { id: _id, createdAt: _createdAt, ...values } = food;
+  void _id;
+  void _createdAt;
+  const [copy] = await db
+    .insert(nutritionFoods)
+    .values({ ...values, name: name ?? food.name, favorite: false, barcode: null })
+    .returning({ id: nutritionFoods.id });
+  return copy!.id;
 }
 
 export async function deleteFood(db: Database, userId: string, id: string): Promise<boolean> {
@@ -437,48 +557,71 @@ export async function getNutritionReport(db: Database, userId: string, last: str
 
 // --- The shared food database -------------------------------------------------
 
-/** Every base food with its servings, ordered by category then English name. */
-export async function listBaseFoods(db: Database): Promise<BaseFoodView[]> {
-  const [foods, servings] = await Promise.all([
-    db.select().from(nutritionBaseFoods).orderBy(asc(nutritionBaseFoods.category), asc(nutritionBaseFoods.nameEn)),
-    db.select().from(nutritionBaseFoodServings).orderBy(asc(nutritionBaseFoodServings.sort), asc(nutritionBaseFoodServings.key)),
-  ]);
+/** Not offered as servings: "grams" and "kilogram", which the weight units already cover. */
+const WEIGHT_MEASURES = [700, 2000];
+
+const toBaseFood = (food: typeof nutritionBaseFoods.$inferSelect, servings: Serving[]): BaseFoodView => ({
+  id: food.id,
+  slug: food.slug,
+  category: food.category,
+  nameHe: food.nameHe,
+  nameEn: food.nameEn,
+  emoji: food.emoji,
+  per100: { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
+  servings,
+  sourceUrl: food.sourceUrl,
+  source: food.sourceKey,
+  brand: food.brand,
+  barcode: food.barcode,
+  autoTranslated: { he: food.nameHeAuto, en: food.nameEnAuto },
+  incomplete: food.incomplete,
+});
+
+async function withServings(db: Database, foods: (typeof nutritionBaseFoods.$inferSelect)[]): Promise<BaseFoodView[]> {
+  if (foods.length === 0) return [];
+  const servings = await db
+    .select()
+    .from(nutritionBaseFoodServings)
+    .where(
+      and(
+        inArray(
+          nutritionBaseFoodServings.foodId,
+          foods.map((food) => food.id),
+        ),
+        or(isNull(nutritionBaseFoodServings.measureCode), notInArray(nutritionBaseFoodServings.measureCode, WEIGHT_MEASURES)),
+      ),
+    )
+    .orderBy(asc(nutritionBaseFoodServings.sort), asc(nutritionBaseFoodServings.key));
   const byFood = new Map<string, Serving[]>();
   for (const serving of servings) {
     const list = byFood.get(serving.foodId) ?? [];
     list.push({ key: serving.key, labelHe: serving.labelHe, labelEn: serving.labelEn, grams: serving.grams });
     byFood.set(serving.foodId, list);
   }
-  return foods.map((food) => ({
-    id: food.id,
-    slug: food.slug,
-    category: food.category,
-    nameHe: food.nameHe,
-    nameEn: food.nameEn,
-    emoji: food.emoji,
-    per100: { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
-    servings: byFood.get(food.id) ?? [],
-    sourceUrl: food.sourceUrl,
-  }));
+  return foods.map((food) => toBaseFood(food, byFood.get(food.id) ?? []));
+}
+
+/**
+ * The hand-picked common foods, ordered by category then English name. Older apps download this
+ * whole list, so it must stay small; everything else is reached through searchFoods().
+ */
+export async function listBaseFoods(db: Database): Promise<BaseFoodView[]> {
+  return withServings(db, await db.select().from(nutritionBaseFoods).where(eq(nutritionBaseFoods.curated, true)).orderBy(asc(nutritionBaseFoods.category), asc(nutritionBaseFoods.nameEn)));
+}
+
+/** Base foods by id, in the order asked for; unknown ids are left out. */
+export async function getBaseFoods(db: Database, ids: readonly string[]): Promise<BaseFoodView[]> {
+  if (ids.length === 0) return [];
+  const foods = await withServings(db, await db.select().from(nutritionBaseFoods).where(inArray(nutritionBaseFoods.id, [...ids])));
+  const byId = new Map(foods.map((food) => [food.id, food]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 export async function getBaseFood(db: Database, id: string): Promise<BaseFoodView | null> {
-  const [food] = await db.select().from(nutritionBaseFoods).where(eq(nutritionBaseFoods.id, id));
-  if (!food) return null;
-  const servings = await db
-    .select()
-    .from(nutritionBaseFoodServings)
-    .where(eq(nutritionBaseFoodServings.foodId, id))
-    .orderBy(asc(nutritionBaseFoodServings.sort), asc(nutritionBaseFoodServings.key));
-  return {
-    id: food.id,
-    slug: food.slug,
-    category: food.category,
-    nameHe: food.nameHe,
-    nameEn: food.nameEn,
-    emoji: food.emoji,
-    per100: { calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat },
-    servings: servings.map((serving) => ({ key: serving.key, labelHe: serving.labelHe, labelEn: serving.labelEn, grams: serving.grams })),
-    sourceUrl: food.sourceUrl,
-  };
+  return (await getBaseFoods(db, [id]))[0] ?? null;
+}
+
+export async function getBaseFoodByBarcode(db: Database, barcode: string): Promise<BaseFoodView | null> {
+  const [food] = await withServings(db, await db.select().from(nutritionBaseFoods).where(eq(nutritionBaseFoods.barcode, barcode)));
+  return food ?? null;
 }

@@ -4,8 +4,6 @@ import io.github.liavnegev.nexus.data.repo.BaseFood
 import io.github.liavnegev.nexus.data.repo.Bilingual
 import io.github.liavnegev.nexus.data.repo.DayTotal
 import io.github.liavnegev.nexus.data.repo.Nutrients
-import io.github.liavnegev.nexus.data.repo.NutritionDay
-import io.github.liavnegev.nexus.data.repo.RecentFood
 import io.github.liavnegev.nexus.data.repo.Serving
 import io.github.liavnegev.nexus.ui.modules.nutrition.*
 import kotlin.test.Test
@@ -34,12 +32,6 @@ class NutritionLogicTest {
     @Test fun searchFoldsHebrewPointsAndCase() {
         assertEquals("cottage cheese", normalizeFoodName("  Cottage-Cheese! "))
         assertEquals("קוטג", normalizeFoodName("קוטג'"))
-        assertEquals(4, matchScore("Egg", "egg"))
-        assertEquals(3, matchScore("Egg salad", "egg"))
-        assertEquals(2, matchScore("Fried egg", "egg"))
-        assertEquals(1, matchScore("Beggar", "egg"))
-        assertEquals(0, matchScore("Rice", "egg"))
-        assertEquals(1, matchScore("Anything", ""))
     }
 
     @Test fun builtinListIsComplete() {
@@ -70,8 +62,8 @@ class NutritionLogicTest {
         assertEquals("1,250", displayNumber(1250.0))
         assertEquals("150", plainNumber(150.0))
         assertEquals("1.5", plainNumber(1.5))
-        assertEquals(listOf(50.0, 100.0, 125.0, 150.0, 200.0), amountPresets("g", 125.0))
-        assertEquals(listOf(1.0, 2.0, 3.0), amountPresets("unit", 1.0))
+        assertEquals(listOf(50.0, 100.0, 125.0, 150.0, 200.0), amountPresets(UnitOption("g"), 125.0))
+        assertEquals(listOf(0.5, 1.0, 1.5, 2.0, 3.0), amountPresets(UnitOption("slice"), 1.0))
         assertFalse(plausiblePer("g", Nutrients(1000.0, 0.0, 0.0, 0.0)))
         assertTrue(plausiblePer("unit", Nutrients(285.0, 12.0, 36.0, 10.0)))
     }
@@ -136,28 +128,5 @@ class NutritionLogicTest {
         assertEquals("Rice", localized(null, "Rice", "he"))
         assertEquals("Rice", localizedOr("אורז", Bilingual("אורז", "Rice"), "en"))
         assertEquals("stored", localizedOr("stored", null, "en"))
-    }
-
-    @Test fun searchFindsEitherLanguage() {
-        assertTrue(bilingualMatchScore("אורז לבן, מבושל", "Rice, white, cooked", "rice") > 0)
-        assertTrue(bilingualMatchScore("אורז לבן, מבושל", "Rice, white, cooked", "אורז") > 0)
-        assertEquals(0, bilingualMatchScore("אורז לבן, מבושל", "Rice, white, cooked", "pasta"))
-        val day = NutritionDay("2026-12-21", "2026-12-21")
-        // Base and built-in foods are found by their English name with the app in Hebrew.
-        val found = buildCandidates(day, listOf(bread), "he", "whole wheat")
-        assertTrue(found.any { it.base?.id == bread.id && it.name == "לחם מלא" })
-        assertTrue(found.any { it.builtinKey == "bread-whole" })
-    }
-
-    @Test fun recentBaseFoodOpensAsTheBaseFoodOnce() {
-        val recent = RecentFood(name = "לחם מלא", unit = "unit", unitLabel = "פרוסה", lastAmount = 2.0, baseFoodId = bread.id, logMode = "serving", servingKey = "slice", names = Bilingual("לחם מלא", "Whole wheat bread"))
-        val found = buildCandidates(NutritionDay("2026-12-21", "2026-12-21", recent = listOf(recent)), listOf(bread), "en", "bread")
-        val hits = found.filter { it.base?.id == bread.id }
-        assertEquals(1, hits.size)
-        assertEquals("recent", hits[0].source)
-        assertEquals("Whole wheat bread", hits[0].name)
-        assertEquals("serving", hits[0].mode)
-        assertEquals("slice", hits[0].servingKey)
-        assertEquals(2.0, hits[0].serving)
     }
 }

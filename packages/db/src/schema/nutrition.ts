@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
 /**
@@ -18,7 +18,16 @@ export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
  */
 export type LogMode = "serving" | "weight";
 
-export type BaseFoodCategory = "grains" | "protein" | "dairy" | "legumes" | "vegetables" | "fruits" | "fats-nuts";
+export type BaseFoodCategory =
+  | "grains" | "protein" | "dairy" | "legumes" | "vegetables" | "fruits" | "fats-nuts"
+  // Added with the full import (ADR-027).
+  | "dishes" | "sweets" | "drinks" | "other";
+
+/** Which dataset a base food came from: Ministry of Health ("Tzameret") or Open Food Facts. */
+export type BaseFoodSource = "moh" | "off";
+
+/** What one "unit" of a food is called; `unitLabel` can still name it freely. */
+export type UnitKind = "unit" | "slice" | "serving";
 
 /**
  * The shared food database (the same for every user), filled by the seed script
@@ -46,9 +55,32 @@ export const nutritionBaseFoods = pgTable(
     /** The item's id in the source (Ministry of Health food code). */
     sourceCode: text("source_code"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    sourceKey: text("source_key").$type<BaseFoodSource>().notNull().default("moh"),
+    brand: text("brand"),
+    /** Digits only, as Open Food Facts stores it (EAN-13, EAN-8, ...). */
+    barcode: text("barcode"),
+    /** The name was translated by us, not given by the source. */
+    nameHeAuto: boolean("name_he_auto").notNull().default(false),
+    nameEnAuto: boolean("name_en_auto").notNull().default(false),
+    /** The source gives calories but not every macro; the missing ones are stored as 0. */
+    incomplete: boolean("incomplete").notNull().default(false),
+    /** One of the hand-picked common foods: ranks first, and is all that older apps download. */
+    curated: boolean("curated").notNull().default(false),
+    /** Names folded by foldForSearch() (nutrition.ts), written by the import; search reads only these. */
+    searchHe: text("search_he").notNull().default(""),
+    searchEn: text("search_en").notNull().default(""),
+    /** Both names, brand and barcode, folded. */
+    searchText: text("search_text").notNull().default(""),
   },
-  (t) => [uniqueIndex("nutrition_base_foods_slug_idx").on(t.slug)],
+  (t) => [uniqueIndex("nutrition_base_foods_slug_idx").on(t.slug), uniqueIndex("nutrition_base_foods_barcode_idx").on(t.barcode)],
 );
+
+/** Household measures of the Ministry of Health dataset (cup, tablespoon, slice, ...). */
+export const nutritionMeasures = pgTable("nutrition_measures", {
+  code: integer("code").primaryKey(),
+  nameHe: text("name_he").notNull(),
+  nameEn: text("name_en").notNull(),
+});
 
 /** Named servings of a base food ("1 slice" = 30 g), as the source weighs them. */
 export const nutritionBaseFoodServings = pgTable(
@@ -64,6 +96,8 @@ export const nutritionBaseFoodServings = pgTable(
     labelEn: text("label_en").notNull(),
     grams: real("grams").notNull(),
     sort: integer("sort").notNull().default(0),
+    /** The source's measure (nutrition_measures.code); null for a package serving. */
+    measureCode: integer("measure_code"),
   },
   (t) => [uniqueIndex("nutrition_base_food_servings_food_key_idx").on(t.foodId, t.key)],
 );
@@ -89,8 +123,77 @@ export const nutritionFoods = pgTable(
     fat: real("fat").notNull().default(0),
     favorite: boolean("favorite").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The name in the other language, so it is found in both. */
+    altName: text("alt_name"),
+    barcode: text("barcode"),
+    /** What one unit is; null = a plain unit named by `unitLabel`. */
+    unitKind: text("unit_kind").$type<UnitKind>(),
+    /** Optional: grams (or ml) in one unit. With it, units and weight convert into each other. */
+    unitWeight: real("unit_weight"),
   },
-  (t) => [index("nutrition_foods_user_idx").on(t.userId)],
+  (t) => [index("nutrition_foods_user_idx").on(t.userId), index("nutrition_foods_user_barcode_idx").on(t.userId, t.barcode)],
+);
+
+/** Base foods a user starred. */
+export const nutritionFavorites = pgTable(
+  "nutrition_favorites",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    baseFoodId: uuid("base_food_id")
+      .notNull()
+      .references(() => nutritionBaseFoods.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.baseFoodId] })],
+);
+
+/** A saved meal or recipe: several foods logged together as one entry. */
+export const nutritionMeals = pgTable(
+  "nutrition_meals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    emoji: text("emoji"),
+    /** How many servings the items make together (a pot of soup = 6). */
+    portions: real("portions").notNull().default(1),
+    favorite: boolean("favorite").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("nutrition_meals_user_idx").on(t.userId)],
+);
+
+/** One food in a saved meal. Numbers are totals for `amount`, copied when the meal was saved. */
+export const nutritionMealItems = pgTable(
+  "nutrition_meal_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    mealId: uuid("meal_id")
+      .notNull()
+      .references(() => nutritionMeals.id, { onDelete: "cascade" }),
+    sort: integer("sort").notNull().default(0),
+    foodId: uuid("food_id").references(() => nutritionFoods.id, { onDelete: "set null" }),
+    baseFoodId: uuid("base_food_id").references(() => nutritionBaseFoods.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    emoji: text("emoji"),
+    amount: real("amount").notNull(),
+    unit: text("unit").$type<FoodUnit>().notNull(),
+    unitLabel: text("unit_label"),
+    unitKind: text("unit_kind").$type<UnitKind>(),
+    servingKey: text("serving_key"),
+    /** Grams in one unit or serving, when known. */
+    servingGrams: real("serving_grams"),
+    calories: real("calories").notNull(),
+    protein: real("protein").notNull().default(0),
+    carbs: real("carbs").notNull().default(0),
+    fat: real("fat").notNull().default(0),
+  },
+  (t) => [index("nutrition_meal_items_meal_idx").on(t.mealId)],
 );
 
 /**
@@ -133,6 +236,10 @@ export const nutritionEntries = pgTable(
     servingKey: text("serving_key"),
     /** Grams in one serving when logged (serving mode of a base food), so the weight eaten is known. */
     servingGrams: real("serving_grams"),
+    /** What one unit was, for the user's own foods and saved meals. */
+    unitKind: text("unit_kind").$type<UnitKind>(),
+    /** The saved meal it was logged from. */
+    savedMealId: uuid("saved_meal_id").references(() => nutritionMeals.id, { onDelete: "set null" }),
   },
   (t) => [index("nutrition_entries_user_day_idx").on(t.userId, t.day)],
 );

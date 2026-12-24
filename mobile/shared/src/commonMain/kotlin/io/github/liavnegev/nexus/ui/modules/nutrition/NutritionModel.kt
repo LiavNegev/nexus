@@ -6,9 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.liavnegev.nexus.data.ApiException
 import io.github.liavnegev.nexus.data.UnauthorizedException
-import io.github.liavnegev.nexus.data.repo.BaseFood
 import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.data.repo.NutritionRepository
+import io.github.liavnegev.nexus.data.repo.SavedMeal
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.ui.modules.finance.RequestError
 import kotlinx.coroutines.CancellationException
@@ -34,25 +34,43 @@ class NutritionModel(val repo: NutritionRepository, private val scope: Coroutine
         private set
     private var latest = 0
 
-    /** The shared food database, or empty while it loads (or when the server has none). */
-    var baseFoods: List<BaseFood> by mutableStateOf(emptyList())
+    /** Saved meals; null until the first answer. */
+    var meals: List<SavedMeal>? by mutableStateOf(null)
         private set
-    private var baseFoodsLoading = false
+    var mealsFailed by mutableStateOf(false)
+        private set
+    private var latestMeals = 0
 
-    /** Loads the base foods once; it is the same for everyone and only changes when the seed runs. */
-    fun loadBaseFoods() {
-        if (baseFoods.isNotEmpty() || baseFoodsLoading) return
-        baseFoodsLoading = true
+    fun loadMeals() {
+        val request = ++latestMeals
         scope.launch {
-            // An empty answer (old server, offline) is tried again the next time the sheet opens.
-            try { baseFoods = repo.baseFoods() } finally { baseFoodsLoading = false }
+            try {
+                val l = repo.meals()
+                if (request == latestMeals) { meals = l.value.meals; mealsFailed = false }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (request == latestMeals) mealsFailed = meals == null
+            }
+        }
+    }
+
+    /** Runs a change of the saved meals, which answers with all of them. Null on success. */
+    suspend fun mutateMeals(block: suspend () -> List<SavedMeal>): RequestError? {
+        val request = ++latestMeals
+        return attempt {
+            val next = block()
+            if (request == latestMeals) { meals = next; mealsFailed = false }
         }
     }
 
     val today get() = data?.today
 
     /** Reads the day on screen again; "today" stays today, so the page moves on after midnight. */
-    fun reload() = load(day?.takeIf { it != today })
+    fun reload() {
+        load(day?.takeIf { it != today })
+        loadMeals()
+    }
 
     fun load(target: String? = null) {
         val request = ++latest
@@ -78,20 +96,39 @@ class NutritionModel(val repo: NutritionRepository, private val scope: Coroutine
     suspend fun mutate(block: suspend (shownDay: String) -> NutritionDay): RequestError? {
         val request = ++latest
         return try {
-            val next = block(day ?: data?.day ?: "")
-            if (request == latest) { data = next; day = next.day; offlineSinceMs = null }
-            null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: UnauthorizedException) {
-            RequestError.Failed
-        } catch (_: ApiException) {
-            RequestError.Failed
-        } catch (_: Exception) {
-            RequestError.Network
+            attempt {
+                val next = block(day ?: data?.day ?: "")
+                if (request == latest) { data = next; day = next.day; offlineSinceMs = null }
+            }
         } finally {
             if (request == latest) loading = false
         }
+    }
+
+    internal fun isStarred(pick: FoodPick): Boolean = when {
+        pick.own != null -> data?.foods?.firstOrNull { it.id == pick.own.id }?.favorite == true
+        pick.base != null -> data?.favorites?.any { it.id == pick.base.id } == true
+        else -> false
+    }
+
+    /** Stars or unstars a food of the user or of the shared database. */
+    internal suspend fun star(pick: FoodPick, on: Boolean): RequestError? = mutate { shown ->
+        if (pick.own != null) repo.setFoodFavorite(pick.own.id, on, shown) else repo.setBaseFavorite(pick.base!!.id, on, shown)
+    }
+
+    suspend fun logMeal(m: SavedMeal, slot: String, portions: Double): RequestError? = mutate { shown -> repo.logMeal(m.id, shown, slot, portions) }
+
+    private suspend fun attempt(block: suspend () -> Unit): RequestError? = try {
+        block()
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: UnauthorizedException) {
+        RequestError.Failed
+    } catch (_: ApiException) {
+        RequestError.Failed
+    } catch (_: Exception) {
+        RequestError.Network
     }
 }
 
@@ -100,14 +137,29 @@ internal fun mealName(meal: String) = stringResource(
     when (meal) { "breakfast" -> Res.string.nutrition_meal_breakfast; "lunch" -> Res.string.nutrition_meal_lunch; "dinner" -> Res.string.nutrition_meal_dinner; else -> Res.string.nutrition_meal_snack },
 )
 
+/** The name of what one unit is: a slice or serving in the app's language, else its own name, else null. */
 @Composable
-internal fun unitName(unit: String, label: String?) = when (unit) {
-    "unit" -> label?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.nutrition_unit_unit)
-    "ml" -> stringResource(Res.string.nutrition_unit_ml)
-    else -> stringResource(Res.string.nutrition_unit_g)
+internal fun kindLabel(kind: String?, label: String?): String? = when (kind) {
+    "slice" -> stringResource(Res.string.nutrition_kind_slice)
+    "serving" -> stringResource(Res.string.nutrition_kind_serving)
+    else -> label?.takeIf { it.isNotBlank() }
 }
 
-/** "150 g", "250 ml", "2 × slice". */
+/** The name of a unit in the selector: "mg", "g", "slice", "cup". */
+@Composable
+internal fun optionName(o: UnitOption): String = o.label ?: stringResource(
+    when (o.unit) {
+        "mg" -> Res.string.nutrition_short_mg
+        "g" -> Res.string.nutrition_short_g
+        "kg" -> Res.string.nutrition_short_kg
+        "ml" -> Res.string.nutrition_unit_ml
+        "slice" -> Res.string.nutrition_kind_slice
+        "serving" -> Res.string.nutrition_kind_serving
+        else -> Res.string.nutrition_kind_unit
+    },
+)
+
+/** "150 g", "250 mg", "250 ml", "2 × slice". Under a gram it is in milligrams, never "0 g". */
 @Composable
 internal fun amountText(amount: Double, unit: String, label: String?): String {
     val v = plainNumber(amount)
@@ -115,14 +167,22 @@ internal fun amountText(amount: Double, unit: String, label: String?): String {
         unit == "unit" && !label.isNullOrBlank() -> "$v × $label"
         unit == "unit" -> if (amount == 1.0) stringResource(Res.string.nutrition_units_count_one) else stringResource(Res.string.nutrition_units_count_many, v)
         unit == "ml" -> stringResource(Res.string.nutrition_amount_ml, v)
+        amount > 0 && amount < 1 -> stringResource(Res.string.nutrition_amount_mg, plainNumber(tidyAmount(amount * 1000)))
         else -> stringResource(Res.string.nutrition_amount_g, v)
     }
 }
 
-/** "per 100 g" / "per 100 ml" / the unit's name. */
+/** An amount as typed: "1.5 kg", "2 × slice". */
 @Composable
-internal fun basisText(unit: String, label: String?) = when (unit) {
-    "unit" -> unitName(unit, label)
+internal fun optionAmountText(value: Double, o: UnitOption): String = when {
+    o.isCount -> amountText(value, "unit", o.label ?: kindLabel(o.unit, null))
+    else -> plainNumber(value) + " " + optionName(o)
+}
+
+/** "per 100 g" / "per 100 ml" / "per slice" / the unit's name. */
+@Composable
+internal fun basisText(unit: String, label: String?, kind: String? = null) = when (unit) {
+    "unit" -> stringResource(Res.string.nutrition_per_named, kindLabel(kind, label) ?: stringResource(Res.string.nutrition_kind_unit))
     "ml" -> stringResource(Res.string.nutrition_per100_ml)
     else -> stringResource(Res.string.nutrition_per100_g)
 }
@@ -133,5 +193,3 @@ internal fun kcalText(v: Double) = stringResource(Res.string.nutrition_kcal, dis
 @Composable
 internal fun macroLine(p: Double, c: Double, f: Double) =
     stringResource(Res.string.nutrition_macro_line, displayNumber(p), displayNumber(c), displayNumber(f))
-
-internal fun parseNum(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()

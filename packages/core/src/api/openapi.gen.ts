@@ -1109,6 +1109,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description NutritionDay. Since ADR-027 also `favorites` (starred BaseFoods); recent items carry unitKind, savedMealId and `base` (the whole BaseFood) | null; foods carry altName, barcode, unitKind, unitWeight. */
         get: operations["getNutritionDay"];
         put?: never;
         post?: never;
@@ -1157,10 +1158,167 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The shared food database (same for every user): {foods: [{id, slug, category, nameHe, nameEn, emoji, per100: {calories, protein, carbs, fat}, servings: [{key, labelHe, labelEn, grams}], sourceUrl}]}. Values per 100 g. */
+        /** @description Only the ~280 hand-picked common foods, kept for apps that download the list; newer clients use /nutrition/search. {foods: [{id, slug, category, nameHe, nameEn, emoji, per100: {calories, protein, carbs, fat}, servings: [{key, labelHe, labelEn, grams}], sourceUrl, source: moh | off, brand, barcode, autoTranslated: {he, en}, incomplete}]}. Values per 100 g. source=off must be shown with the Open Food Facts attribution. */
         get: operations["listNutritionBaseFoods"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/base-foods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One BaseFood (same shape as in /nutrition/base-foods). */
+        get: operations["getNutritionBaseFood"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Foods whose Hebrew or English name, brand or barcode holds every word of q (parts of words, any order, apostrophes ignored). {items: [{kind: mine, food: Food} | {kind: base, food: BaseFood}], total, offset, nextOffset | null}. Own foods come first. Empty q = no items. */
+        get: operations["searchNutritionFoods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/barcode/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description {barcode, hit: {kind, food} | null, draft: {name, brand} | null, lookupFailed}. Own foods, then the shared database, then Open Food Facts (a product found there is saved). hit=null: open a new food with the barcode (and draft) filled in; lookupFailed=true means Open Food Facts could not be reached. 400 invalid_barcode, 429 rate_limited. */
+        get: operations["lookupNutritionBarcode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/favorites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Stars a base food. Answers with the day (?day=), whose `favorites` lists the starred BaseFoods. */
+        put: operations["addNutritionFavorite"];
+        post?: never;
+        /** @description Unstars a base food. Answers with the day. */
+        delete: operations["removeNutritionFavorite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Saved meals: {meals: [{id, name, emoji, portions, favorite, items: [{id, foodId, baseFoodId, name, names {he,en} | null, emoji, amount, unit, unitLabel, unitLabels {he,en} | null, unitKind, servingKey, servingGrams, calories, protein, carbs, fat (totals for amount)}], totals, perPortion, portionGrams | null}]}. */
+        get: operations["listNutritionMeals"];
+        put?: never;
+        /** @description Body {name, emoji?, portions? (default 1), favorite?, items: [{foodId? | baseFoodId? + servingKey? | per {calories, protein, carbs, fat}, name, emoji?, amount, unit: g | ml | unit, unitLabel?, unitKind?}]}. Values come from the food; `per` (per 100 g/ml or per unit) only counts without one. Answers {id, meals}. 400 unit_mismatch | unknown_serving, 404 unknown_food. */
+        post: operations["createNutritionMeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/meals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Same body as create; replaces everything. Answers {meals}. Logged entries keep their numbers. */
+        put: operations["replaceNutritionMeal"];
+        post?: never;
+        /** @description Answers {meals}. Logged entries stay. */
+        delete: operations["deleteNutritionMeal"];
+        options?: never;
+        head?: never;
+        /** @description Body {favorite: boolean}. Answers {meals}. */
+        patch: operations["favoriteNutritionMeal"];
+        trace?: never;
+    };
+    "/nutrition/meals/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Body {name?}. Answers {id, meals}. */
+        post: operations["duplicateNutritionMeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/meals/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Body {day, meal, portions? (default 1)}. Logs one entry with the totals (unit=unit, unitKind=serving, savedMealId). Answers with that day. */
+        post: operations["logNutritionMeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nutrition/foods/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Body {name?}. The copy has no barcode and is not a favorite. Answers with the day. */
+        post: operations["duplicateNutritionFood"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1176,7 +1334,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. With foodId or builtinKey the food's own values are used when its unit equals `unit`, otherwise `per` (its unit changed since it was last logged). 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null. */
+        /** @description Optional since serving/weight logging: mode (serving | weight, default from unit), baseFoodId, servingKey. With baseFoodId the server takes the base food's values; serving mode needs unit=unit, weight mode unit=g. With foodId or builtinKey the food's own values are used when its unit equals `unit`, otherwise converted through its unitWeight when it has one, otherwise `per` (its unit changed since it was last logged). Optional for typed foods: unitKind (unit | slice | serving), and with saveFood also unitWeight and barcode. 400 unit_mismatch | unknown_serving, 404 unknown_food. Entries gain logMode, baseFoodId, servingKey, servingGrams, names {he,en} | null, unitLabels {he,en} | null, unitKind, savedMealId. servingGrams is the weight of one unit or serving when known, also on weight entries. */
         post: operations["addNutritionEntry"];
         delete?: never;
         options?: never;
@@ -1197,6 +1355,7 @@ export interface paths {
         delete: operations["deleteNutritionEntry"];
         options?: never;
         head?: never;
+        /** @description {amount?, meal?, day?, unit?, servingKey?}. unit (g | ml | unit) counts the entry another way; without amount the food eaten stays the same (2 slices of 30 g = 60 g). Needs servingGrams, or servingKey for a base food. 400 unit_mismatch. */
         patch: operations["updateNutritionEntry"];
         trace?: never;
     };
@@ -1209,6 +1368,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description {name, emoji, unit: g | ml | unit, unitLabel, serving, calories, protein, carbs, fat, favorite?, altName?, barcode?, unitKind?: unit | slice | serving | null, unitWeight?: grams in one unit | null}. unitWeight is optional; with it units and weight convert. */
         post: operations["createNutritionFood"];
         delete?: never;
         options?: never;
@@ -1229,6 +1389,7 @@ export interface paths {
         delete: operations["deleteNutritionFood"];
         options?: never;
         head?: never;
+        /** @description Any of the create fields; what is not sent stays. Logged entries keep their numbers. */
         patch: operations["updateNutritionFood"];
         trace?: never;
     };
@@ -4639,6 +4800,258 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["LooseOk"];
+        };
+    };
+    getNutritionBaseFood: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    searchNutritionFoods: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+                q?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+        };
+    };
+    lookupNutritionBarcode: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+        };
+    };
+    addNutritionFavorite: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeNutritionFavorite: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listNutritionMeals: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+        };
+    };
+    createNutritionMeal: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    replaceNutritionMeal: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteNutritionMeal: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    favoriteNutritionMeal: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    duplicateNutritionMeal: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    logNutritionMeal: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    duplicateNutritionFood: {
+        parameters: {
+            query?: {
+                /** @description A module instance shared with the caller. Omit for the caller's own instance. */
+                instance?: components["parameters"]["Instance"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            404: components["responses"]["NotFound"];
         };
     };
     addNutritionEntry: {
