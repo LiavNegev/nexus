@@ -455,3 +455,12 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   - A barcode nobody knows, or one without calories, opens a new food with the barcode (and name) filled in.
 - Fixed on the way: `PATCH /nutrition/foods/{id}` with only some fields cleared the emoji and the unit name.
 - Dependencies: none on the server or web.
+
+## 2026-12-24 — Server control, live graphs, APK swipe and signing (ADR-028)
+- Host service `nexus-host` with updates (containers, Nexus, cloudflared, Docker, Debian), power, jobs that outlive restarts, and rollback.
+  Tested with throwaway containers and a systemd container. A real reboot, shutdown, Docker engine update were never run.
+- Web and Android Server pages: updates, job progress that survives an outage, power menu with password, live and zoomable graphs.
+- Android: swipe between the bottom-bar pages, the standard refresh spinner with one system haptic tick; finance bar charts read by dragging.
+- Signing audit: one key and release builds all along; added the v3 signature, removed FOREGROUND_SERVICE, the publish script checks identity.
+  targetSdk stays 36: 37 needs a local-network permission screen first.
+- Decisions: folders over 2 GiB or shared are not backed up and need an explicit tick; "Update all" skips those containers.
