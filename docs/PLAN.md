@@ -419,6 +419,26 @@ hand-picked list of 280 foods; now it takes everything. Guide: `docs/nutrition-f
 - **Saved meals** log as one entry with the totals of the portions eaten. A meal keeps the numbers it was saved with;
   saving it again takes the foods' current values. Past days never change.
 
+**ADR-028 Server control: updates, power and live graphs through a host service (2026-12-24).** Owner's request.
+- **Why a host service.** Updating Nexus, cloudflared or Docker stops the containers that would run the update, and apt and
+  reboot need root. So a small systemd service, `nexus-host` (`apps/host`, no npm dependencies), runs on the server itself.
+  It is copied to `/usr/local/lib/nexus-host` (root-owned) by `scripts/install-host-service.sh`; root never runs code from the repo.
+- **What it accepts.** HTTP on a Unix socket, mounted into `web` only (`/run/nexus-host`); no TCP port. A fixed list of actions;
+  parameters are enums or names that must match an existing container. No shell, no free-form command, no path from a client.
+  Programs start from argument arrays. `web` checks admin, asks the password again for reboot and shutdown, and writes the audit line.
+- **Jobs.** One at a time, each in its own transient systemd unit, with state and log on disk (`/var/lib/nexus-host`), so a job
+  outlives `web`, Docker and the service itself. Clients poll `/server/jobs/{id}` and treat errors meanwhile as "reconnecting".
+- **Container update.** Compose containers only, same tag only; the Compose files are never edited. Stop, back up writable data
+  (kept outside the container, last 3 per container), pull, recreate, wait for health; on failure restore the old image and data.
+  Data that is too large or shared is not copied: the person sees which, and must accept it. Another major version of a database is refused.
+- **Nexus update.** `git pull --ff-only` of the live checkout, as its owner, only after a verified backup and a pushed tag.
+  Rollback = previous images and commit; the database is not rolled back by itself (migrations only add).
+- **Debian.** `apt-get upgrade --with-new-pkgs` (needed for kernels). Simulated first: stops if anything would be removed or the release would change.
+- **403 for members.** Every `/server` API route answers 403 `forbidden` to a signed-in member (owner's requirement), no longer 404.
+  `/apps` and `/admin` keep 404.
+- **Live graphs.** `GET /server/live` (server-sent events) samples only while someone watches and stores nothing.
+- **Tests.** `NEXUS_HOST_CONFIG` can set `dryRunHost` (apt, power, components are simulated) and `onlyContainers` (a name prefix), used by the dev stack.
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

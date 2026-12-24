@@ -1,9 +1,8 @@
 import { DockerError, getContainer, streamContainerLogs } from "@panel/core/docker";
 import { NextResponse } from "next/server";
-import { withAdmin } from "@/lib/session";
+import { CONTAINER_NAME } from "@/lib/server-host";
+import { withServerAdmin } from "@/lib/session";
 
-/** Same shape the allow-listed Docker proxy accepts for a container name or id. */
-const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 const MAX_TAIL = 1000;
 const DEFAULT_TAIL = 300;
 
@@ -15,9 +14,9 @@ const textHeaders = { "Content-Type": "text/plain; charset=utf-8", "Cache-Contro
  * Docker's stdout/stderr frame headers are already removed by streamContainerLogs.
  */
 export function GET(request: Request, { params }: { params: Promise<{ name: string }> }) {
-  return withAdmin(async () => {
+  return withServerAdmin(async () => {
     const { name } = await params;
-    if (!NAME.test(name)) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    if (!CONTAINER_NAME.test(name)) return NextResponse.json({ error: "not_found" }, { status: 404 });
     const query = new URL(request.url).searchParams;
     const requested = Number.parseInt(query.get("tail") ?? "", 10);
     const tail = Number.isFinite(requested) ? Math.min(Math.max(requested, 0), MAX_TAIL) : DEFAULT_TAIL;

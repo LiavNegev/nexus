@@ -77,6 +77,14 @@ export async function withAdmin(handler: (user: SessionUser) => Promise<Response
   return withUser(async (user) => (user.role === "admin" ? handler(user) : notFound()));
 }
 
+/**
+ * For every /server route (ADR-028). Members get an explicit 403 here instead of withAdmin's 404:
+ * the owner asked for a refusal that is visible as one.
+ */
+export async function withServerAdmin(handler: (user: SessionUser) => Promise<Response>): Promise<Response> {
+  return withUser(async (user) => (user.role === "admin" ? handler(user) : NextResponse.json({ error: "forbidden" }, { status: 403 })));
+}
+
 export interface ModuleContext {
   user: SessionUser;
   /** `access.ownerId` is whose data to read/write; `access.access` is owner/edit/view. */

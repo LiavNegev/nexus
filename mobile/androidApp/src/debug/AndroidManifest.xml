@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Debug builds only: allow http:// so the dev backend can be reached over LAN/VPN. Release stays HTTPS-only. -->
+    <!-- Same rule as release today (ADR-025 point 4); a separate file so a debug-only change never touches release. -->
     <application
         android:networkSecurityConfig="@xml/network_security_config"
         tools:replace="android:networkSecurityConfig" />

@@ -1,93 +1,140 @@
 "use client";
 
+import { ZoomOut } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { LineChart } from "@/components/line-chart";
-import { Card } from "@/components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { TimeChart } from "@/components/time-chart";
+import type { View } from "@/components/time-window";
+import { Button, Card, Led } from "@/components/ui";
 import { useRemembered } from "@/components/use-remembered";
 import { cn } from "@/lib/cn";
 import { formatBytes, formatPercent } from "@/lib/format";
 import type { Breakdown, HistoryRange } from "@/lib/server-data";
+import { LIVE_SPAN_MS, useLive } from "./use-live";
 import { useHistory } from "./use-server-data";
 
-const RANGES: HistoryRange[] = ["1h", "24h", "7d"];
+type Range = "live" | HistoryRange;
+const RANGES: Range[] = ["live", "1h", "24h", "7d"];
+/** Length of one chart bucket per range, as getHistory bins them. */
+const BUCKET_MS: Record<HistoryRange, number> = { "1h": 30_000, "24h": 5 * 60_000, "7d": 30 * 60_000 };
+/** Closest zoom, and the hole that breaks a live line (longer than the 30-second samples it starts with). */
+const LIVE_MIN_SPAN_MS = 20_000;
+const LIVE_GAP_MS = 75_000;
 
-/** CPU and memory over time, for the host or for one container. */
+/** CPU and memory over time, for the host or for one container. Both charts share one zoom window. */
 export function HistoryCharts({ container, cpuMax }: { container?: string; cpuMax?: number }) {
   const t = useTranslations("server");
-  const [range, setRange] = useRemembered<HistoryRange>(container ? "server.container.range" : "server.range", "24h", RANGES);
-  const points = useHistory(range, container);
+  const [range, setRange] = useRemembered<Range>(container ? "server.container.range" : "server.range", "24h", RANGES);
+  const isLive = range === "live";
+  const stream = useLive(isLive, container);
+  // The live chart starts from the stored samples of the last minutes instead of an empty box.
+  const history = useHistory(isLive ? "1h" : range, container);
+  const [view, setView] = useState<View>(null);
   // Host charts only: a tapped point shows which containers used what at that moment.
   const [selected, setSelected] = useState<number | null>(null);
-  const select = container ? undefined : (at: number) => setSelected((current) => (current === at ? null : at));
-  const hasData = (points?.filter((p) => p.cpu !== null || p.mem !== null).length ?? 0) >= 2;
+  const select = container || isLive ? undefined : (at: number) => setSelected((current) => (current === at ? null : at));
+
+  const points = useMemo(() => {
+    if (!isLive) return history ?? [];
+    const first = stream.points[0]?.t ?? Infinity;
+    const since = stream.edge - LIVE_SPAN_MS - 60_000;
+    return [...(history ?? []).filter((p) => p.t < first && p.t >= since), ...stream.points];
+  }, [isLive, history, stream.points, stream.edge]);
+  const cpu = useMemo(() => points.map((p) => ({ t: p.t, v: p.cpu })), [points]);
+  const mem = useMemo(() => points.map((p) => ({ t: p.t, v: p.mem })), [points]);
+
+  const extent = isLive ? { from: stream.edge - LIVE_SPAN_MS, to: stream.edge } : { from: points[0]?.t ?? 0, to: points[points.length - 1]?.t ?? 0 };
+  const shown = points.filter((p) => p.t >= extent.from && (p.cpu !== null || p.mem !== null)).length;
+  const loading = isLive ? shown < 2 : history === null;
+  const chart = {
+    extent,
+    view,
+    onView: setView,
+    minSpan: isLive ? LIVE_MIN_SPAN_MS : 5 * BUCKET_MS[range],
+    edgeNow: isLive ? stream.edgeNow : undefined,
+    held: stream.held,
+    onHold: isLive ? stream.hold : undefined,
+    gapMs: isLive ? LIVE_GAP_MS : undefined,
+    onSelect: select,
+    selected,
+  };
 
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{t("history")}</h2>
-        <div className="flex rounded-full border border-border bg-surface p-0.5" role="group" aria-label={t("history")}>
-          {RANGES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={range === value}
-              onClick={() => {
-                setRange(value);
-                setSelected(null);
-              }}
-              className={cn(
-                "cursor-pointer glow rounded-full px-3 py-1 text-sm font-medium transition",
-                range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
-              )}
-            >
-              {t(`range.${value}`)}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {view && (
+            <Button variant="ghost" className="h-8 px-3" onClick={() => setView(null)}>
+              <ZoomOut aria-hidden className="size-4" />
+              {t("chart.reset")}
+            </Button>
+          )}
+          <div className="flex rounded-full border border-border bg-surface p-0.5" role="group" aria-label={t("history")}>
+            {RANGES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={range === value}
+                onClick={() => {
+                  setRange(value);
+                  setSelected(null);
+                  setView(null);
+                }}
+                className={cn(
+                  "cursor-pointer glow rounded-full px-3 py-1 text-sm font-medium transition",
+                  range === value ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted hover:text-text",
+                )}
+              >
+                {t(`range.${value}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {points !== null && !hasData ? (
+      {!loading && shown < 2 ? (
         <Card className="text-muted">{t("noHistory")}</Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="glow">
             <h3 className="mb-3 text-sm font-medium text-muted">{t("cpu")}</h3>
-            <LineChart
-              label={t("cpu")}
-              points={(points ?? []).map((p) => ({ t: p.t, v: p.cpu }))}
-              max={cpuMax}
-              formatValue={(v) => formatPercent(v, v < 10 && v > 0 ? 1 : 0)}
-              onSelect={select}
-              selected={selected}
-            />
+            {loading ? <ChartPlaceholder live={isLive} /> : <TimeChart {...chart} label={t("cpu")} points={cpu} max={cpuMax} formatValue={formatCpu} />}
           </Card>
           <Card className="glow">
             <h3 className="mb-3 text-sm font-medium text-muted">{t("memory")}</h3>
-            <LineChart
-              label={t("memory")}
-              points={(points ?? []).map((p) => ({ t: p.t, v: p.mem }))}
-              formatValue={formatBytes}
-              onSelect={select}
-              selected={selected}
-            />
+            {loading ? <ChartPlaceholder live={isLive} /> : <TimeChart {...chart} label={t("memory")} points={mem} formatValue={formatBytes} />}
           </Card>
         </div>
       )}
-      {!container &&
-        hasData &&
-        (selected === null ? (
-          <p className="mt-2 text-xs text-muted">{t("breakdown.hint")}</p>
-        ) : (
-          <BreakdownCard range={range} from={selected} onClose={() => setSelected(null)} />
-        ))}
+
+      {isLive && (
+        <p className="mt-2 flex items-center gap-2 text-xs font-medium text-muted">
+          <Led tone={stream.status === "reconnecting" ? "warning" : stream.held || stream.status === "connecting" ? "off" : "live"} working={stream.status === "live" && !stream.held} />
+          {t(stream.status === "live" && stream.held ? "chart.held" : `chart.${stream.status}`)}
+        </p>
+      )}
+      {!loading && shown >= 2 && (
+        <p className="mt-2 text-xs text-muted">
+          {select && selected === null && `${t("breakdown.hint")} `}
+          <span className="pointer-coarse:hidden">{t("chart.hintMouse")}</span>
+          <span className="hidden pointer-coarse:inline">{t("chart.hintTouch")}</span>
+        </p>
+      )}
+      {!container && !isLive && !loading && selected !== null && <BreakdownCard range={range} from={selected} onClose={() => setSelected(null)} />}
     </section>
   );
 }
 
+const formatCpu = (v: number) => formatPercent(v, v < 10 && v > 0 ? 1 : 0);
+
+/** As tall as the chart, so the page does not jump when the data arrives. */
+function ChartPlaceholder({ live }: { live: boolean }) {
+  const t = useTranslations("server");
+  return <div className="flex h-[170px] items-center justify-center text-sm text-muted">{t(live ? "chart.collecting" : "breakdown.loading")}</div>;
+}
+
 const TOP = 8;
-/** Length of one chart bucket per range, as getHistory bins them. */
-const BUCKET_MS: Record<HistoryRange, number> = { "1h": 30_000, "24h": 5 * 60_000, "7d": 30 * 60_000 };
 
 /** Who used the CPU and memory in one bucket of the host charts, and how much was outside Docker. */
 function BreakdownCard({ range, from, onClose }: { range: HistoryRange; from: number; onClose: () => void }) {

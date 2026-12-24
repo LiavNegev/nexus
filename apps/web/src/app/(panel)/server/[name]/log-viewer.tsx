@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, Input } from "@/components/ui";
 
 const MAX_LINES = 2000;
+const REOPEN_MS = 3000;
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 // Docker prefixes each line with an RFC 3339 timestamp when asked to.
 const TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T[\d:.]+Z?)\s/;
@@ -38,30 +39,48 @@ export function LogViewer({ name }: { name: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const { signal } = controller;
     let nextId = 0;
-    let pending = "";
+    /** Docker's stamp of the newest line shown; the stamps have a fixed width, so they compare as text. */
+    let newest = "";
+
+    const read = async (again: boolean) => {
+      const response = await fetch(`/api/v1/server/containers/${encodeURIComponent(name)}/logs?tail=300&follow=${follow}`, { signal, cache: "no-store" });
+      if (!response.ok || !response.body) throw new Error(String(response.status));
+      setFailed(false);
+      const seen = again ? newest : "";
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let pending = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const parts = (pending + value).split("\n");
+        pending = parts.pop() ?? "";
+        const fresh = parts.filter((part) => {
+          const stamp = TIMESTAMP.exec(part)?.[1];
+          if (!stamp) return true;
+          if (stamp > newest) newest = stamp;
+          return stamp > seen;
+        });
+        if (fresh.length === 0) continue;
+        const parsed = fresh.map((part) => parseLine(part, nextId++));
+        setLines((current) => [...current, ...parsed].slice(-MAX_LINES));
+      }
+    };
 
     const run = async () => {
       setLines([]);
       setFailed(false);
-      try {
-        const response = await fetch(
-          `/api/v1/server/containers/${encodeURIComponent(name)}/logs?tail=300&follow=${follow}`,
-          { signal: controller.signal, cache: "no-store" },
-        );
-        if (!response.ok || !response.body) throw new Error(String(response.status));
-        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const parts = (pending + value).split("\n");
-          pending = parts.pop() ?? "";
-          if (parts.length === 0) continue;
-          const parsed = parts.map((part) => parseLine(part, nextId++));
-          setLines((current) => [...current, ...parsed].slice(-MAX_LINES));
+      // A followed log ends when the container restarts or a proxy closes the stream: open it
+      // again and go on after the last line shown.
+      for (let again = false; !signal.aborted; again = true) {
+        try {
+          if (!again || !document.hidden) await read(again);
+        } catch {
+          if (!signal.aborted) setFailed(true);
         }
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!follow) return;
+        await new Promise((resolve) => setTimeout(resolve, REOPEN_MS));
       }
     };
     void run();
@@ -109,7 +128,7 @@ export function LogViewer({ name }: { name: string }) {
           }}
           className="h-[28rem] overflow-auto p-3 font-mono text-xs leading-5"
         >
-          {failed ? (
+          {failed && lines.length === 0 ? (
             <p className="text-danger">{t("logsError")}</p>
           ) : visible.length === 0 ? (
             <p className="text-muted">{t("logsEmpty")}</p>
@@ -124,6 +143,7 @@ export function LogViewer({ name }: { name: string }) {
         </div>
         <div className="border-t border-border px-3 py-1.5 text-xs text-muted">
           {t("logsCount", { shown: visible.length, total: lines.length })}
+          {failed && lines.length > 0 && <span className="text-danger"> · {t("logsError")}</span>}
         </div>
       </Card>
     </section>

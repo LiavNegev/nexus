@@ -98,6 +98,9 @@ services:
     volumes:
       # Signed APK + latest.json, filled by scripts/publish-apk.sh. Read-only here.
       - ${MOBILE_RELEASES_HOST_DIR:-./mobile-releases}:/var/lib/nexus/mobile-releases:ro
+      # Socket of the host service (updates, reboot; docs/deploy/host-service.md). The folder is mounted, not
+      # the socket: it stays valid when the service restarts. Without the service it is simply empty.
+      - ${NEXUS_HOST_SOCKET_DIR:-/run/nexus-host}:/run/nexus-host:ro
     networks: [app, docker-api]
     depends_on:
       migrate:

@@ -105,7 +105,7 @@ class AppController(
      * bump of [refreshTick] makes the open page reload its data silently (ModuleScaffold's
      * onRefresh, Home's cards): every REFRESH_EVERY_MS while the app is in front, on coming back
      * after AWAY_MS, when the server answers again after being out of reach, and on
-     * pull-to-refresh ([refreshing] then shows the page loader until the data is in; PullRefresh.kt).
+     * pull-to-refresh ([refreshing] then keeps the spinner on the page until the data is in; PullRefresh.kt).
      */
     var refreshTick by mutableIntStateOf(0)
         private set
@@ -264,7 +264,7 @@ class AppController(
 
     /**
      * Reloads the open page's data. Silent (old data stays) unless [manual], which shows the
-     * page loader over the page until every read has answered. Either way it tries the server
+     * refresh spinner on the page until every read has answered. Either way it tries the server
      * again even if it was out of reach.
      */
     fun refreshAll(manual: Boolean = false) {

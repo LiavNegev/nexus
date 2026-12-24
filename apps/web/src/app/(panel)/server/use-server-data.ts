@@ -7,7 +7,7 @@ const OVERVIEW_REFRESH_MS = 10_000;
 const HISTORY_REFRESH_MS = 60_000;
 
 /** Runs `callback` on an interval, skipping ticks while the tab is hidden. */
-function useInterval(callback: () => void, ms: number, immediate = false) {
+export function useInterval(callback: () => void, ms: number, immediate = false) {
   useEffect(() => {
     const first = immediate ? setTimeout(callback, 0) : undefined;
     const timer = setInterval(() => {
