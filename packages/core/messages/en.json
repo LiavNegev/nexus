@@ -297,6 +297,7 @@
     "free": "{size} free",
     "history": "History",
     "range": {
+      "live": "Live",
       "1h": "1 hour",
       "24h": "24 hours",
       "7d": "7 days"
@@ -350,9 +351,202 @@
     "updateAvailable": "Update available",
     "updateAvailableTitle": "A newer image is available for this container",
     "updateInStore": "The store installed it, so update it there with one click.",
-    "updateByHand": "It was installed by hand, so update it on the server: <code>docker compose pull</code>, then <code>docker compose up -d</code> in its folder.",
     "openInStore": "Update in the store",
-    "logsError": "Could not load logs."
+    "logsError": "Could not load logs.",
+    "control": {
+      "title": "Updates",
+      "check": "Check now",
+      "checking": "Checking…",
+      "checked": "Checked {time}",
+      "loading": "Loading updates…",
+      "loadFailed": "Could not load the updates.",
+      "simulation": "Simulation",
+      "simulationHint": "Test install: actions on the server itself are only simulated.",
+      "hostMissing": "The host service is not installed or not answering",
+      "hostMissingBody": "Without it, updates, reboot and shutdown are not available here. The rest of the page works as usual. How to install it: <guide></guide>",
+      "containers": "Containers",
+      "waiting": "{count, plural, one {1 update waiting} other {# updates waiting}}",
+      "allCurrent": "Everything is up to date",
+      "noneFound": "No updates found. Some containers could not be checked.",
+      "update": "Update",
+      "updateNamed": "Update {name}",
+      "updateAll": "Update all",
+      "updateAllCount": "Update all ({count})",
+      "restCount": "{count, plural, one {1 other container} other {# other containers}}",
+      "needsAnswer": "Needs your approval before updating",
+      "becomes": "becomes",
+      "status": {
+        "current": "Up to date",
+        "available": "Update available",
+        "unknown": "Unknown"
+      },
+      "notInstalled": "Not installed",
+      "componentsTitle": "System components",
+      "components": {
+        "nexus": "Nexus",
+        "cloudflared": "cloudflared",
+        "docker": "Docker"
+      },
+      "componentBody": {
+        "nexus": "A verified backup and a code tag come first, then the new version is built and started. The panel will be unavailable for a few minutes. If the new version does not start, the previous one comes back.",
+        "cloudflared": "The connection from the internet drops for a few seconds and comes back by itself.",
+        "docker": "Every container restarts, the panel included. Services will be unavailable for a few minutes."
+      },
+      "componentDetached": "The update runs on the server itself. You can close this page; the result will be here.",
+      "debian": {
+        "title": "Debian packages",
+        "none": "Everything is up to date",
+        "count": "{count, plural, one {1 package to update} other {# packages to update}}",
+        "security": "{count, plural, one {1 security update} other {# security updates}}",
+        "securityTag": "Security",
+        "newPackage": "New package",
+        "list": "Package list",
+        "install": "Install updates",
+        "confirm": "{count, plural, one {Install 1 Debian update?} other {Install # Debian updates?}}",
+        "confirmBody": "Only updates for the current Debian release are installed. No release upgrade and no removals: if either would be needed, it stops before changing anything.",
+        "restartsDocker": "Docker is on the list, so every container restarts, the panel included.",
+        "rebootRequired": "The server needs a reboot to finish earlier updates."
+      },
+      "all": {
+        "title": "{count, plural, one {Update 1 container?} other {Update # containers?}}",
+        "body": "One after another. For each: its data is backed up, it stops briefly, and it is checked after the start. If one fails it goes back to its old version and the rest go on.",
+        "left": "Not included:",
+        "needsAnswer": "needs your approval, so update it on its own"
+      },
+      "plan": {
+        "title": "Update {name}?",
+        "loading": "Checking what the update would do…",
+        "stop": "The container stops. The service is unavailable for a short while.",
+        "backup": "Its data is backed up: {size} ({free} free).",
+        "noBackup": "There is no data to back up.",
+        "dump": "A copy of the database is saved as well.",
+        "health": "The new version starts, and its health check has to pass.",
+        "noHealth": "The new version starts. The image has no health check, so only \"still running\" is checked.",
+        "rollback": "If anything fails, the old version and the backed-up data come back.",
+        "saved": "Backed up",
+        "unsaved": "Not backed up",
+        "accept": "Please confirm before continuing:"
+      },
+      "mount": {
+        "read_only": "Read-only: the container cannot change it",
+        "too_large": "Too large to back up. The update may change it, and that could not be undone.",
+        "shared": "Shared with other containers, so it is left alone",
+        "system": "Part of the server's system, not this container's data"
+      },
+      "warning": {
+        "compose_changed": "The Compose file was edited since the container was created. Those edits will apply now too.",
+        "backup_incomplete": "Some of the data is not backed up (see above) and will not be restored if the update fails.",
+        "restarts_dependents": "Other containers use its network and will restart with it."
+      },
+      "blocked": {
+        "own_stack": "Part of Nexus. Updated together with the Nexus component.",
+        "store_app": "Installed by the app store, and updated there.",
+        "not_compose": "Not started with Docker Compose, so it cannot be safely recreated from here.",
+        "compose_missing": "Its Compose file was not found on the server.",
+        "local_image": "The image was built on this server, so there is no newer one to download.",
+        "pinned_digest": "The Compose file pins an exact version.",
+        "database_major": "This is another major version of a database. That move is made by hand, with the data migrated.",
+        "local_changes": "The Nexus install folder has local changes.",
+        "not_fast_forward": "The installed code has diverged from the repository, so it cannot be updated automatically.",
+        "not_git": "Nexus was not installed from a git repository, so it cannot be updated from here.",
+        "would_remove": "The update would remove packages. This has to be handled by hand on the server.",
+        "release_change": "The update would change the Debian release. That is not done from here.",
+        "other": "This cannot be updated from here."
+      },
+      "errors": {
+        "busy": "Another job is already running; it is shown at the top. Try again when it ends.",
+        "warnings_not_accepted": "Something changed since the plan was shown. Please look at it again.",
+        "up_to_date": "Already up to date.",
+        "host_unavailable": "The host service is not answering.",
+        "wrong_password": "Wrong password.",
+        "too_many_attempts": "Too many wrong attempts. Try again in 10 minutes.",
+        "rate_limited": "Too many requests. Try again in a minute.",
+        "network": "Cannot reach the panel.",
+        "forbidden": "Only an admin can do this.",
+        "not_found": "Not found. It may have been removed.",
+        "failed": "The action failed.",
+        "health_check_failed": "The new version did not pass its health check.",
+        "backup_failed": "The backup failed, so the update did not start.",
+        "pull_failed": "The new version could not be downloaded.",
+        "no_space": "There is not enough free disk space for the backup.",
+        "database_major": "This is another major version of a database, so the update was stopped.",
+        "would_remove": "The update would remove packages, so it stopped before changing anything.",
+        "release_change": "The update would change the Debian release, so it stopped.",
+        "tag_push_failed": "The tag could not be pushed to the repository, so the update did not start.",
+        "rollback_failed": "Going back to the old version failed too. Look at it on the server; the log has the details.",
+        "command_failed": "One of the commands failed. The log has the details."
+      },
+      "kind": {
+        "check": "Checking for updates",
+        "container_update": "Updating {name}",
+        "container_update_all": "Updating all containers",
+        "component_update": "Updating {name}",
+        "debian_upgrade": "Installing Debian updates",
+        "reboot": "Restarting the server",
+        "shutdown": "Shutting down the server"
+      },
+      "jobStatus": {
+        "queued": "Waiting",
+        "running": "Running",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "rolled_back": "Rolled back",
+        "interrupted": "Interrupted",
+        "skipped": "Skipped"
+      },
+      "step": {
+        "checking": "Checking…",
+        "backing_up": "Backing up data…",
+        "pulling": "Downloading the new version…",
+        "building": "Building the new version…",
+        "stopping": "Stopping…",
+        "installing": "Installing…",
+        "starting": "Starting…",
+        "health_check": "Checking that it is healthy…",
+        "rolling_back": "Bringing back the old version…",
+        "waiting_for_host": "Waiting for the server…"
+      },
+      "job": {
+        "label": "Server job",
+        "progress": "Progress",
+        "log": "Job log",
+        "reconnecting": "The panel is not answering, probably because it is restarting. Reconnecting…",
+        "reconnectingReboot": "The server is restarting. Reconnecting…",
+        "lost": "No answer for 15 minutes. The job may still be running on the server.",
+        "signedOut": "You are signed out. Sign in again to see the result.",
+        "off": "The server stopped answering: it is off, or about to be. It can only be turned on with its own button.",
+        "rolledBack": "The update failed, and the old version is running again.",
+        "interrupted": "The server went down in the middle. Check that everything is running.",
+        "newPanel": "A new version of Nexus is running. Reload the page to use it.",
+        "finished": "Finished {time}",
+        "tryAgain": "Try again",
+        "reload": "Reload page"
+      },
+      "power": {
+        "open": "Restart / shut down",
+        "title": "Restart or shut down the server",
+        "what": "What to do?",
+        "reboot": "Restart",
+        "shutdown": "Shut down",
+        "rebootBody": "Every service stops for a few minutes and comes back by itself. The panel reconnects when the server is up.",
+        "shutdownBody": "The server cannot be turned on from the app. After the shutdown, someone has to press the power button on the server itself.",
+        "password": "Your panel password"
+      },
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "chart": {
+      "reset": "Show all",
+      "live": "Live",
+      "connecting": "Connecting…",
+      "reconnecting": "The live connection dropped. Trying again…",
+      "held": "Paused while you read",
+      "collecting": "Collecting data…",
+      "hintTouch": "Drag sideways for the value and time. Pinch to zoom, drag with two fingers to move, double tap to show all.",
+      "hintMouse": "Hover for the value and time. Ctrl or ⌘ with the wheel zooms, drag moves."
+    },
+    "updateOnServerPage": "Update it on the Server page, with a backup and an automatic way back if it fails.",
+    "openUpdates": "Go to updates"
   },
   "shopping": {
     "tabs": {
@@ -1225,7 +1419,13 @@
           "connection_delete": "Home Assistant connection removed"
         },
         "server": {
-          "container_action": "Container action"
+          "container_action": "Container action",
+          "update_container": "Container update",
+          "update_all": "All containers updated",
+          "update_component": "System component update",
+          "debian_upgrade": "Debian updates installed",
+          "power": "Server restart or shutdown",
+          "update_check": "Update check"
         },
         "app": {
           "install": "App installed",
