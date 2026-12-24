@@ -59,7 +59,7 @@ The release key is **not** in the repository. It lives in your home folder:
 
 **Why this matters:** if you lose the key, you cannot publish updates that existing phones
 accept. Every phone must then uninstall the app and install it again once, and the phone
-loses its sign-in.
+loses its sign-in. [play-protect.md](play-protect.md), section 9, shows how to make the backup.
 
 ### What the properties file contains
 
@@ -157,12 +157,21 @@ The `-n` note is optional. Phones show it in the update card.
 The script does these steps and nothing more. It never deploys or restarts anything.
 
 1. Runs the unit tests and builds the release APK.
-2. Stops if the APK is not signed, or if the signature check fails.
+2. Checks the APK and stops if it is not signed (v2 and v3), is signed with another key, is a debug build, has another
+   package name, or targets an older Android version than the previous release.
 3. Reads the versionCode and versionName from the APK itself.
 4. Copies the APK to the release folder as `nexus-<versionCode>.apk`.
 5. Writes `latest.json` in the same folder. It writes a temporary file first, then renames it,
    so the server never reads half a file.
 6. Keeps the **3 newest** APKs and deletes older ones.
+
+To run only the checks on an APK, without building or publishing:
+
+```bash
+scripts/publish-apk.sh --check path/to/file.apk
+```
+
+It prints `checks passed`, or `ERROR:` with the reason. Releases up to 149 do not pass: they have no v3 signature.
 
 ### Where the files land
 
@@ -227,6 +236,7 @@ Android asks once for the permission *Install unknown apps* for Nexus.
 | Problem | What to check |
 |---|---|
 | The script says the APK is unsigned | `~/.config/nexus/android-signing.properties` is missing, or a path in it is wrong. |
+| The script says *signed with another key* | Restore the original key from your backup. Do not change the fingerprint in the script: phones would refuse the update. |
 | The script says a test failed | Do not publish. Read the test name in the output and fix it first. |
 | The phone says *No app version is published* | `MOBILE_RELEASES_HOST_DIR` does not point to the folder the script wrote to. Check both paths. |
 | The phone says *Install failed* after an update | The key changed, or the versionCode did not go up. Use a new commit. |
