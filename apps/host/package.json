@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "bash dev.sh",
     "typecheck": "tsc -p tsconfig.json",
-    "test:integration": "bash test/integration.sh"
+    "test:integration": "bash test/integration.sh",
+    "test:root": "bash test/root-container.sh"
   },
   "devDependencies": {
     "@types/node": "^24",

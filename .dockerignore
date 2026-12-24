@@ -2,6 +2,7 @@
 **/.next
 **/dist
 **/*.tsbuildinfo
+.devstack
 .git
 .env
 .env.*

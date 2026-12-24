@@ -25,7 +25,7 @@ afterAll(async () => {
 describe("container logs", () => {
   it("is admin only", async () => {
     expect((await new Client().get("/api/v1/server/containers/demo/logs")).status).toBe(401);
-    expect((await member.get("/api/v1/server/containers/demo/logs")).status).toBe(404);
+    expect((await member.get("/api/v1/server/containers/demo/logs")).status).toBe(403);
   });
 
   it("returns demultiplexed text, both streams, with timestamps asked for", async () => {

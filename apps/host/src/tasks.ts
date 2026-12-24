@@ -98,11 +98,17 @@ async function pretend(ctx: JobContext, steps: JobStep[], what: string): Promise
 async function check(config: Config, ctx: JobContext): Promise<Outcome> {
   const cache = readCache(config);
   ctx.step("checking", 5);
-  const containers = await listContainers(config);
+  let error: string | null = null;
+  // Without Docker the packages can still be checked.
+  const containers = await listContainers(config).catch(() => {
+    ctx.log.line("Docker does not answer; the images were not checked.");
+    error = "command_failed";
+    return [];
+  });
   const images = new Map((await inspectImages(containers.map((c) => c.Image))).map((i) => [i.Id, i]));
   // Images built here were never pulled: no registry knows them, so none is asked.
   const names = [...new Set(containers.filter((c) => images.get(c.Image)?.RepoDigests?.length).map((c) => c.Config.Image))];
-  const results: ImageCache = {};
+  const results: ImageCache = error ? cache.images : {};
   let done = 0;
   const queue = [...names];
   await Promise.all(Array.from({ length: 4 }, async () => {
@@ -119,17 +125,20 @@ async function check(config: Config, ctx: JobContext): Promise<Outcome> {
   ctx.log.line(`Checked ${names.length} images.`);
   await removeOldHelperTags(ctx);
 
-  let error: string | null = null;
+  let listsFresh = false;
   if (hasApt() && !config.dryRunHost) {
     // The rest of the check is still useful without fresh package lists.
-    await refreshLists(ctx.log).catch((e: unknown) => {
+    try {
+      await refreshLists(ctx.log);
+      listsFresh = true;
+    } catch (e) {
       ctx.log.line(message(e));
       error = "command_failed";
-    });
+    }
   }
   ctx.step("checking", 85);
   const now = new Date().toISOString();
-  const debian = hasApt() ? await simulateUpgrade(config.dryRunHost || error ? (cache.debian?.checkedAt ?? null) : now) : null;
+  const debian = hasApt() ? await simulateUpgrade(config.dryRunHost || !listsFresh ? (cache.debian?.checkedAt ?? null) : now) : null;
   writeCache(config, { checkedAt: now, images: results, components: await componentStates(config, !config.dryRunHost), debian });
   ctx.log.line(`Debian: ${debian?.packages.length ?? 0} packages can be updated.`);
   return error ? { status: "failed", error } : DONE;

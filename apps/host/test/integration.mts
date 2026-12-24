@@ -225,7 +225,9 @@ image("side:stable", "4.0.0", good);
 await job("/updates/check", undefined, false);
 assert.ok((await call("GET", `/updates/containers/${PREFIX}-app`)).body.container.warnings.includes("compose_changed"));
 result = await job("/updates/all");
-assert.deepEqual(result.job.items.map((i: any) => [i.name, i.status]), [[`${PREFIX}-idle`, "succeeded"], [`${PREFIX}-side`, "succeeded"]]);
+// "side" shares a network: Compose hashes it with the other container's id filled in, so its hash can never be
+// compared and it always asks for a confirmation.
+assert.deepEqual(result.job.items.map((i: any) => [i.name, i.status]), [[`${PREFIX}-idle`, "succeeded"], [`${PREFIX}-side`, "skipped"]]);
 assert.equal((await container("app")).currentVersion, "2.0.0");
 
 say("8. host actions are only simulated here");
