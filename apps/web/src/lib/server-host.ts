@@ -9,6 +9,9 @@ import type { SessionUser } from "./session";
 const ACTION_LIMIT = { windowMs: 60_000, max: 20 };
 export const actionLimited = (request: Request) => rateLimited(request, "server-action", ACTION_LIMIT);
 
+/** Same shape Docker, the allow-listed Docker proxy and the host service accept for a container name or id. */
+export const CONTAINER_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,199}$/;
+
 /** Working out a plan measures folders on the disk, which can take a while. */
 export const PLAN_TIMEOUT_MS = 60_000;
 

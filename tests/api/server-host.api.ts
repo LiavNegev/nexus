@@ -101,6 +101,12 @@ describe("with the host service", () => {
     expect((await admin.post("/api/v1/server/updates/components/bash")).status).toBe(404);
     expect((await admin.post("/api/v1/server/power/halt", { password: PASSWORD })).status).toBe(404);
     expect((await admin.post("/api/v1/server/power/reboot", {})).status).toBe(400);
+    expect((await lastAudit("server.power"))!.meta).toEqual({ result: "invalid_body" });
+    for (const name of ["a%00b", "..%2Fx", "-rf", "a%20b", "$(id)", "x".repeat(300)]) {
+      expect((await admin.get(`/api/v1/server/updates/containers/${name}`)).status, name).toBe(404);
+      expect((await admin.post(`/api/v1/server/updates/containers/${name}`, { acceptWarnings: [] })).status, name).toBe(404);
+      expect((await admin.post(`/api/v1/server/containers/${name}/restart`)).status, name).toBe(404);
+    }
     expect((await admin.get("/api/v1/server/jobs/not-an-id")).status).toBe(404);
     expect((await admin.get(`/api/v1/server/jobs/${JOB}?after=-1`)).status).toBe(400);
     expect(asked).toEqual([]);

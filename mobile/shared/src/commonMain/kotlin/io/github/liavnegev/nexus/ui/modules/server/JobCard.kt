@@ -1,11 +1,13 @@
 package io.github.liavnegev.nexus.ui.modules.server
 
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
@@ -137,10 +139,7 @@ private fun itemColor(s: ServerJobItemsInner.Status): Color = nexusPalette().let
 private fun JobLog(log: String) {
     val lines = remember(log) { log.trimEnd().split('\n') }
     val state = rememberLazyListState()
-    // Follows the end of the log, unless the person scrolled up to read.
-    var pinned by remember { mutableStateOf(true) }
-    LaunchedEffect(state) { snapshotFlow { state.isScrollInProgress }.collect { if (!it) pinned = !state.canScrollForward } }
-    LaunchedEffect(lines) { if (pinned) state.scrollToItem(lines.lastIndex) }
+    FollowEnd(state, lines, lines.lastIndex)
     MutedText(stringResource(Res.string.server_job_log))
     // Log text is code: left to right in every language.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -150,4 +149,14 @@ private fun JobLog(log: String) {
             }
         }
     }
+}
+
+/** Keeps a log at its end whenever [lines] change, unless the person scrolled up to read. */
+@Composable
+internal fun FollowEnd(state: LazyListState, lines: Any?, lastIndex: Int) {
+    var pinned by remember { mutableStateOf(true) }
+    // Only a finger lets go of the end: new lines also make the list "not at its end" for a moment.
+    LaunchedEffect(state) { state.interactionSource.interactions.collect { if (it is DragInteraction.Start) pinned = false } }
+    LaunchedEffect(state) { snapshotFlow { state.isScrollInProgress }.collect { if (!it && !state.canScrollForward) pinned = true } }
+    LaunchedEffect(lines) { if (pinned && lastIndex >= 0) state.scrollToItem(lastIndex) }
 }

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { parseConfig } from "./config.ts";
 import { healthTimeoutMs } from "./container-update.ts";
 import { composeRef, secretsOf, type Container, type Image } from "./docker.ts";
 import { afterProcessGone, JobLog, JobStore, publicJob, wholeCharacters } from "./jobs.ts";
-import { dependentsOf, measure, mountReason, type BackupMount } from "./mounts.ts";
+import { dependentsOf, measure, mountReason, planMounts, type BackupMount } from "./mounts.ts";
 import { describe as describeContainer } from "./plan.ts";
 import { RegistryClient } from "./registry.ts";
 import { acceptedWarnings } from "./server.ts";
@@ -65,6 +65,11 @@ describe("who can be updated", () => {
   it("local_image", () => expect(look(container("a"), [], { ...image, RepoDigests: [] }).blocked).toBe("local_image"));
   it("database_major", () => expect(look(container("a", { image: "redis:latest" })).blocked).toBe("database_major"));
   it("several copies of one service", () => expect(look(container("a"), [container("b", { labels: compose("stack", "a") })]).blocked).toBe("not_compose"));
+  it("an image that brings its own Compose labels is not trusted", () => {
+    expect(look(container("a"), [], { ...image, Config: { Env: [], Labels: { "com.docker.compose.project.config_files": "/data/compose.yaml" } } }).blocked).toBe("not_compose");
+    // "compose build" does put the project's name on an image.
+    expect(look(container("a"), [], { ...image, Config: { Env: [], Labels: { "com.docker.compose.project": "stack" } } }).blocked).toBeNull();
+  });
   it("containers on its network", () => {
     const a = container("a");
     const vpnClient = container("b", { network: "container:id-a" });
@@ -83,7 +88,7 @@ describe("mounts", () => {
   it("knows what is not the container's own data", () => {
     for (const source of ["/var/run/docker.sock", "/proc", "/sys/fs/cgroup", "/etc/localtime", "/dev/dri"]) expect(mountReason(bind(source), own, [own]), source).toBe("system");
     expect(mountReason(bind("/srv/media", false), own, [own])).toBe("read_only");
-    for (const source of ["/", "/home", "/var/lib/docker"]) expect(mountReason(bind(source), own, [own]), source).toBe("shared");
+    for (const source of ["/", "/home", "/home/someone", "/var/lib/docker"]) expect(mountReason(bind(source), own, [own]), source).toBe("shared");
     expect(mountReason(bind("/opt/app/config"), own, [own])).toBeNull();
   });
   it("a folder another container writes to is shared, also a parent or child of it", () => {
@@ -92,6 +97,20 @@ describe("mounts", () => {
     expect(mountReason(bind("/srv/data/media"), own, [own, other("/srv/data")])).toBe("shared");
     expect(mountReason(bind("/srv/data"), own, [own, other("/srv/data", false)])).toBeNull();
     expect(mountReason(bind("/srv/data"), own, [own, other("/srv/data2")])).toBeNull();
+  });
+  it("sees that two containers use one folder through a symlink", async () => {
+    const real = path.join(dir, "real");
+    mkdirSync(real);
+    symlinkSync(real, path.join(dir, "link"));
+    const a = container("a", { mounts: [bind(path.join(dir, "link"))] });
+    const b = container("b", { mounts: [bind(real)] });
+    expect((await planMounts(a, [a, b], 1e9))[0]).toMatchObject({ backedUp: false, reason: "shared" });
+    expect((await planMounts(b, [a, b], 1e9))[0]).toMatchObject({ backedUp: false, reason: "shared" });
+    expect((await planMounts(b, [b], 1e9))[0]).toMatchObject({ backedUp: true, reason: null });
+  });
+  it("a folder with another disk mounted inside is not backed up", async () => {
+    // /dev holds /dev/shm and /dev/pts on every Linux.
+    expect(await measure("/dev", 1e12)).toBeNull();
   });
   it("stops measuring at the limit", async () => {
     writeFileSync(path.join(dir, "f"), Buffer.alloc(100_000));
