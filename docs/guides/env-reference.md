@@ -23,6 +23,7 @@ Service names are the Compose services: `db`, `migrate`, `web`, `worker`, `docke
 | `TZ` | `migrate`, `web`, `worker`, `app-agent` | `Asia/Jerusalem` | No | No |
 | `COMPOSE_PROJECT_NAME` | Compose (project name); `migrate`, `web`, `worker` and `app-agent` receive it as `PANEL_COMPOSE_PROJECT` | `nexus` | No | No |
 | `PANEL_APPS_ROOT` | `app-agent` (also bind-mounted at the same path) | `/opt/panel-apps` | No | No |
+| `NEXUS_HOST_SOCKET_DIR` | `web` (folder of the host service's socket, [deploy/host-service.md](../deploy/host-service.md)) | `/run/nexus-host` | No | No |
 | `PANEL_APPS_CONTAINER_PREFIX` | `app-agent` (as `APPS_CONTAINER_PREFIX`) | empty | No | No |
 | `PANEL_MEDIA_UID` | `app-agent` (as `APPS_MEDIA_UID`) | `1000` | No | No |
 | `PANEL_MEDIA_GID` | `app-agent` (as `APPS_MEDIA_GID`) | `1000` | No | No |
