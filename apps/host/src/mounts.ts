@@ -11,6 +11,9 @@ const SYSTEM = /^(\/proc|\/sys|\/dev|\/run|\/var\/run|\/tmp\/\.X11-unix)(\/|$)|\
 /** Folders so general that emptying and restoring them could break the server. */
 const TOO_GENERAL = new Set(["/", "/etc", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/var", "/var/lib", "/var/lib/docker", "/var/lib/docker/volumes", "/var/log", "/home", "/root", "/opt", "/srv", "/mnt", "/media", "/tmp"]);
 
+/** The same for whole home folders: somebody works in them while a rollback would empty them. */
+const tooGeneral = (folder: string) => TOO_GENERAL.has(folder) || /^\/home\/[^/]+$/.test(folder);
+
 const inside = (child: string, parent: string) => child === parent || child.startsWith(parent.endsWith("/") ? parent : `${parent}/`);
 const overlaps = (a: string, b: string) => inside(a, b) || inside(b, a);
 
@@ -18,15 +21,27 @@ const overlaps = (a: string, b: string) => inside(a, b) || inside(b, a);
 export function mountReason(mount: Container["Mounts"][number], own: Container, all: readonly Container[]): MountReason | null {
   if (mount.Type === "tmpfs" || !mount.Source || SYSTEM.test(mount.Source)) return "system";
   if (!mount.RW) return "read_only";
-  if (TOO_GENERAL.has(mount.Source)) return "shared";
+  if (tooGeneral(mount.Source)) return "shared";
   // Restoring a folder another container also writes to would throw away that container's work.
-  const shared = all.some((other) => other.Id !== own.Id && other.Mounts.some((m) => m.RW && m.Source && !SYSTEM.test(m.Source) && overlaps(m.Source, mount.Source)));
-  return shared ? "shared" : null;
+  return writtenByOthers(mount.Source, own, all) ? "shared" : null;
+}
+
+const writtenByOthers = (folder: string, own: Container, all: readonly Container[], resolve = (source: string) => source) =>
+  all.some((other) => other.Id !== own.Id && other.Mounts.some((m) => m.RW && m.Source && !SYSTEM.test(m.Source) && overlaps(resolve(m.Source), folder)));
+
+/** Docker keeps a path as it was typed, so two containers can name one folder differently (a symlink). */
+function realOrSame(source: string): string {
+  try {
+    return realpathSync(source);
+  } catch {
+    return source;
+  }
 }
 
 /**
- * Bytes on disk below a path; null when it is over the limit or takes too long to count. Stops at
- * the limit, so a media library of terabytes costs no more than a small folder.
+ * Bytes on disk below a path; null when it is over the limit, takes too long to count, or has another
+ * disk mounted inside: tar would leave that out, and a restore could not empty the folder around it.
+ * Stops at the limit, so a media library of terabytes costs no more than a small folder.
  */
 export async function measure(root: string, limit: number, deadline = Date.now() + 10_000): Promise<number | null> {
   let total = 0;
@@ -34,7 +49,8 @@ export async function measure(root: string, limit: number, deadline = Date.now()
   const device = (await lstat(root)).dev;
   const walk = async (current: string): Promise<boolean> => {
     const info = await lstat(current).catch(() => null);
-    if (!info || info.dev !== device) return true;
+    if (!info) return true;
+    if (info.dev !== device) return false;
     total += info.blocks * 512;
     if (total > limit || (++seen % 256 === 0 && Date.now() > deadline)) return false;
     if (!info.isDirectory()) return true;
@@ -61,7 +77,7 @@ export async function planMounts(own: Container, all: readonly Container[], limi
         entry.real = realpathSync(mount.Source);
         const info = lstatSync(entry.real);
         entry.isDirectory = info.isDirectory();
-        if (TOO_GENERAL.has(entry.real)) entry.reason = "shared";
+        if (tooGeneral(entry.real) || writtenByOthers(entry.real, own, all, realOrSame)) entry.reason = "shared";
         else if (!info.isDirectory() && !info.isFile()) entry.reason = "system";
         else {
           entry.bytes = await measure(entry.real, limit);

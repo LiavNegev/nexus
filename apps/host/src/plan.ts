@@ -21,6 +21,9 @@ export function blockReason(c: Container, image: Image | undefined, all: readonl
   if (project?.startsWith(`${panelProject}-app-`)) return "store_app";
   const ref = composeRef(c.Config.Labels);
   if (!ref) return "not_compose";
+  // Compose puts these labels on containers, never on images. An image that brings its own could name a
+  // Compose file inside its data folder, which root would then run.
+  if (["project.config_files", "project.working_dir", "project.environment_file"].some((key) => image?.Config?.Labels?.[`com.docker.compose.${key}`] !== undefined)) return "not_compose";
   // Several copies of one service cannot be updated one by one.
   const copies = all.filter((o) => o.Config.Labels?.["com.docker.compose.project"] === ref.project && o.Config.Labels["com.docker.compose.service"] === ref.service && composeRef(o.Config.Labels));
   if (copies.length > 1) return "not_compose";
