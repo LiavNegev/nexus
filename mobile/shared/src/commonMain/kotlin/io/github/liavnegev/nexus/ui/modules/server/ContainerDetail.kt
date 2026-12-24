@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -160,9 +159,7 @@ private fun LogViewer(server: ServerRepository, name: String) {
     }
     val visible = filterLogLines(lines, filter)
     val state = rememberLazyListState()
-    var pinned by remember { mutableStateOf(true) }
-    LaunchedEffect(state) { snapshotFlow { state.isScrollInProgress }.collect { if (!it) pinned = !state.canScrollForward } }
-    LaunchedEffect(visible.size, visible.lastOrNull()?.text) { if (pinned && visible.isNotEmpty()) state.scrollToItem(visible.lastIndex) }
+    FollowEnd(state, visible.size to visible.lastOrNull()?.text, visible.lastIndex)
 
     SectionHeader(stringResource(Res.string.server_logs))
     Row(verticalAlignment = Alignment.CenterVertically) {
