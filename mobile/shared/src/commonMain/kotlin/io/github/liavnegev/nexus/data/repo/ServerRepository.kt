@@ -93,6 +93,10 @@ class ServerRepository(private val repo: Repository) {
             raw.get("/server/history", buildMap { put("range", range); container?.let { put("container", it) } })
         }
 
+    /** Live CPU and memory, see [streamServerLive]. */
+    suspend fun live(container: String?, onStatus: (LiveStatus) -> Unit, onPoints: (List<HistoryPoint>) -> Unit) =
+        repo.streamServerLive(container, onStatus, onPoints)
+
     suspend fun breakdown(range: String, from: Long): Breakdown =
         repo.call { raw.get("/server/breakdown", mapOf("range" to range, "from" to from.toString())) }
 

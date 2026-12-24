@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.liavnegev.nexus.ui.OnAppRefresh
+import io.github.liavnegev.nexus.api.models.UpdateStatus
 import io.github.liavnegev.nexus.data.repo.ContainerAction
 import io.github.liavnegev.nexus.data.repo.ContainerView
 import io.github.liavnegev.nexus.data.repo.LogLine
@@ -50,7 +51,6 @@ import io.github.liavnegev.nexus.ui.kit.NxCard
 import io.github.liavnegev.nexus.ui.kit.NxTextField
 import io.github.liavnegev.nexus.ui.kit.SectionHeader
 import io.github.liavnegev.nexus.ui.formatInstant
-import io.github.liavnegev.nexus.ui.modules.shared.PageColumn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -60,6 +60,7 @@ import kotlin.time.Instant
 @Composable
 fun ContainerDetail(
     server: ServerRepository,
+    control: ServerControl,
     name: String,
     container: ContainerView?,
     dockerOk: Boolean,
@@ -69,11 +70,12 @@ fun ContainerDetail(
     onOpenStore: () -> Unit,
 ) {
     val palette = nexusPalette()
-    PageColumn {
+    ControlPage(control) {
+        JobCard(control.tracker)
         Text(name, style = io.github.liavnegev.nexus.theme.NexusType.pageTitle(name), maxLines = 2)
         if (container == null) {
             NxCard { MutedText(stringResource(if (dockerOk) Res.string.server_logs_empty else Res.string.server_docker_down)) }
-            return@PageColumn
+            return@ControlPage
         }
         val since = if (container.state == "running" && container.startedAt != null)
             parse(container.startedAt)?.let { stringResource(Res.string.server_started, formatInstant(it)) }
@@ -88,7 +90,17 @@ fun ContainerDetail(
         }
         if (failed) Text(stringResource(Res.string.server_action_failed), color = palette.danger, style = MaterialTheme.typography.bodyMedium)
 
-        if (container.updateAvailable) {
+        val update = control.data?.containers?.firstOrNull { it.name == container.name }?.takeIf { it.status == UpdateStatus.AVAILABLE }
+        if (update != null) {
+            var asking by remember { mutableStateOf(false) }
+            NxCard {
+                ServerCardTitle(stringResource(Res.string.server_update_title))
+                ContainerUpdateRow(update, control.canStart, showName = false, { control.clearError(); asking = true }, onOpenStore)
+                if (!asking) control.error?.let { Notice(stringResource(it)) }
+            }
+            if (asking) ControlDialogs(control, ControlDialog.Container(update.name)) { asking = false; control.clearError() }
+        } else if (container.updateAvailable && control.data?.host?.available != true) {
+            // Without the host service the worker's own check still knows about a newer image.
             NxCard {
                 ServerCardTitle(stringResource(Res.string.server_update_title))
                 MutedText(stringResource(if (container.storeApp != null) Res.string.server_update_in_store else Res.string.server_update_by_hand))
@@ -108,7 +120,7 @@ fun ContainerDetail(
             Fact(stringResource(Res.string.server_ports), if (container.ports.isEmpty()) "–" else container.ports.joinToString(", "))
         }
 
-        HistoryCharts(server, container = container.name)
+        HistoryCharts(server, container = container.name, paused = { control.serverAway })
         LogViewer(server, container.name)
     }
 }
