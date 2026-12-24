@@ -16,7 +16,10 @@ export function POST(request: Request, { params }: { params: Promise<{ action: s
     const limited = actionLimited(request);
     if (limited) return limited;
     const body = await readJson(request, bodySchema);
-    if (body instanceof Response) return body;
+    if (body instanceof Response) {
+      await audit(request, user.id, "server.power", action.data, { result: "invalid_body" });
+      return body;
+    }
     const auth = await requireFreshAuth(user.id, body.password);
     if (auth !== "ok") {
       await audit(request, user.id, "server.power", action.data, { result: auth === "locked" ? "too_many_attempts" : "wrong_password" });

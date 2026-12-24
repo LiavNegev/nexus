@@ -2,6 +2,7 @@ import { DockerError, getContainer, runContainerAction } from "@panel/core/docke
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { audit } from "@/lib/http";
+import { CONTAINER_NAME } from "@/lib/server-host";
 import { withServerAdmin } from "@/lib/session";
 
 const actionSchema = z.enum(["start", "stop", "restart"]);
@@ -11,6 +12,7 @@ export function POST(request: Request, { params }: { params: Promise<{ name: str
     const { name, action: rawAction } = await params;
     const action = actionSchema.safeParse(rawAction);
     if (!action.success) return NextResponse.json({ error: "unknown_action" }, { status: 404 });
+    if (!CONTAINER_NAME.test(name)) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
     try {
       const container = await getContainer(name);

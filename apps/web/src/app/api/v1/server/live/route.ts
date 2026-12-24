@@ -2,6 +2,7 @@ import { DockerError, getContainer } from "@panel/core/docker";
 import type { LivePoint } from "@panel/core/server-live";
 import { z } from "zod";
 import { jsonError, notFoundResponse } from "@/lib/http";
+import { CONTAINER_NAME } from "@/lib/server-host";
 import { watchLive } from "@/lib/server-live";
 import { withServerAdmin } from "@/lib/session";
 
@@ -10,8 +11,7 @@ export const dynamic = "force-dynamic";
 const HEARTBEAT_MS = 15_000;
 /** Then the client connects again, which checks the session and the role again. */
 const MAX_STREAM_MS = 30 * 60_000;
-/** Same shape the allow-listed Docker proxy accepts for a container name or id. */
-const query = z.object({ container: z.string().max(200).regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/).optional() });
+const query = z.object({ container: z.string().regex(CONTAINER_NAME).optional() });
 
 /** Server-sent events: `history` once, then a `sample` about every two seconds (ADR-028). */
 export function GET(request: Request) {
