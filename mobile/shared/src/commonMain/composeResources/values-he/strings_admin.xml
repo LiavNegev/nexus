@@ -81,6 +81,12 @@
     <string name="admin_audit_smart_home_connection_save">חיבור Home Assistant נשמר</string>
     <string name="admin_audit_smart_home_connection_delete">חיבור Home Assistant הוסר</string>
     <string name="admin_audit_server_container_action">פעולה על קונטיינר</string>
+    <string name="admin_audit_server_update_container">עדכון קונטיינר</string>
+    <string name="admin_audit_server_update_all">עדכון כל הקונטיינרים</string>
+    <string name="admin_audit_server_update_component">עדכון שירות ליבה</string>
+    <string name="admin_audit_server_debian_upgrade">התקנת עדכוני Debian</string>
+    <string name="admin_audit_server_power">הפעלה מחדש או כיבוי של השרת</string>
+    <string name="admin_audit_server_update_check">בדיקת עדכונים</string>
     <string name="admin_audit_app_install">אפליקציה הותקנה</string>
     <string name="admin_audit_app_uninstall">אפליקציה הוסרה</string>
     <string name="admin_audit_app_action">פעולה באפליקציה</string>
