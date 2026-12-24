@@ -6,6 +6,8 @@ import io.github.liavnegev.nexus.data.repo.SortMode
 import io.github.liavnegev.nexus.data.repo.StatusTone
 import io.github.liavnegev.nexus.data.repo.UsageRow
 import io.github.liavnegev.nexus.data.repo.bucketMs
+import io.github.liavnegev.nexus.data.repo.chartRuns
+import io.github.liavnegev.nexus.data.repo.clockWithSeconds
 import io.github.liavnegev.nexus.data.repo.filterLogLines
 import io.github.liavnegev.nexus.data.repo.fixed
 import io.github.liavnegev.nexus.data.repo.formatBytes
@@ -13,7 +15,7 @@ import io.github.liavnegev.nexus.data.repo.formatPercent
 import io.github.liavnegev.nexus.data.repo.groupByProject
 import io.github.liavnegev.nexus.data.repo.meterLit
 import io.github.liavnegev.nexus.data.repo.meterTone
-import io.github.liavnegev.nexus.data.repo.nearestIndex
+import io.github.liavnegev.nexus.data.repo.nearestVisible
 import io.github.liavnegev.nexus.data.repo.niceMax
 import io.github.liavnegev.nexus.data.repo.parseLogLines
 import io.github.liavnegev.nexus.data.repo.scaleX
@@ -22,6 +24,7 @@ import io.github.liavnegev.nexus.data.repo.segments
 import io.github.liavnegev.nexus.data.repo.sortContainers
 import io.github.liavnegev.nexus.data.repo.statusTone
 import io.github.liavnegev.nexus.data.repo.usageRows
+import io.github.liavnegev.nexus.data.repo.visibleSlice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -107,11 +110,35 @@ class ServerLogicTest {
         assertEquals(100f, scaleX(5, 5, 5, 200f)) // a single instant sits in the middle
     }
 
-    @Test fun tapPicksTheNearestPoint() {
-        val t = listOf(0L, 100L, 200L)
-        assertEquals(1, nearestIndex(t, 0, 200, 200f, 90f))
-        assertEquals(2, nearestIndex(t, 0, 200, 200f, 400f))
-        assertNull(nearestIndex(emptyList(), 0, 0, 100f, 5f))
+    @Test fun picksTheNearestVisiblePointWithAValue() {
+        val t = listOf(0L, 100L, 200L, 300L)
+        val v = listOf(1.0, 2.0, null, 4.0)
+        assertEquals(1, nearestVisible(t, v, 0, 300, 0.3f))
+        assertEquals(1, nearestVisible(t, v, 0, 300, 0.6f)) // 200 has no value
+        assertEquals(1, nearestVisible(t, v, 50, 250, 1f)) // 300 is closer but not visible
+        assertNull(nearestVisible(t, v, 120, 180, 0.5f))
+        assertNull(nearestVisible(emptyList(), emptyList(), 0, 0, 0.5f))
+    }
+
+    @Test fun drawsOneNeighbourOnEachSideOfTheVisiblePart() {
+        val t = listOf(0L, 100L, 200L, 300L, 400L)
+        assertEquals(1..3, visibleSlice(t, 150, 250))
+        assertEquals(0..4, visibleSlice(t, 0, 400))
+        assertEquals(1..2, visibleSlice(t, 120, 180)) // between two points: the line crosses
+        assertNull(visibleSlice(t, 500, 600))
+        assertNull(visibleSlice(emptyList(), 0, 10))
+    }
+
+    @Test fun longSilenceBreaksTheLiveLine() {
+        val t = listOf(0L, 2_000L, 30_000L, 32_000L)
+        assertEquals(listOf(0..1, 2..3), chartRuns(t, listOf(1.0, 1.0, 1.0, 1.0), 10_000))
+        assertEquals(listOf(0..3), chartRuns(t, listOf(1.0, 1.0, 1.0, 1.0), Long.MAX_VALUE))
+        assertEquals(listOf(0..0, 2..3), chartRuns(t, listOf(1.0, null, 1.0, 1.0), Long.MAX_VALUE))
+    }
+
+    @Test fun clockShowsSeconds() {
+        assertEquals("14:30:07", clockWithSeconds("14:30", 1_700_000_047_000))
+        assertEquals("2:30:07 PM", clockWithSeconds("2:30 PM", 1_700_000_047_000))
     }
 
     @Test fun gapsBreakTheLine() {

@@ -39,6 +39,12 @@ fun auditLabel(action: String): StringResource? = when (action) {
     "smart_home.connection_save" -> Res.string.admin_audit_smart_home_connection_save
     "smart_home.connection_delete" -> Res.string.admin_audit_smart_home_connection_delete
     "server.container_action" -> Res.string.admin_audit_server_container_action
+    "server.update_container" -> Res.string.admin_audit_server_update_container
+    "server.update_all" -> Res.string.admin_audit_server_update_all
+    "server.update_component" -> Res.string.admin_audit_server_update_component
+    "server.debian_upgrade" -> Res.string.admin_audit_server_debian_upgrade
+    "server.power" -> Res.string.admin_audit_server_power
+    "server.update_check" -> Res.string.admin_audit_server_update_check
     "app.install" -> Res.string.admin_audit_app_install
     "app.uninstall" -> Res.string.admin_audit_app_uninstall
     "app.action" -> Res.string.admin_audit_app_action

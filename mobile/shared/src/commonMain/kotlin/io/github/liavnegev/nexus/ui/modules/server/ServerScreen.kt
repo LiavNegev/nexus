@@ -8,12 +8,15 @@ import io.github.liavnegev.nexus.ui.SkeletonKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,7 +82,12 @@ fun ServerScreen(ctx: ModuleContext) {
     val server = remember(repo) { ServerRepository(repo) }
     val scope = rememberCoroutineScope()
     val overview = remember(server) { RemoteState(scope) { server.overview() } }
-    LaunchedEffect(overview) { while (true) { overview.refresh(); delay(10_000) } }
+    val control = rememberServerControl(repo) { overview.refresh() }
+    // While an update or a reboot has the server away, only the job is asked for: a failed read here
+    // would mark the whole app offline for an outage that was planned.
+    LaunchedEffect(overview, control) { while (true) { if (!control.serverAway) overview.refresh(); delay(10_000) } }
+    val refresh = { control.refresh(); if (!control.serverAway) overview.refresh() }
+    val openStore = { ctx.app.navigate(io.github.liavnegev.nexus.Screen.Module(io.github.liavnegev.nexus.ui.modules.Destination.APPS)) }
     // The open container lives in the navigation entry (instanceId "container:<name>"), so the Back
     // button and the phone's back gesture both return to the list.
     val openName = ctx.instanceId?.takeIf { it.startsWith(CONTAINER_PREFIX) }?.removePrefix(CONTAINER_PREFIX)
@@ -101,18 +109,20 @@ fun ServerScreen(ctx: ModuleContext) {
     // Start needs no confirmation; stop and restart do (as on the web).
     val request: (ContainerView, ContainerAction) -> Unit = { c, a -> if (a == ContainerAction.Start) run(c, a) else pending = c to a }
 
-    ModuleScaffold(ctx, onRefresh = { overview.refresh() }, title = title, offlineSinceMs = overview.offlineSinceMs) {
+    ModuleScaffold(ctx, onRefresh = refresh, title = title, offlineSinceMs = overview.offlineSinceMs) {
         val data = overview.data
         if (data == null) {
-            if (overview.failed) FailedBlock({ overview.refresh() }) else LoadingSkeleton(SkeletonKind.Dashboard, Modifier.padding(NexusSpace.lg))
+            // The app was opened during an update: the job is all there is to show.
+            if (control.tracker.jobId != null) PageColumn { JobCard(control.tracker); if (overview.failed && !control.serverAway) FailedBlock(refresh) }
+            else if (overview.failed) FailedBlock(refresh) else LoadingSkeleton(SkeletonKind.Dashboard, Modifier.padding(NexusSpace.lg))
         } else {
             val open = openName?.let { n -> data.containers.firstOrNull { it.name == n } }
             // Reopened on a container that was removed since: back to the list.
             LaunchedEffect(open == null) { if (openName != null && open == null && data.dockerOk) ctx.app.restoredIsGone(ctx.instanceId) }
             if (openName != null) {
-                ContainerDetail(server, openName!!, open, data.dockerOk, busy, failed, request, onOpenStore = { ctx.app.navigate(io.github.liavnegev.nexus.Screen.Module(io.github.liavnegev.nexus.ui.modules.Destination.APPS)) })
+                ContainerDetail(server, control, openName, open, data.dockerOk, busy, failed, request, openStore)
             } else {
-                Dashboard(server, data, busy, failed, request) { ctx.app.navigate(io.github.liavnegev.nexus.Screen.Module(io.github.liavnegev.nexus.ui.modules.Destination.SERVER, CONTAINER_PREFIX + it)) }
+                Dashboard(server, control, data, busy, failed, request, openStore) { ctx.app.navigate(io.github.liavnegev.nexus.Screen.Module(io.github.liavnegev.nexus.ui.modules.Destination.SERVER, CONTAINER_PREFIX + it)) }
             }
         }
     }
@@ -132,10 +142,12 @@ fun ServerScreen(ctx: ModuleContext) {
 @Composable
 private fun Dashboard(
     server: ServerRepository,
+    control: ServerControl,
     data: io.github.liavnegev.nexus.data.repo.ServerOverview,
     busy: Boolean,
     failed: Boolean,
     onAction: (ContainerView, ContainerAction) -> Unit,
+    onOpenStore: () -> Unit,
     onOpen: (String) -> Unit,
 ) {
     val host = data.host
@@ -157,7 +169,8 @@ private fun Dashboard(
     val groups = if (sort == SortMode.Stack) groupByProject(data.containers) else listOf(null to ordered)
     val running = data.containers.count { it.state == "running" }
 
-    PageColumn {
+    ControlPage(control) {
+        JobCard(control.tracker)
         val sampled = host?.let { runCatching { Instant.parse(it.sampledAt) }.getOrNull() }
         Text(
             if (sampled != null) stringResource(Res.string.server_updated, formatInstant(sampled)) else stringResource(Res.string.server_waiting),
@@ -192,7 +205,9 @@ private fun Dashboard(
             }
         }
 
-        HistoryCharts(server, cpuMax = 100.0)
+        HistoryCharts(server, cpuMax = 100.0, paused = { control.serverAway })
+
+        UpdatesSection(control, onOpenStore)
 
         SectionHeader(stringResource(Res.string.server_containers)) {
             if (data.dockerOk) Text(stringResource(Res.string.server_summary, running, data.containers.size), style = MaterialTheme.typography.bodySmall.merge(NexusNumbers), color = palette.muted)
@@ -213,7 +228,22 @@ private fun Dashboard(
                 }
             }
         }
+
+        PowerSection(control)
     }
+}
+
+/** [PageColumn] that scrolls up to the job card when a job is started from further down the page. */
+@Composable
+internal fun ControlPage(control: ServerControl, content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    val seen = remember(control) { control.started }
+    LaunchedEffect(control.started) { if (control.started != seen) scroll.animateScrollTo(0) }
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(scroll).padding(NexusSpace.lg),
+        verticalArrangement = Arrangement.spacedBy(NexusSpace.lg),
+        content = content,
+    )
 }
 
 @Composable

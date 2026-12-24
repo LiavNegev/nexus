@@ -104,18 +104,6 @@ fun scaleY(value: Double, top: Double, height: Float): Float =
 fun scaleX(t: Long, from: Long, to: Long, width: Float): Float =
     if (to <= from) width / 2f else ((t - from).toDouble() / (to - from) * width).toFloat()
 
-/** Index of the point closest (in x) to a tap at [x]; null when there are no points. */
-fun nearestIndex(times: List<Long>, from: Long, to: Long, width: Float, x: Float): Int? {
-    if (times.isEmpty()) return null
-    var best = 0
-    var bestD = Float.MAX_VALUE
-    times.forEachIndexed { i, t ->
-        val d = abs(scaleX(t, from, to, width) - x)
-        if (d < bestD) { bestD = d; best = i }
-    }
-    return best
-}
-
 /**
  * Runs of consecutive non-null values, so a gap in the data breaks the line instead of
  * drawing a wrong slope across it.
@@ -130,8 +118,41 @@ fun <T> segments(values: List<T?>): List<IntRange> {
     return out
 }
 
+/** [segments], also broken where two neighbours are more than [gapMs] apart. */
+fun chartRuns(times: List<Long>, values: List<Double?>, gapMs: Long): List<IntRange> = segments(values).flatMap { run ->
+    val out = ArrayList<IntRange>()
+    var start = run.first
+    for (i in run.first + 1..run.last) if (times[i] - times[i - 1] > gapMs) { out += start until i; start = i }
+    out += start..run.last
+    out
+}
+
+/** First index whose time is at least [t]; the list's size when there is none. */
+private fun firstAt(times: List<Long>, t: Long): Int = times.binarySearch(t).let { if (it >= 0) it else -it - 1 }
+
+/** The points to draw for [from]..[to]: those inside plus one on each side, so the line reaches the edges. */
+fun visibleSlice(times: List<Long>, from: Long, to: Long): IntRange? {
+    if (times.isEmpty() || to < from) return null
+    val first = (firstAt(times, from) - 1).coerceAtLeast(0)
+    val last = firstAt(times, to).coerceAtMost(times.lastIndex)
+    return if (times[last] < from || times[first] > to) null else first..last
+}
+
+/** The visible point with a value closest to [fraction] of the width; null when none is visible. */
+fun nearestVisible(times: List<Long>, values: List<Double?>, from: Long, to: Long, fraction: Float): Int? {
+    val slice = visibleSlice(times, from, to) ?: return null
+    val at = from + ((to - from) * fraction.toDouble()).toLong()
+    return slice.filter { times[it] in from..to && values[it] != null }.minByOrNull { abs(times[it] - at) }
+}
+
+/** "14:30" -> "14:30:07" and "2:30 PM" -> "2:30:07 PM" (every zone's offset is whole minutes). */
+fun clockWithSeconds(clock: String, epochMs: Long): String {
+    val seconds = (epochMs / 1000 % 60).toString().padStart(2, '0')
+    return clock.replace(Regex("(\\d:\\d{2})")) { it.value + ":" + seconds }
+}
+
 /** Length of one chart bucket per range (the server's date_bin width), in ms. */
-fun bucketMs(range: String): Long = when (range) { "1h" -> 30_000L; "7d" -> 30 * 60_000L; else -> 5 * 60_000L }
+fun bucketMs(range: String): Long = when (range) { "live" -> 2_000L; "1h" -> 30_000L; "7d" -> 30 * 60_000L; else -> 5 * 60_000L }
 
 /** True when a history answer has enough points to draw (web `hasData`). */
 fun hasChartData(points: List<HistoryPoint>): Boolean = points.count { it.cpu != null || it.mem != null } >= 2
