@@ -443,3 +443,15 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   spaces code still imports it, so `next build` fails; the Compose-network gateway address must be
   read on the real server (`docker network inspect`).
 
+## 2026-12-24 — The full food database, search, units, saved meals (ADR-027)
+- Why foods were missing: the first importer (2026-12-21) read only the 280 codes listed by hand in `manifest.json`,
+  out of 4,624 foods in the source, and had no branded products. The manifest now only improves names and order.
+- Decisions the request left open:
+  - Products without calories are skipped; without one of the macros they stay, with 0 there and a visible note.
+  - All translated names (7,036 products, 1 Ministry of Health food) are flagged and stored in `translations-off.json`.
+  - A saved meal logs as one entry, not one per food; its numbers are the ones it was saved with.
+  - Stars on database foods are separate rows (`nutrition_favorites`); own foods keep their `favorite` column.
+  - A food offers only the units that can be computed for it, instead of all six greyed out.
+  - A barcode nobody knows, or one without calories, opens a new food with the barcode (and name) filled in.
+- Fixed on the way: `PATCH /nutrition/foods/{id}` with only some fields cleared the emoji and the unit name.
+- Dependencies: none on the server or web.
