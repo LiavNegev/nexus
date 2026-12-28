@@ -1,6 +1,7 @@
 "use client";
 
 import type { PanelModule } from "@panel/core/modules";
+import type { NavItem } from "@panel/core/preferences";
 import { Bell, CloudOff, Languages, LayoutDashboard, LogOut, Monitor, Moon, RefreshCw, Settings, Share2, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,6 +15,7 @@ import { BrandLockup } from "./brand-lockup";
 import { LastScreen } from "./last-screen";
 import { clearSavedData, LiveData, useLiveData } from "./live-data";
 import { ModuleIcon } from "./module-icon";
+import { NavItemIcon, navItemHref, useNavItemLabel } from "./nav-items";
 import { PageLoaderMark } from "./nexus-mark";
 
 interface AppShellProps {
@@ -22,6 +24,8 @@ interface AppShellProps {
   unreadCount: number;
   /** Admins get the Admin page in the navigation. */
   isAdmin?: boolean;
+  /** The phone's bottom bar, in the order and with the items this person chose. */
+  bar: readonly NavItem[];
   children: ReactNode;
 }
 
@@ -41,21 +45,18 @@ function byGroup(modules: readonly PanelModule[]) {
   return { groups, rest: modules.filter((m) => !listed.has(m.id)) };
 }
 
-export function AppShell({ modules, userName, unreadCount, isAdmin = false, children }: AppShellProps) {
+export function AppShell({ modules, userName, unreadCount, isAdmin = false, bar, children }: AppShellProps) {
   const t = useTranslations();
+  const itemLabel = useNavItemLabel();
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
-  // Every module that works is in the phone's bar; planned ones are only in the side menu.
-  const mobileModules = modules.filter((m) => m.status !== "planned");
   const { groups, rest } = byGroup(modules);
   const moduleLink = (m: PanelModule) => (
     <NavLink key={m.id} href={m.href} active={isActive(m.href)} label={t(`modules.${m.id}.name`)} dimmed={m.status === "planned"}>
       <ModuleIcon name={m.icon} className="size-5" />
     </NavLink>
   );
-  // The phone bar follows the same order as the side menu.
-  const ordered = [...groups.flatMap((g) => g.modules), ...rest].filter((m) => mobileModules.includes(m));
   // Every screen reachable from the shell is preloaded at start (live-data.tsx).
   const screens = ["/", "/shared", ...modules.map((m) => m.href), ...(isAdmin ? ["/admin"] : []), "/notifications", "/settings"];
 
@@ -118,22 +119,11 @@ export function AppShell({ modules, userName, unreadCount, isAdmin = false, chil
       </div>
 
       <MobileBar pathname={pathname} label={t("nav.main")}>
-        <TabLink href="/" active={isActive("/")} label={t("nav.home")}>
-          <LayoutDashboard aria-hidden className="size-5" />
-        </TabLink>
-        {ordered.map((m) => (
-          <TabLink key={m.id} href={m.href} active={isActive(m.href)} label={t(`modules.${m.id}.name`)}>
-            <ModuleIcon name={m.icon} className="size-5" />
+        {bar.map((item) => (
+          <TabLink key={item} href={navItemHref(item)} active={isActive(navItemHref(item))} label={itemLabel(item)}>
+            <NavItemIcon item={item} className="size-5" />
           </TabLink>
         ))}
-        <TabLink href="/shared" active={isActive("/shared")} label={t("nav.shared")}>
-          <Share2 aria-hidden className="size-5" />
-        </TabLink>
-        {isAdmin && (
-          <TabLink href="/admin" active={isActive("/admin")} label={t("nav.admin")}>
-            <ShieldCheck aria-hidden className="size-5" />
-          </TabLink>
-        )}
       </MobileBar>
     </div>
     </LiveData>
@@ -224,8 +214,8 @@ function NavLink({
  * fade on an edge says there is more that way; the open page's tab is kept in view.
  *
  * The bar has one arrangement in every language, the Hebrew one: Home on the far right, the rest
- * to its left. It is always laid out right to left (`dir` on the nav), whatever the page's
- * direction, so only the labels change with the language and the bar never moves.
+ * to its left (until the person arranges it otherwise in Settings). It is always laid out right to left
+ * (`dir` on the nav), whatever the page's direction, so only the labels change with the language.
  */
 function MobileBar({ pathname, label, children }: { pathname: string; label: string; children: ReactNode }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -404,7 +394,7 @@ function AccountMenu({ userName }: { userName: string }) {
       <button
         ref={button}
         type="button"
-        className={cn(iconButton, (open || pathname === "/settings") && "text-accent-ink")}
+        className={cn(iconButton, (open || pathname.startsWith("/settings")) && "text-accent-ink")}
         aria-label={t("accountMenu")}
         title={t("accountMenu")}
         aria-expanded={open}

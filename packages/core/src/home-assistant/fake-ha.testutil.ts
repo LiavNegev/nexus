@@ -7,6 +7,8 @@ import type { HaArea, HaDevice, HaEntityRegistryEntry, HaState } from "./client"
 export class FakeHa {
   token = "test-token-aaaaaaaaaaaaaaaaaaaa";
   states: HaState[] = [];
+  /** What /api/history/period answers for any entity. */
+  history: HaState[] = [];
   areas: HaArea[] = [];
   devices: HaDevice[] = [];
   entities: HaEntityRegistryEntry[] = [];
@@ -61,6 +63,7 @@ export class FakeHa {
     if (req.method === "GET" && url.pathname === "/api/") return json(200, { message: "API running." });
     if (req.method === "GET" && url.pathname === "/api/config") return json(200, { version: "2026.1.0" });
     if (req.method === "GET" && url.pathname === "/api/states") return json(200, this.states);
+    if (req.method === "GET" && url.pathname.startsWith("/api/history/period/")) return json(200, [this.history]);
     const one = url.pathname.match(/^\/api\/states\/(.+)$/);
     if (req.method === "GET" && one) {
       const state = this.states.find((s) => s.entity_id === decodeURIComponent(one[1]!));

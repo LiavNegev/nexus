@@ -3,8 +3,11 @@ import { mailConfigured } from "@panel/core/mailer";
 import { getRegistrationMode } from "@panel/core/registration";
 import { getDb, schema } from "@panel/db";
 import { eq, isNotNull } from "drizzle-orm";
+import { Bell, ChevronRight, PanelBottom } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { Card } from "@/components/ui";
 import { requireUser } from "@/lib/session";
 import { EmailForm, PasswordForm, ProfileForm } from "./account-forms";
@@ -19,6 +22,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Search = { email?: string | string[] };
+
+function SettingsLink({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
+  return (
+    <Link href={href} className="glow flex items-center gap-3 rounded-xl px-5 py-4">
+      <span className="text-muted">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+    </Link>
+  );
+}
 
 /** Everything a person can change about their own account, plus (admins only) who may register. */
 async function SettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -41,6 +57,11 @@ async function SettingsPage({ searchParams }: { searchParams: Promise<Search> })
   return (
     <div className="flex max-w-2xl flex-col gap-8">
       <h1 className="type-page-title">{t("title")}</h1>
+
+      <Card className="flex flex-col divide-y divide-border p-0">
+        <SettingsLink href="/settings/notifications" icon={<Bell aria-hidden className="size-5" />} title={t("notifications.title")} text={t("notifications.linkText")} />
+        <SettingsLink href="/settings/navigation" icon={<PanelBottom aria-hidden className="size-5" />} title={t("bar.title")} text={t("bar.linkText")} />
+      </Card>
 
       <section aria-labelledby="settings-account" className="flex flex-col gap-4">
         <h2 id="settings-account" className="text-lg font-semibold">
