@@ -3,6 +3,7 @@ import { PgBoss } from "pg-boss";
 import { startFinanceRunner } from "./finance/runner";
 import { startHeartbeat } from "./heartbeat";
 import { scheduledJobs } from "./jobs";
+import { startPushSender } from "./push-sender";
 import { startServerMonitor } from "./server/monitor";
 
 async function main() {
@@ -18,7 +19,7 @@ async function main() {
     await boss.work(job.name, async () => {
       const started = Date.now();
       await job.run({ db });
-      console.log(`[${job.name}] done in ${Date.now() - started}ms`);
+      if (!job.quiet) console.log(`[${job.name}] done in ${Date.now() - started}ms`);
     });
   }
 
@@ -28,6 +29,7 @@ async function main() {
 
   const stopHeartbeat = startHeartbeat(db);
   const stopMonitor = startServerMonitor(db);
+  const stopPush = startPushSender(db);
   const stopFinance = startFinanceRunner(db);
   console.log(`Worker started with ${scheduledJobs.length} scheduled job(s)`);
 
@@ -35,6 +37,7 @@ async function main() {
     console.log(`${signal} received, shutting down`);
     stopHeartbeat();
     stopMonitor();
+    stopPush();
     stopFinance();
     await boss.stop();
     await pool.end();

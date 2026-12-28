@@ -167,7 +167,25 @@
         "updateDone": "{name} was updated",
         "uninstallDone": "{name} was removed",
         "jobFailed": "{action, select, install {Installing} update {Updating} uninstall {Removing} start {Starting} stop {Stopping} restart {Restarting} other {The action on}} {name} failed"
+      },
+      "nutrition": {
+        "mealReminder": "{meal, select, breakfast {Time to log breakfast} lunch {Time to log lunch} dinner {Time to log dinner} other {Time to log your snacks}}"
+      },
+      "calendar": {
+        "eventSoon": "{title} starts at {time}"
+      },
+      "tasks": {
+        "due": "{daysBefore, plural, =0 {Due today: {title}} =1 {Due tomorrow: {title}} other {Due in # days: {title}}}"
+      },
+      "printer": {
+        "finished": "Print finished: {name}",
+        "failed": "Print failed: {name}"
       }
+    },
+    "unnamed": {
+      "calendar": "An event without a title",
+      "tasks": "a task without a title",
+      "printer": "unnamed print"
     }
   },
   "auth": {

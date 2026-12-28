@@ -167,7 +167,25 @@
         "updateDone": "{name} עודכנה",
         "uninstallDone": "{name} הוסרה",
         "jobFailed": "{action, select, install {ההתקנה} update {העדכון} uninstall {ההסרה} start {ההפעלה} stop {העצירה} restart {ההפעלה מחדש} other {הפעולה}} של {name} נכשלה"
+      },
+      "nutrition": {
+        "mealReminder": "{meal, select, breakfast {הגיע הזמן לרשום את ארוחת הבוקר} lunch {הגיע הזמן לרשום את ארוחת הצהריים} dinner {הגיע הזמן לרשום את ארוחת הערב} other {הגיע הזמן לרשום את הנשנושים}}"
+      },
+      "calendar": {
+        "eventSoon": "{title}: מתחיל ב-{time}"
+      },
+      "tasks": {
+        "due": "{daysBefore, plural, =0 {להיום: {title}} =1 {למחר: {title}} other {בעוד # ימים: {title}}}"
+      },
+      "printer": {
+        "finished": "ההדפסה הסתיימה: {name}",
+        "failed": "ההדפסה נכשלה: {name}"
       }
+    },
+    "unnamed": {
+      "calendar": "אירוע בלי שם",
+      "tasks": "משימה בלי שם",
+      "printer": "הדפסה ללא שם"
     }
   },
   "auth": {

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "@panel/db";
 import { schema } from "@panel/db";
 import type { NotificationSeverity } from "@panel/db/schema";
@@ -14,10 +14,21 @@ export interface NewNotification {
   link?: string;
   /** If set, skipped while an unread notification with the same key exists. */
   dedupeKey?: string;
+  /** With `dedupeKey`: skipped when the key was ever used, read or not (reminders). */
+  once?: boolean;
 }
 
 /** Returns the new notification id, or null when deduplicated. */
 export async function createNotification(db: Database, input: NewNotification): Promise<string | null> {
+  if (!input.once || !input.dedupeKey) return insertNotification(db, input);
+  return db.transaction(async (tx) => {
+    // Held until commit: two runs at the same moment cannot both find the key unused.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`notification:${input.userId}:${input.dedupeKey}`}, 0))`);
+    return insertNotification(tx as unknown as Database, input);
+  });
+}
+
+async function insertNotification(db: Database, input: NewNotification): Promise<string | null> {
   if (input.dedupeKey) {
     const [existing] = await db
       .select({ id: notifications.id })
@@ -26,7 +37,7 @@ export async function createNotification(db: Database, input: NewNotification): 
         and(
           eq(notifications.userId, input.userId),
           eq(notifications.dedupeKey, input.dedupeKey),
-          isNull(notifications.readAt),
+          input.once ? undefined : isNull(notifications.readAt),
         ),
       )
       .limit(1);

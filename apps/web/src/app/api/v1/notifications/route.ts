@@ -7,6 +7,7 @@ export function GET() {
   return withUser(async (user) => {
     const db = getDb();
     const [notifications, unread] = await Promise.all([listNotifications(db, user.id), countUnread(db, user.id)]);
-    return NextResponse.json({ unread, notifications });
+    // `key` equals the one in /notifications/upcoming, so the phone shows each reminder once.
+    return NextResponse.json({ unread, notifications: notifications.map((n) => ({ ...n, key: n.dedupeKey })) });
   });
 }

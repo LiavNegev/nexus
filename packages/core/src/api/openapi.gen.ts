@@ -63,7 +63,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description {prefs: NotificationPrefs, sources: {<type>: {available, reason: null | admin_only | google_not_connected | printer_not_connected}}, webPushKey: string | null (VAPID public key)}. Types: meals, calendar, tasks, serverContainers, serverDisk, printerFinished, printerFailed. NotificationPrefs and its allowed values: packages/core/src/preferences.ts. */
+        /** @description {prefs: NotificationPrefs, sources: {<type>: {available, reason: null | admin_only | google_not_connected | printer_not_connected}}, webPushKey: string | null (VAPID public key), webPushActive: boolean (this session has a web push subscription)}. Types: meals, calendar, tasks, serverContainers, serverDisk, printerFinished, printerFailed. NotificationPrefs and its allowed values: packages/core/src/preferences.ts. */
         get: operations["getNotificationSettings"];
         /** @description Body: the whole NotificationPrefs. Answers like GET. 400 on a value that is not offered. */
         put: operations["setNotificationSettings"];
@@ -1911,7 +1911,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What the reminders of the next 36 hours will be, so the app can set local alarms and stay on time while closed: {pushEnabled (the master switch), now, items: [{key, at (ISO), kind, params, link, meal? + day? (meal reminders)}]}. `key` equals the `key` of the notification the server creates at that moment: whichever arrives first is shown, the other is dropped. A meal already logged is left out; ask again when the alarm rings, and show nothing when the key is gone. Kinds: nutrition.mealReminder {meal}, calendar.eventSoon {title, at, minutes}, tasks.due {title, daysBefore}. */
+        /** @description What the reminders of the next 36 hours will be, so the app can set local alarms and stay on time while closed: {pushEnabled (the master switch), now, items: [{key, at (ISO), kind, params, link, meal? + day? (meal reminders)}]}. `key` equals the `key` of the notification the server creates at that moment: whichever arrives first is shown, the other is dropped. A meal already logged is left out; ask again when the alarm rings, and show nothing when the key is gone (a reminder stays listed for 10 minutes after its time, also when the server already sent it). Kinds: nutrition.mealReminder {meal}, calendar.eventSoon {title, at, minutes}, tasks.due {title, daysBefore}. */
         get: operations["listUpcomingNotifications"];
         put?: never;
         post?: never;

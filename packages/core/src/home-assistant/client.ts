@@ -265,6 +265,8 @@ export interface HaClient {
   getVersion(): Promise<string | null>;
   getStates(): Promise<HaState[]>;
   getState(entityId: string): Promise<HaState | null>;
+  /** Every state of one entity since then, attributes included, from HA's recorder. */
+  getHistory(entityId: string, since: Date): Promise<HaState[]>;
   /** Returns the states HA reports as changed by the call. */
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<HaState[]>;
   /**
@@ -345,6 +347,10 @@ export function createHaClient(options: HaClientOptions): HaClient {
         if (error instanceof HaError && error.code === "ha_not_found") return null;
         throw error;
       }
+    },
+    async getHistory(entityId, since) {
+      const history = await rest(`/api/history/period/${encodeURIComponent(since.toISOString())}?filter_entity_id=${encodeURIComponent(entityId)}`);
+      return Array.isArray(history) ? (history as HaState[][]).flat() : [];
     },
     async callService(domain, service, data = {}) {
       if (!SEGMENT.test(domain) || !SEGMENT.test(service)) throw new HaError("ha_rejected", "bad service name");

@@ -43,6 +43,12 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   };
 });
 
+/** The session behind this request (cookie or bearer), for what must end with it. */
+export async function getSessionId(): Promise<string | null> {
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  return session?.session.id ?? null;
+}
+
 /** For pages and layouts: redirects to the login page when signed out. */
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
