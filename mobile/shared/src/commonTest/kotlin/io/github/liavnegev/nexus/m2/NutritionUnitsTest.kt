@@ -280,6 +280,7 @@ class NutritionUnitsTest {
         assertNull(pick.totals(AmountInput("1001", pick.options[0]))) // more portions than the server takes
         // Without a weight, or from a server that cannot log grams: portions only.
         assertEquals(listOf("serving"), mealPick(soup.copy(per100 = null)).options.map { it.unit })
+        assertEquals(StoredAmount(soup.portions, "unit", "serving"), mealPick(soup).wholeMeal!!.stored)
         assertEquals(275.0, mealPick(SavedMeal("sm2", "Old", portions = 4.0, totals = Nutrients(1099.0), portionGrams = 300.0)).let { it.totals(it.start) }!!.calories)
     }
 

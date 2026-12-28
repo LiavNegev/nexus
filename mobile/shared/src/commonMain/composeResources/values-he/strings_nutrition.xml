@@ -176,7 +176,7 @@
     <string name="nutrition_meal_add_to">הוספה לארוחה</string>
     <string name="nutrition_meal_count_one">מזון אחד</string>
     <string name="nutrition_meal_count_many">%1$s מזונות</string>
-    <string name="nutrition_meal_log_now">רישום מנה אחת של %1$s</string>
+    <string name="nutrition_meal_log_now">הוספת כל הארוחה: %1$s</string>
     <string name="nutrition_discard_title">לסגור בלי לשמור?</string>
     <string name="nutrition_discard_body">השינויים יאבדו.</string>
     <string name="nutrition_discard">סגירה</string>

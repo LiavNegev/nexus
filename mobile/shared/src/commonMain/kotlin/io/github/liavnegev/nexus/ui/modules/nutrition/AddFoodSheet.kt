@@ -193,11 +193,11 @@ private fun ColumnScope.SearchStep(model: NutritionModel, data: NutritionDay, se
         busy = true
         scope.launch { error = model.star(pick, on); busy = false }
     }
-    fun logOnce(pick: FoodPick) {
+    fun logWhole(pick: FoodPick) {
         if (busy || logTarget == null) return
         busy = true
         scope.launch {
-            error = model.log(pick, AmountInput.of(1.0, pick.options.first { it.isCount }), slot)
+            error = model.log(pick, pick.wholeMeal!!, slot)
             busy = false
             if (error == null) logTarget.onLogged(slot)
         }
@@ -233,7 +233,8 @@ private fun ColumnScope.SearchStep(model: NutritionModel, data: NutritionDay, se
             Row(Modifier.fillMaxWidth().clickable { onStep(FoodStep.Amount(pick)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 FoodText(pick, Modifier.weight(1f))
                 // The plus logs one portion at once; the row itself chooses the amount.
-                if (pick.meal != null) NxIconButton(Lucide.Plus, stringResource(Res.string.nutrition_meal_log_now, pick.name), onClick = { logOnce(pick) }, tint = p.accent, enabled = !busy)
+                // The whole meal, as on the web. A recipe is rarely eaten whole, so it always asks how much.
+                if (pick.meal != null && !pick.meal.isRecipe) NxIconButton(Lucide.Plus, stringResource(Res.string.nutrition_meal_log_now, pick.name), onClick = { logWhole(pick) }, tint = p.accent, enabled = !busy)
                 else if (pick.base != null || pick.own != null) StarButton(model.isStarred(pick), pick.name, enabled = !busy) { star(pick, it) }
             }
         }

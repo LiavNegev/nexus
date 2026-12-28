@@ -95,6 +95,9 @@ internal fun mealPick(m: SavedMeal, key: String = "meal${m.id}"): FoodPick {
     return FoodPick(key, m.name, m.emoji, per, "unit", options, AmountInput.of(1.0, options.first()), meal = m, unitWeight = weight, unitKind = "serving")
 }
 
+/** Every portion of a saved meal. */
+internal val FoodPick.wholeMeal: AmountInput? get() = meal?.let { m -> options.firstOrNull { it.isCount }?.let { AmountInput.of(if (m.portions > 0) m.portions else 1.0, it) } }
+
 /** Only numbers. */
 internal fun freePick(
     key: String, name: String, emoji: String?, per: Nutrients, unit: String, amount: Double,
