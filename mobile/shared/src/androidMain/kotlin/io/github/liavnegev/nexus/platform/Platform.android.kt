@@ -3,8 +3,7 @@ package io.github.liavnegev.nexus.platform
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.HapticFeedbackConstantsCompat
-import androidx.core.view.ViewCompat
+import android.view.HapticFeedbackConstants
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -144,6 +143,7 @@ actual class NetworkMonitor actual constructor(context: PlatformContext) {
 @Composable
 actual fun rememberThresholdTick(): () -> Unit {
     val view = LocalView.current
-    // The compat call picks the nearest light tick where Android (before 14) has no threshold one.
-    return remember(view) { { ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_ACTIVATE) } }
+    // The tap of the system's own keys: the same short click as a keyboard's, and every phone has it. The one meant for
+    // thresholds (GESTURE_THRESHOLD_ACTIVATE, Android 14+) plays the faintest tick there is, which many phones do not let you feel.
+    return remember(view) { { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) } }
 }

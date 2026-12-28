@@ -93,6 +93,8 @@ pnpm contract:check              # what CI runs: lint + types up to date
   Host jobs are followed by `server/follow-job.ts` (web) and `data/repo/ServerJobTracker.kt` (Android): an outage during a job is expected, never an error.
 - Android: bottom-bar pages swipe sideways (`ui/TabSwipe.kt`; finger moves right = next tab, in every language). Anything inside a page that
   needs a sideways drag must consume it (`detectHorizontalDragGestures`; server charts: `ChartGestures.kt`), or the page turns.
+- Android pull to refresh (`ui/PullRefresh.kt`, every page): spinner + the looping N over the page + one `VIRTUAL_KEY` tap at the threshold.
+  All three are wanted by the owner; `PullRefreshTest` (Robolectric, `androidHostTest`) checks them. A read outside `cached()` needs `repo.tracked { }`, or the loader leaves too early.
 - Colours have one meaning each ("orange is the spark": selection, main action, live/attention only);
   numbers in `font-mono tabular-nums`; money only via `lib/money.tsx`. See `docs/design-tokens.md` (ADR-019).
   Calendar events draw `colorId` with the `event-N` tokens; interactive surfaces take the `glow` class (ADR-019a).

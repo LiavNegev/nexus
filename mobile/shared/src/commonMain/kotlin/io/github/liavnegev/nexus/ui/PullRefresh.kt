@@ -1,6 +1,7 @@
 package io.github.liavnegev.nexus.ui
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -8,6 +9,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -32,6 +34,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,14 +49,16 @@ import io.github.liavnegev.nexus.platform.rememberThresholdTick
 import io.github.liavnegev.nexus.resources.Res
 import io.github.liavnegev.nexus.resources.refresh
 import io.github.liavnegev.nexus.resources.refreshing
+import io.github.liavnegev.nexus.theme.nexusPalette
 import org.jetbrains.compose.resources.stringResource
 
 /*
  * Pull down to refresh, the one way to refresh a page by hand. Every signed-in page sits in one
- * PullRefresh (ModuleScaffold, Home, Settings), so no page has its own. The standard Material
- * spinner comes down with the finger, the phone ticks once when the pull is long enough, and
- * letting go then runs the app-wide refresh: the spinner turns over the page, which stays visible,
- * until the new data is in. The silent refreshes show nothing. The pull itself is ours and not
+ * PullRefresh (ModuleScaffold, Home, Settings and its pages), so no page has its own. The standard
+ * Material spinner comes down with the finger, the phone ticks once when the pull is long enough,
+ * and letting go then runs the app-wide refresh: the spinner turns at the top and the page loader
+ * (the looping N) covers the page, which stays visible behind it, until the new data is in. The
+ * silent refreshes show nothing. PullRefreshTest checks all three. The pull itself is ours and not
  * Material's PullToRefreshBox, which only works where something scrolls (not on tab rows or on
  * short and empty pages).
  */
@@ -123,54 +128,74 @@ fun OnAppRefresh(reload: suspend () -> Unit) {
 
 @Composable
 fun PullRefresh(app: AppController, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    CompositionLocalProvider(LocalRefreshTick provides app.refreshTick) {
+        PullRefreshBox({ app.refreshing }, { app.refreshAll(manual = true) }, modifier, content)
+    }
+}
+
+/** [PullRefresh] without the app around it, so it can be tested. [refreshing] is read at each touch, not once per frame. */
+@Composable
+internal fun PullRefreshBox(refreshing: () -> Boolean, onRefresh: () -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val busy by rememberUpdatedState(refreshing)
+    val refresh by rememberUpdatedState(onRefresh)
     val threshold = with(LocalDensity.current) { 80.dp.toPx() }
     val tick = rememberThresholdTick()
     val state = remember(threshold, tick) { PullState(threshold, tick) }
     // Bumped by every release, so the spinner also goes back after a pull that was too short.
     var releases by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state, app.refreshing, releases) {
-        val rest = if (app.refreshing) state.thresholdPx else 0f
+    LaunchedEffect(state, busy(), releases) {
+        val rest = if (busy()) state.thresholdPx else 0f
         if (state.pulledPx != rest) animate(state.pulledPx, rest) { v, _ -> state.moveTo(v) }
     }
-    val connection = remember(state, app) {
+    val connection = remember(state) {
         object : NestedScrollConnection {
             // While refreshing the spinner stays in its place and the page scrolls as usual.
             override fun onPreScroll(available: Offset, source: NestedScrollSource) =
-                if (source == NestedScrollSource.UserInput && !app.refreshing) Offset(0f, state.giveBack(available.y)) else Offset.Zero
+                if (source == NestedScrollSource.UserInput && !busy()) Offset(0f, state.giveBack(available.y)) else Offset.Zero
 
             // Only a finger pulls: a fling that reaches the top must not refresh.
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
-                if (source == NestedScrollSource.UserInput && !app.refreshing) Offset(0f, state.pull(available.y)) else Offset.Zero
+                if (source == NestedScrollSource.UserInput && !busy()) Offset(0f, state.pull(available.y)) else Offset.Zero
 
             // The end of a pull is not a fling of the list under it.
-            override suspend fun onPreFling(available: Velocity) = if (state.pulledPx > 0f && !app.refreshing) available else Velocity.Zero
+            override suspend fun onPreFling(available: Velocity) = if (state.pulledPx > 0f && !busy()) available else Velocity.Zero
         }
     }
-    CompositionLocalProvider(LocalRefreshTick provides app.refreshTick) {
-        Box(
-            modifier.clipToBounds()
-                // The release is read from the pointer itself, so a pull also ends when the list
-                // under the finger was replaced meanwhile (first load finished).
-                .pointerInput(state) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed })
-                        if (state.release()) app.refreshAll(manual = true)
-                        releases++
-                    }
+    Box(
+        modifier.clipToBounds()
+            // The release is read from the pointer itself, so a pull also ends when the list
+            // under the finger was replaced meanwhile (first load finished).
+            .pointerInput(state) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed })
+                    if (state.release()) refresh()
+                    releases++
                 }
-                .nestedScroll(connection)
-                // Pulls that start where nothing scrolls: tab rows, short or empty pages.
-                .draggable(
-                    rememberDraggableState { dy -> if (!app.refreshing) { if (dy < 0f) state.giveBack(dy) else state.pull(dy) } },
-                    Orientation.Vertical,
-                ),
-        ) {
-            content()
-            RefreshSpinner(state, app.refreshing)
-        }
+            }
+            .nestedScroll(connection)
+            // Pulls that start where nothing scrolls: tab rows, short or empty pages.
+            .draggable(
+                rememberDraggableState { dy -> if (!busy()) { if (dy < 0f) state.giveBack(dy) else state.pull(dy) } },
+                Orientation.Vertical,
+            ),
+    ) {
+        content()
+        if (busy()) RefreshCover()
+        RefreshSpinner(state, busy())
     }
 }
+
+/** A manual refresh: the page loader over the page (still visible behind) until the new data is in. The spinner speaks for both. */
+@Composable
+private fun RefreshCover() {
+    Box(
+        Modifier.fillMaxSize().background(nexusPalette().bg.copy(alpha = 0.7f)).testTag(REFRESH_COVER_TAG),
+        contentAlignment = Alignment.Center,
+    ) { PageLoaderMark() }
+}
+
+internal const val REFRESH_COVER_TAG = "refresh-cover"
 
 /** Android's standard spinner: it fills with the pull and turns while [refreshing], which screen readers hear. */
 @OptIn(ExperimentalMaterial3Api::class)

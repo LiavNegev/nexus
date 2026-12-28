@@ -10,10 +10,10 @@ import kotlinx.serialization.json.JsonObject
 class PreferencesRepository(private val repo: Repository) {
     private val raw = RawApi(repo)
 
-    suspend fun navigation(): NavBar = NavBar.fromJson(repo.call<JsonObject> { raw.get("/me/navigation") })
+    suspend fun navigation(): NavBar = NavBar.fromJson(repo.tracked { repo.call<JsonObject> { raw.get("/me/navigation") } })
     suspend fun saveNavigation(prefs: NavPrefs): NavBar = NavBar.fromJson(repo.call<JsonObject> { raw.put("/me/navigation", NavBar.body(prefs)) })
 
-    suspend fun notifications(): NotificationSettings = NotificationSettings.fromJson(repo.call<JsonObject> { raw.get("/me/notifications") })
+    suspend fun notifications(): NotificationSettings = NotificationSettings.fromJson(repo.tracked { repo.call<JsonObject> { raw.get("/me/notifications") } })
     suspend fun saveNotifications(settings: NotificationSettings): NotificationSettings =
         NotificationSettings.fromJson(repo.call<JsonObject> { raw.put("/me/notifications", settings.body()) })
 }
