@@ -481,3 +481,4 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
   the short click of a key (CLICK), which every Android version has. The phone's touch-feedback setting still decides.
 - The Bottom bar and Notifications settings pages did not wait for their data; they do now.
 - Test dependencies: Robolectric and Compose's ui-test, to test the touch, the haptic and the loader on the build machine without an emulator.
+- Released as APK 0.2.192. The owner confirmed on 2026-12-28 that it works on their phone.

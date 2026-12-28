@@ -118,6 +118,8 @@ cp androidApp/build/outputs/apk/debug/androidApp-debug.apk ../dist/nexus-debug.a
 ```
 
 * `:shared:allTests` runs the unit tests. If a test fails, the build stops. Do not install that APK.
+  One of them, `PullRefreshTest`, pulls a real page down and checks the vibration and the logo loader. It uses Robolectric,
+  which runs Android's own code on the server without a phone or an emulator. The first run downloads that code, so it needs internet.
 * The first build takes several minutes. Later builds are much faster.
 * `dist/` is ignored by git.
 

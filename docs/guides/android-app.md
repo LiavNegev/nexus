@@ -109,6 +109,9 @@ If the fingerprint of the downloaded file does not match, the app throws the fil
 
 * **Offline:** the app keeps the last data it loaded. Without a connection, it shows that data
   and says it is offline. Changes need a connection.
+* **Refreshing a page:** pull the page down. The phone gives one short click when you have pulled far
+  enough; let go and the page reloads. The Nexus logo loops over the page until the new data is in
+  (20 seconds at most). If the server does not answer, the last data stays.
 * **Language and direction:** Hebrew shows the app right to left. English shows it left to right.
   Set this in Settings.
 * **Signing out** ends the session of this phone on the server.
@@ -124,6 +127,7 @@ If the fingerprint of the downloaded file does not match, the app throws the fil
 | The address is refused | You typed `http://` for a public address. Use `https://`. |
 | "Does not look like a Nexus server" | The address answered, but it is not Nexus. Check the port. |
 | Sign-in code does not work | Check the time on the phone. Codes need the right time. |
+| No click when pulling down | Turn on touch feedback (touch vibration) in the phone's sound and vibration settings, and turn off battery saver. The app follows those settings. |
 | Data looks old | Pull down to refresh. The note at the top shows when it was loaded. |
 
 More: [../building-the-apk.md](../building-the-apk.md), section 8.
