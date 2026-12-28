@@ -193,7 +193,9 @@ class NutritionUnitsTest {
         // A food deleted since: the numbers alone.
         val gone = itemPick(MealItem(name = "Soup", foodId = "gone", amount = 200.0, unit = "g", calories = 100.0), emptyList(), "en", "i1")
         assertEquals(50.0, gone.first.mealItem(gone.second)!!.per!!.calories)
-        assertEquals(Nutrients(125.0, 2.7), perPortion(listOf(pick.exactTotals(input)!!, gone.first.exactTotals(gone.second)!!), 2.0))
+        val facts = mealFacts(listOf(MealPart(pick.exactTotals(input)!!, gramsOf(input)), MealPart(gone.first.exactTotals(gone.second)!!, gramsOf(gone.second))), 2.0)
+        assertEquals(Nutrients(125.0, 2.7), sumNutrients(listOf(facts.perPortion)))
+        assertEquals(260.0, facts.totalGrams)
     }
 
     @Test fun editingAnEntrySendsOnlyWhatChanged() {
@@ -231,9 +233,182 @@ class NutritionUnitsTest {
         )
         assertEquals(listOf("Bar", "Bread"), favoritePicks(day, "en").map { it.name })
         assertTrue(favoritePicks(day, "en").anyOff())
-        val rows = recentRows(day, listOf(meal), "en")
-        assertEquals(meal, (rows[0] as RecentRow.Meal).meal)
-        assertEquals(300.0, assertNotNull((rows[1] as RecentRow.Food).pick.totals((rows[1] as RecentRow.Food).pick.start)).calories)
-        assertEquals(listOf("snack", "breakfast", "lunch", "snack", "dinner"), listOf(2, 7, 12, 17, 20).map { mealForHour(it) })
+        val rows = recentPicks(day, listOf(meal), "en")
+        assertEquals(meal, rows[0].meal)
+        assertEquals(300.0, assertNotNull(rows[1].totals(rows[1].start)).calories)
+        assertEquals(listOf("Bar", "Bread", "Shakshuka"), favoritePicks(day, "en", listOf(meal.copy(favorite = true), meal.copy(id = "sm2"))).map { it.name })
+    }
+
+    /** Mirrors mealForHour in packages/core/src/nutrition.ts at every edge. */
+    @Test fun offersTheMealClosestToTheHour() {
+        val expected = List(4) { "snack" } + List(7) { "breakfast" } + List(5) { "lunch" } + List(2) { "snack" } + List(5) { "dinner" } + "snack"
+        assertEquals(expected, (0..23).map { mealForHour(it) })
+    }
+
+    // --- meals and recipes as one food (ADR-029) ---
+
+    @Test fun mealFactsUseTheFinalWeightElseTheParts() {
+        val parts = listOf(MealPart(Nutrients(900.0, 30.0, 150.0, 20.0), 300.0), MealPart(Nutrients(100.0, 0.0, 20.0, 1.0), 100.0))
+        val raw = mealFacts(parts, 4.0)
+        assertEquals(listOf<Any?>(400.0, 100.0, true, 0), listOf(raw.totalGrams, raw.portionGrams, raw.weightFromParts, raw.partsWithoutWeight))
+        assertEquals(250.0 to 250.0, raw.per100!!.calories to raw.perPortion.calories)
+        val cooked = mealFacts(parts, 4.0, 1000.0)
+        assertEquals(listOf<Any?>(100.0, 250.0, false), listOf(cooked.per100!!.calories, cooked.portionGrams, cooked.weightFromParts))
+        assertTrue(!cooked.implausibleWeight)
+        assertTrue(mealFacts(parts, 4.0, 100.0).implausibleWeight) // 80 typed for 800
+        val unknown = parts + MealPart(Nutrients(20.0), null)
+        mealFacts(unknown, 4.0).let { assertNull(it.per100); assertNull(it.totalGrams); assertEquals(1, it.partsWithoutWeight); assertEquals(1020.0, it.totals.calories) }
+        assertEquals(102.0, mealFacts(unknown, 4.0, 1000.0).per100!!.calories)
+        assertNull(mealFacts(emptyList(), 0.0).per100)
+    }
+
+    private val soup = SavedMeal(
+        "sm1", "Soup", portions = 4.0, kind = "recipe", totals = Nutrients(1099.0), exactTotals = Nutrients(1098.8, 76.0, 187.0, 3.0),
+        totalGrams = 1200.0, portionGrams = 300.0, per100 = Nutrients(1098.8 / 12, 76.0 / 12, 187.0 / 12, 0.25), finalWeight = 1200.0,
+    )
+
+    @Test fun aMealIsLoggedByPortionsOrGrams() {
+        val pick = hitPick(FoodHit.Meal(soup), "en")
+        assertEquals(listOf("serving", "g", "mg", "kg"), pick.options.map { it.unit })
+        assertEquals("1" to "serving", pick.start.text to pick.start.option.unit)
+        close(274.7, pick.exactTotals(pick.start)!!.calories)
+        close(1098.8, pick.exactTotals(AmountInput.of(4.0, pick.options[0]))!!.calories)
+        val grams = AmountInput("150", pick.options[1])
+        close(1098.8 / 8, pick.exactTotals(grams)!!.calories)
+        assertEquals("300", pick.start.switchTo(pick.options[1]).text)
+        assertTrue(!pick.isFree)
+        assertNull(pick.totals(AmountInput("1001", pick.options[0]))) // more portions than the server takes
+        // Without a weight, or from a server that cannot log grams: portions only.
+        assertEquals(listOf("serving"), mealPick(soup.copy(per100 = null)).options.map { it.unit })
+        assertEquals(275.0, mealPick(SavedMeal("sm2", "Old", portions = 4.0, totals = Nutrients(1099.0), portionGrams = 300.0)).let { it.totals(it.start) }!!.calories)
+    }
+
+    @Test fun recentMealsOpenTheWayTheyWereLogged() {
+        fun recent(unit: String, amount: Double, meal: SavedMeal) =
+            recentPicks(NutritionDay("d", "d", recent = listOf(RecentFood("Soup", unit = unit, lastAmount = amount, savedMealId = "sm1"))), listOf(meal), "en").single().start.let { it.text to it.option.unit }
+        assertEquals("250" to "g", recent("g", 250.0, soup))
+        assertEquals("2" to "serving", recent("unit", 2.0, soup))
+        assertEquals("1" to "serving", recent("g", 250.0, soup.copy(per100 = null)))
+    }
+
+    @Test fun aMealEntryCanBeSwitchedBetweenGramsAndServings() {
+        val e = NutritionEntry("e1", "d", "lunch", name = "Soup", amount = 150.0, unit = "g", servingGrams = 300.0, savedMealId = "sm1", calories = 137.35)
+        val pick = entryPick(e, null, null, "en")
+        assertEquals(listOf("g", "mg", "kg", "serving"), pick.options.map { it.unit })
+        assertEquals(137.0, pick.totals(pick.start)!!.calories)
+        val servings = pick.start.switchTo(pick.options.last())
+        assertEquals("0.5", servings.text)
+        close(137.35, pick.exactTotals(servings)!!.calories)
+        assertEquals(EntryChange(0.5, "unit"), entryChange(e, servings))
+    }
+
+    @Test fun anEntryPreviewsAnotherServingByItsWeight() {
+        val e = NutritionEntry("e1", "d", "lunch", baseFoodId = "b1", name = "לחם", amount = 2.0, unit = "unit", servingKey = "slice", servingGrams = 30.0, calories = 150.0)
+        val pick = entryPick(e, null, bread, "en")
+        assertEquals(150.0, pick.totals(pick.start)!!.calories)
+        close(225.0, pick.exactTotals(pick.start.switchTo(pick.options.first { it.servingKey == "thick" }))!!.calories)
+        close(250.0, pick.exactTotals(AmountInput("100", pick.options.first { it.unit == "g" }))!!.calories)
+        // Logged in grams, changed to a serving.
+        val grams = entryPick(e.copy(unit = "g", amount = 60.0, servingKey = null, servingGrams = null), null, bread, "en")
+        close(112.5, grams.exactTotals(AmountInput("1", grams.options.first { it.servingKey == "thick" }))!!.calories)
+    }
+
+    @Test fun aNewTypedIngredientWithAKnownWeightIsSentInGrams() {
+        val onion = freePick("manual", "Onion", null, Nutrients(44.0), "unit", 1.0, unitKind = "unit", unitWeight = 110.0)
+        val sent = onion.mealItem(AmountInput("2", onion.options.first()))!!
+        assertEquals(listOf<Any?>("g", 220.0, null, null), listOf(sent.unit, sent.amount, sent.unitKind, sent.unitLabel))
+        close(40.0, sent.per!!.calories)
+        // The server knows the weight of one it has, so that stays in units.
+        assertEquals("unit" to 2.0, onion.mealItem(AmountInput("2", onion.options.first()), saved = true)!!.let { it.unit to it.amount })
+        val cube = freePick("manual", "Cube", null, Nutrients(20.0), "unit", 1.0)
+        assertEquals("unit", cube.mealItem(cube.start)!!.unit)
+        assertNull(gramsOf(cube.start))
+    }
+
+    // --- plus and minus ---
+
+    @Test fun plusAndMinusNeverReachZero() {
+        val g = UnitOption("g")
+        assertEquals(listOf(10.0, 25.0, 50.0, 100.0), amountSteps(g))
+        assertEquals("150", AmountInput("100", g).stepped(50.0)!!.text)
+        assertEquals("50", AmountInput("100", g).stepped(-50.0)!!.text)
+        assertNull(AmountInput("100", g).stepped(-100.0))
+        assertNull(AmountInput("30", g).stepped(-50.0))
+        assertEquals("25", AmountInput("", g).stepped(25.0)!!.text) // empty counts as 0
+        assertNull(AmountInput("", g).stepped(-25.0))
+        assertNull(AmountInput("100000", g).stepped(10.0))
+        // No floating point dust: 0.1 + 0.1 + 0.1 kg.
+        val kg = UnitOption("kg")
+        assertEquals(0.3, generateSequence(AmountInput("0.1", kg)) { it.stepped(0.1) }.elementAt(2).value)
+        for (o in listOf(g, kg, UnitOption("mg"), UnitOption("ml"), UnitOption("slice"))) assertTrue(defaultStep(o) in amountSteps(o), o.unit)
+    }
+
+    // --- values being typed ---
+
+    @Test fun switchingTheBasisConvertsAndComesBackExactly() {
+        val food = NutritionFood("f1", "Bread", unit = "g", unitKind = "slice", unitWeight = 30.0, calories = 247.123456789, protein = 100.0 / 11, carbs = 44.0)
+        val state = FoodValuesState(food)
+        assertEquals(food.per, state.per) // untouched: exactly as they were
+        state.switchTo("unit")
+        close(74.1370370367, state.per!!.calories)
+        assertEquals("74.137", state.values.calories.text)
+        assertEquals("slice", state.sentKind)
+        state.switchTo("g")
+        assertEquals(food.per, state.per)
+        // A number typed over per slice is the one converted back; the others are untouched.
+        state.switchTo("unit")
+        state.values.calories.type("90")
+        state.switchTo("g")
+        close(300.0, state.per!!.calories)
+        assertEquals(food.protein, state.per!!.protein)
+        // Another weight in between: what is on screen counts, not what was there before.
+        state.switchTo("unit")
+        state.weightInput = AmountInput("60", UnitOption("g"))
+        state.switchTo("g")
+        close(150.0, state.per!!.calories)
+    }
+
+    @Test fun switchingAsksForAWeightOnlyWhenThereIsSomethingToConvert() {
+        val state = FoodValuesState()
+        assertEquals("g", state.unit) // per 100 g unless chosen otherwise
+        assertTrue(!state.needsWeight("unit"))
+        state.values.calories.type("250")
+        assertTrue(state.needsWeight("unit"))
+        assertTrue(!state.needsWeight("ml"))
+        state.switchTo("ml")
+        assertEquals(250.0, state.per!!.calories)
+        state.weightInput = AmountInput("1.5", UnitOption("kg"))
+        assertEquals(1500.0, state.unitWeight) // read in ml for a drink
+        assertTrue(!state.needsWeight("unit"))
+        state.switchTo("unit")
+        assertEquals(3750.0, state.per!!.calories)
+        assertEquals("", state.values.fat.text) // empty stays empty
+    }
+
+    @Test fun existingFoodsKeepTheirUnits() {
+        val drink = FoodValuesState(NutritionFood("f1", "Drink", unit = "ml", unitWeight = 330.0, calories = 42.0))
+        assertEquals(listOf<Any?>("ml", 330.0, null, null), listOf(drink.unit, drink.unitWeight, drink.sentKind, drink.sentLabel))
+        val bar = FoodValuesState(NutritionFood("f2", "Bar", unit = "unit", unitKind = "unit", unitLabel = "bar", calories = 180.0))
+        assertEquals(listOf<Any?>("unit", "unit", "bar", null), listOf(bar.unit, bar.sentKind, bar.sentLabel, bar.unitWeight))
+        val slice = FoodValuesState(NutritionFood("f3", "Toast", unit = "unit", unitKind = "slice", unitLabel = "פרוסה", calories = 75.0))
+        assertNull(slice.sentLabel)
+        // Too much for 100 g: a wrong weight shows at once.
+        slice.weightInput = AmountInput("3", UnitOption("g"))
+        slice.switchTo("g")
+        assertNull(slice.per)
+        assertTrue(slice.values.implausible("g"))
+    }
+
+    @Test fun aQuickEntryIsOneUnitWithTheTotals() {
+        val values = ValuesState(null)
+        assertNull(quickPick("Cake", values))
+        values.calories.type("350")
+        values.fat.type("12,5")
+        assertNull(quickPick(" ", values))
+        val pick = quickPick(" Cake ", values)!!
+        val e = pick.entry(pick.start, "d", "snack")!!
+        assertEquals(listOf<Any?>("Cake", 1.0, "unit", Nutrients(350.0, 0.0, 0.0, 12.5), false, null, null), listOf(e.name, e.amount, e.unit, e.per, e.saveFood, e.foodId, e.unitKind))
+        values.protein.type("x")
+        assertNull(quickPick("Cake", values))
     }
 }

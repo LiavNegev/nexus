@@ -14,8 +14,8 @@ import io.github.liavnegev.nexus.data.repo.SavedMeal
 import io.github.liavnegev.nexus.data.repo.Serving
 
 /**
- * Any food an amount can be given for: one of the user's own, one of the shared database, or only
- * numbers (typed by hand, or a recent row whose food is gone). [per] is per 100 g/ml or per unit.
+ * Any food an amount can be given for: one of the user's own, one of the shared database, a saved
+ * meal or recipe, an entry being changed, or only numbers (typed by hand, or a recent row whose food is gone). [per] is per 100 g/ml or per unit.
  */
 internal data class FoodPick(
     val key: String,
@@ -27,6 +27,7 @@ internal data class FoodPick(
     val start: AmountInput,
     val own: NutritionFood? = null,
     val base: BaseFood? = null,
+    val meal: SavedMeal? = null,
     val foodId: String? = null,
     val builtinKey: String? = null,
     val unitWeight: Double? = null,
@@ -35,7 +36,7 @@ internal data class FoodPick(
     val unitKind: String? = null,
 ) {
     /** Only numbers: it can be saved to My foods while logging. */
-    val isFree get() = base == null && foodId == null && builtinKey == null
+    val isFree get() = base == null && meal == null && foodId == null && builtinKey == null
 
     /** Values per 100 g/ml or per unit for an amount stored in [wanted]; null when it cannot be computed. */
     fun perIn(wanted: String): Nutrients? = perInUnit(per, unit, unitWeight, wanted)
@@ -44,11 +45,22 @@ internal data class FoodPick(
     fun exactTotals(input: AmountInput): Nutrients? {
         val s = input.stored ?: return null
         base?.let { b -> return baseLog(b, input)?.let { scaleExact(it.per, it.unit, it.amount) } }
-        return perIn(s.unit)?.let { scaleExact(it, s.unit, s.amount) }
+        if (meal != null && s.unit == "unit" && s.amount > MAX_PORTIONS) return null
+        // An entry's other servings weigh something else than the unit its values are for.
+        val grams = input.option.grams?.takeIf { input.option.isCount && it > 0 }
+        if (unit == "unit" && s.unit == "unit" && grams != null && unitWeight != null && unitWeight > 0) return scaleExact(per, unit, s.amount * (grams / unitWeight))
+        return perInUnit(per, unit, grams ?: unitWeight, s.unit)?.let { scaleExact(it, s.unit, s.amount) }
     }
 
     fun totals(input: AmountInput): Nutrients? = exactTotals(input)?.let { sumNutrients(listOf(it)) }
 }
+
+/** The server logs at most this many portions of a meal at once. */
+private const val MAX_PORTIONS = 1000.0
+
+/** What [input] weighs in grams (ml count as grams); null when one unit has no known weight. */
+internal fun gramsOf(input: AmountInput): Double? =
+    input.stored?.let { s -> if (s.unit == "unit") input.option.grams?.takeIf { it > 0 }?.let { it * s.amount } else s.amount }
 
 private fun baseLog(base: BaseFood, input: AmountInput): BaseFoodLog? =
     input.stored?.let { baseFoodLog(base, modeOfUnit(it.unit), it.amount, input.option.servingKey) }
@@ -71,6 +83,16 @@ internal fun basePick(f: BaseFood, language: String, key: String = "s${f.id}"): 
 internal fun hitPick(hit: FoodHit, language: String): FoodPick = when (hit) {
     is FoodHit.Mine -> ownPick(hit.food)
     is FoodHit.Base -> basePick(hit.food, language)
+    is FoodHit.Meal -> mealPick(hit.meal)
+}
+
+/** A saved meal or recipe as one food: by portions, and by grams when it has a known weight. Opens on one portion. */
+internal fun mealPick(m: SavedMeal, key: String = "meal${m.id}"): FoodPick {
+    // An older server sends no values per 100 g and would take grams for a single portion.
+    val weight = m.portionGrams?.takeIf { it > 0 && m.per100 != null }
+    val options = unitOptions("unit", "serving", null, weight)
+    val per = scaleExact(m.exactTotals ?: m.totals, "unit", 1 / (if (m.portions > 0) m.portions else 1.0))
+    return FoodPick(key, m.name, m.emoji, per, "unit", options, AmountInput.of(1.0, options.first()), meal = m, unitWeight = weight, unitKind = "serving")
 }
 
 /** Only numbers. */
@@ -125,9 +147,13 @@ internal fun FoodPick.entry(input: AmountInput, day: String, meal: String, saveF
     )
 }
 
-/** This food as an item of a saved meal. */
-internal fun FoodPick.mealItem(input: AmountInput): MealItemDraft? {
-    val s = input.stored ?: return null
+/**
+ * This food as an item of a saved meal; [saved] = it is in the meal on the server already. The
+ * server takes no unit weight for a typed item, so a new one with a known weight goes in grams.
+ */
+internal fun FoodPick.mealItem(input: AmountInput, saved: Boolean = false): MealItemDraft? {
+    val grams = if (saved || base != null || own != null) null else gramsOf(input)
+    val s = if (grams != null && input.option.isCount) StoredAmount(grams, "g", null) else input.stored ?: return null
     val count = s.unit == "unit"
     if (base != null) return MealItemDraft(name, base.emoji, s.amount, s.unit, if (count) input.option.label else null, null, baseFoodId = base.id, servingKey = if (count) input.option.servingKey else null)
     val per = perIn(s.unit) ?: return null
@@ -158,12 +184,6 @@ internal fun itemPick(i: MealItem, foods: List<NutritionFood>, language: String,
     return pick to pick.start
 }
 
-/** One portion of a meal made of [items] (exact totals each). */
-internal fun perPortion(items: List<Nutrients>, portions: Double): Nutrients {
-    val by = if (portions > 0) portions else 1.0
-    return sumNutrients(listOf(Nutrients(items.sumOf { it.calories } / by, items.sumOf { it.protein } / by, items.sumOf { it.carbs } / by, items.sumOf { it.fat } / by)))
-}
-
 // --- Editing an entry -----------------------------------------------------------------------
 
 /** What an entry's amount can be changed to. [base] adds a base food's servings once it is loaded. */
@@ -174,9 +194,18 @@ internal fun entryOptions(e: NutritionEntry, own: NutritionFood?, base: BaseFood
         val serving = if (e.unit == "unit") listOf(UnitOption("unit", label, e.servingGrams?.takeIf { it > 0 }, e.servingKey)) else emptyList()
         return serving + if (e.unit != "unit" || (e.servingGrams ?: 0.0) > 0) WEIGHT_OPTIONS else emptyList()
     }
-    val kind = if (e.unit == "unit") e.unitKind else own?.unitKind
+    val kind = if (e.unit == "unit") e.unitKind else if (e.savedMealId != null) "serving" else own?.unitKind
     val label = if (e.unit == "unit") localizedOr(e.unitLabel, e.unitLabels, language) else own?.unitLabel
     return unitOptions(e.unit, kind, customLabel(kind, label), e.servingGrams, measure = if (own?.unit == "ml") "ml" else "g")
+}
+
+/** A logged entry as a food whose amount can be changed: its own values, scaled as the server will. */
+internal fun entryPick(e: NutritionEntry, own: NutritionFood?, base: BaseFood?, language: String): FoodPick {
+    val options = entryOptions(e, own, base, language)
+    return FoodPick(
+        "e${e.id}", localizedOr(e.name, e.names, language) ?: e.name, e.emoji, perBasis(Nutrients(e.calories, e.protein, e.carbs, e.fat), e.unit, e.amount), e.unit,
+        options, inputFor(e.amount, e.unit, options, e.servingKey), unitWeight = e.servingGrams, unitKind = e.unitKind,
+    )
 }
 
 /** What to send for an edited entry; everything null = the amount stays exactly as it was. */
@@ -205,23 +234,20 @@ fun matchesFilter(query: String, texts: List<String?>): Boolean {
 }
 
 internal fun FoodPick.filterTexts(): List<String?> =
-    listOf(name, own?.altName, own?.barcode, base?.nameHe, base?.nameEn, base?.brand, base?.barcode)
+    listOf(name, own?.altName, own?.barcode, base?.nameHe, base?.nameEn, base?.brand, base?.barcode) +
+        meal?.items.orEmpty().flatMap { listOf(it.name, it.names?.he, it.names?.en) }
 
-internal fun favoritePicks(data: NutritionDay, language: String): List<FoodPick> =
-    data.foods.filter { it.favorite }.map { ownPick(it, "fm${it.id}") } + data.favorites.map { basePick(it, language, "fs${it.id}") }
+internal fun favoritePicks(data: NutritionDay, language: String, meals: List<SavedMeal> = emptyList()): List<FoodPick> =
+    data.foods.filter { it.favorite }.map { ownPick(it, "fm${it.id}") } + data.favorites.map { basePick(it, language, "fs${it.id}") } +
+        meals.filter { it.favorite }.map { mealPick(it, "fr${it.id}") }
 
-/** A recent row: a food, or a saved meal that still exists. */
-internal sealed interface RecentRow {
-    data class Food(val pick: FoodPick) : RecentRow
-    data class Meal(val meal: SavedMeal) : RecentRow
-}
-
-internal fun recentRows(data: NutritionDay, meals: List<SavedMeal>, language: String): List<RecentRow> = data.recent.mapIndexed { i, r ->
-    r.savedMealId?.let { id -> meals.firstOrNull { it.id == id } }?.let { RecentRow.Meal(it) } ?: RecentRow.Food(recentPick(r, data.foods, language, "r$i"))
+/** What was eaten lately, newest first; a saved meal that still exists opens as that meal. */
+internal fun recentPicks(data: NutritionDay, meals: List<SavedMeal>, language: String): List<FoodPick> = data.recent.mapIndexed { i, r ->
+    val meal = r.savedMealId?.let { id -> meals.firstOrNull { it.id == id } } ?: return@mapIndexed recentPick(r, data.foods, language, "r$i")
+    val pick = mealPick(meal, "r$i")
+    // Logged by weight, and the weight is not known any more: one portion.
+    if (pick.options.any { if (r.unit == "unit") it.isCount else it.unit == r.unit }) pick.copy(start = inputFor(r.lastAmount, r.unit, pick.options)) else pick
 }
 
 /** Whether Open Food Facts' attribution must be on screen. */
 internal fun List<FoodPick>.anyOff(): Boolean = any { it.base?.source == "off" }
-
-/** The meal to offer when none was chosen, by the hour. */
-internal fun mealForHour(hour: Int): String = when (hour) { in 5..10 -> "breakfast"; in 11..15 -> "lunch"; in 18..22 -> "dinner"; else -> "snack" }

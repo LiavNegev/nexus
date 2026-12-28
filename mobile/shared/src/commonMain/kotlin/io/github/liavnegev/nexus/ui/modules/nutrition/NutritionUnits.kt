@@ -1,5 +1,8 @@
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.liavnegev.nexus.data.repo.BaseFood
 import io.github.liavnegev.nexus.data.repo.NutritionFood
 import io.github.liavnegev.nexus.data.repo.Nutrients
@@ -178,14 +181,134 @@ fun inputFor(amount: Double, unit: String, options: List<UnitOption>, servingKey
     return AmountInput.of(amount, option)
 }
 
-/** Quick amounts offered under the amount field; [usual] is the food's own, when it is in this unit. */
+/** Quick amounts under the amount; [usual] is the food's own, when it is in this unit. */
 fun amountPresets(option: UnitOption, usual: Double? = null): List<Double> {
     val base = when {
-        option.isCount -> listOf(0.5, 1.0, 1.5, 2.0, 3.0)
-        option.unit == "ml" -> listOf(100.0, 200.0, 250.0, 330.0)
+        option.isCount -> listOf(0.5, 1.0, 2.0)
+        option.unit == "ml" -> listOf(100.0, 200.0, 330.0)
         option.unit == "kg" -> listOf(0.25, 0.5, 1.0)
         option.unit == "mg" -> listOf(100.0, 250.0, 500.0)
-        else -> listOf(50.0, 100.0, 150.0, 200.0)
+        else -> listOf(100.0, 150.0, 200.0)
     }
-    return (listOfNotNull(usual?.takeIf { it > 0 }) + base).distinct().sorted().take(5)
+    return (listOfNotNull(usual?.takeIf { it > 0 }) + base).distinct().sorted()
 }
+
+/** What one tap on plus or minus can change an amount by. */
+fun amountSteps(option: UnitOption): List<Double> = when {
+    option.isCount -> listOf(0.25, 0.5, 1.0)
+    option.unit == "kg" -> listOf(0.05, 0.1, 0.25, 0.5)
+    option.unit == "mg" -> listOf(10.0, 50.0, 100.0, 500.0)
+    else -> listOf(10.0, 25.0, 50.0, 100.0)
+}
+
+fun defaultStep(option: UnitOption): Double = when {
+    option.isCount -> 1.0
+    option.unit == "kg" -> 0.1
+    option.unit == "mg" -> 50.0
+    else -> 10.0
+}
+
+/** The amount after plus or minus; null when that would be nothing, less than nothing or too much. Empty counts as 0. */
+fun AmountInput.stepped(by: Double): AmountInput? {
+    val next = tidyAmount((exact ?: parseNum(text) ?: 0.0) + by)
+    return if (next > 0) AmountInput.of(next, option).takeIf { it.value != null } else null
+}
+
+// --- The values of a food being typed -------------------------------------------------------
+
+/**
+ * One value as typed. A number the app filled in keeps its exact value behind the rounded text, so
+ * what the person did not touch is sent as it was, also after switching the basis and back.
+ */
+internal class ValueField(start: Double?) {
+    private data class Before(val unit: String, val weight: Double?, val value: Double)
+
+    var text by mutableStateOf(start?.let { inputNumber(it) } ?: "")
+        private set
+    private var exact: Double? = start
+    private var before: Before? = null
+
+    /** Empty counts as 0; null when it is not a number. */
+    val number: Double? get() = if (text.isBlank()) 0.0 else exact ?: parseNum(text)
+
+    fun type(next: String) {
+        if (next == text) return
+        text = next
+        exact = null
+        before = null
+    }
+
+    fun convert(from: String, to: String, weight: Double?) {
+        val value = number
+        if (text.isBlank() || value == null) return
+        val back = before?.takeIf { it.unit == to && it.weight == weight }?.value
+        val next = back ?: perInUnit(Nutrients(value), from, weight, to)?.let { tidyAmount(it.calories) } ?: return
+        before = Before(from, weight, value)
+        exact = next
+        text = inputNumber(next)
+    }
+}
+
+/** The four values as typed. */
+internal class ValuesState(per: Nutrients?) {
+    val calories = ValueField(per?.calories)
+    val protein = ValueField(per?.protein)
+    val carbs = ValueField(per?.carbs)
+    val fat = ValueField(per?.fat)
+    private val all = listOf(calories, protein, carbs, fat)
+
+    private fun numbers(): Nutrients? {
+        if (calories.text.isBlank()) return null
+        return Nutrients(calories.number ?: return null, protein.number ?: return null, carbs.number ?: return null, fat.number ?: return null)
+    }
+
+    /** Null until calories are filled in and every value is a plausible number; empty macros count as 0. */
+    fun per(unit: String): Nutrients? = numbers()?.takeIf { plausiblePer(unit, it) }
+
+    /** Numbers no food has, which the server refuses: worth a word, since saving stays off. */
+    fun implausible(unit: String): Boolean = numbers()?.let { !plausiblePer(unit, it) } ?: false
+
+    /** Whether going from [from] to [to] needs the weight of one unit: only when there is a number to convert. */
+    fun needWeight(from: String, to: String): Boolean = (from == "unit") != (to == "unit") && all.any { (it.number ?: 0.0) > 0 }
+
+    /** Per 100 g to per unit and back; 100 g and 100 ml keep the numbers. */
+    fun convert(from: String, to: String, weight: Double?) = all.forEach { it.convert(from, to, weight) }
+}
+
+/** What a food's values are for: 100 g, 100 ml, or one unit with a name and a weight; and the values. */
+internal class FoodValuesState(food: NutritionFood? = null) {
+    /** g, ml or unit; changed by [switchTo]. */
+    var unit by mutableStateOf(food?.unit ?: "g")
+        private set
+    /** unit, slice or serving; null = never chosen. */
+    var kind by mutableStateOf(food?.unitKind)
+    var label by mutableStateOf(customLabel(food?.unitKind, food?.unitLabel) ?: "")
+    var weightInput by mutableStateOf(food?.unitWeight?.let { inputFor(it, measureOf(food.unit), measureOptions(measureOf(food.unit))) } ?: AmountInput("", UnitOption("g")))
+    val values = ValuesState(food?.per)
+
+    val counted get() = unit == "unit"
+    val measure get() = measureOf(unit)
+    /** The weight in what this food is measured in: "330 g" is read as "330 ml" for a drink. */
+    val weight: AmountInput get() = measureOptions(measure).let { options -> if (options.any { it.id == weightInput.option.id }) weightInput else weightInput.switchTo(options.first()) }
+    val unitWeight: Double? get() = unitWeightOf(weight)
+    val per: Nutrients? get() = values.per(unit)
+    val sentKind: String? get() = if (counted) kind ?: "unit" else kind
+    val sentLabel: String? get() = label.trim().takeIf { it.isNotEmpty() && (kind == null || kind == "unit") }
+    val options get() = unitOptions(unit, sentKind, sentLabel, unitWeight)
+
+    fun needsWeight(to: String): Boolean = unitWeight == null && values.needWeight(unit, to)
+
+    fun switchTo(to: String) {
+        // The weight reads the same in g and ml, so the number stands for both.
+        values.convert(unit, to, unitWeight)
+        unit = to
+    }
+
+    private companion object { fun measureOf(unit: String) = if (unit == "ml") "ml" else "g" }
+}
+
+private const val MAX_UNIT_WEIGHT = 20_000.0
+
+/** Empty is fine: the weight is optional. */
+internal fun unitWeightOk(input: AmountInput): Boolean = input.text.isBlank() || unitWeightOf(input) != null
+internal fun unitWeightOf(input: AmountInput): Double? = input.stored?.amount?.takeIf { it <= MAX_UNIT_WEIGHT }
