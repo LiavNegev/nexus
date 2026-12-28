@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Bottom bar and Settings > Notifications (ui/settings). -->
+<resources>
+    <string name="pref_section">App</string>
+    <string name="pref_save_failed">Could not save, so the previous choice is back. Try again.</string>
+
+    <string name="navbar_title">Bottom bar</string>
+    <string name="navbar_summary">Choose the pages and their order</string>
+    <string name="navbar_hint">Drag to change the order, or use the arrows. The top item is the first one on the right side of the bar. A hidden page still opens from Home.</string>
+    <string name="navbar_restore">Restore default</string>
+    <string name="navbar_drag">%1$s, drag to move</string>
+    <string name="navbar_move_earlier">Move %1$s up</string>
+    <string name="navbar_move_later">Move %1$s down</string>
+    <string name="navbar_show">Show %1$s in the bar</string>
+    <string name="navbar_always_shown">Always shown</string>
+
+    <string name="notifset_summary">Reminders and alerts</string>
+    <string name="notifset_all">Notifications</string>
+    <string name="notifset_all_desc">Turn off to stop everything below, on every device</string>
+    <string name="notifset_phone_blocked">This phone does not let Nexus show notifications</string>
+    <string name="notifset_phone_blocked_ask">Allow it to get the reminders and alerts you choose here.</string>
+    <string name="notifset_phone_blocked_settings">Android no longer asks. Turn notifications on for Nexus in the phone\'s settings.</string>
+    <string name="notifset_allow">Allow notifications</string>
+    <string name="notifset_open_settings">Open the phone\'s settings</string>
+    <string name="notifset_phone_allowed">Notifications are allowed on this phone</string>
+    <string name="notifset_meals">Meal logging</string>
+    <string name="notifset_meals_desc">Only if nothing was logged for the meal yet</string>
+    <string name="notifset_meal_reminder">Reminder for %1$s</string>
+    <string name="notifset_change_time">%1$s, change the time</string>
+    <string name="notifset_no_reminder">No reminder</string>
+    <string name="notifset_calendar">Calendar events</string>
+    <string name="notifset_calendar_desc">All-day events have no reminder</string>
+    <string name="notifset_lead">When</string>
+    <string name="notifset_lead_start">When it starts</string>
+    <string name="notifset_lead_minutes">%1$d minutes before</string>
+    <string name="notifset_lead_hour">An hour before</string>
+    <string name="notifset_lead_hours">%1$d hours before</string>
+    <string name="notifset_lead_day">A day before</string>
+    <string name="notifset_lead_days">%1$d days before</string>
+    <string name="notifset_lead_week">A week before</string>
+    <string name="notifset_tasks">Tasks</string>
+    <string name="notifset_tasks_desc">Google tasks have a date but no time, so choose when to be reminded</string>
+    <string name="notifset_lead_due">On the due date</string>
+    <string name="notifset_time">Time</string>
+    <string name="notifset_server">Server</string>
+    <string name="notifset_containers">A container is down</string>
+    <string name="notifset_disk">A disk is almost full</string>
+    <string name="notifset_printer">3D printer</string>
+    <string name="notifset_print_finished">Print finished</string>
+    <string name="notifset_print_failed">Print failed</string>
+    <string name="notifset_reason_admin_only">Only administrators get these</string>
+    <string name="notifset_reason_google_not_connected">Google is not connected. Connect it on the Calendar page.</string>
+    <string name="notifset_reason_printer_not_connected">No printer is connected. Connect it on the Printer page.</string>
+    <string name="notifset_reason_other">Not available now</string>
+    <string name="notifset_delay_title">How soon they arrive</string>
+    <string name="notifset_delay_reminders">Meal, calendar and task reminders are set on this phone and arrive close to their time, even without a connection.</string>
+    <string name="notifset_delay_alerts">Server and printer alerts can arrive about 15 minutes late while the app is closed, and later when Android saves battery.</string>
+</resources>

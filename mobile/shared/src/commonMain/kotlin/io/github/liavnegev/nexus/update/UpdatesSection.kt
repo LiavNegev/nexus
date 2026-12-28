@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +18,7 @@ import io.github.liavnegev.nexus.ui.SettingsCard
 import io.github.liavnegev.nexus.ui.kit.MutedText
 import io.github.liavnegev.nexus.ui.kit.NxButton
 import io.github.liavnegev.nexus.ui.kit.NxButtonVariant
+import io.github.liavnegev.nexus.ui.kit.NxSwitch
 import org.jetbrains.compose.resources.stringResource
 
 /** The "Updates" card for Settings: installed version, check, download + install, automatic-check switch. */
@@ -85,10 +84,7 @@ fun UpdatesSection(
                     color = p.muted,
                 )
             }
-            Switch(
-                checked = state.autoCheck, onCheckedChange = onToggleAuto,
-                colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.accentFg, uncheckedTrackColor = p.surface2, uncheckedThumbColor = p.muted, uncheckedBorderColor = p.border),
-            )
+            NxSwitch(state.autoCheck, onToggleAuto)
         }
     }
 }

@@ -30,8 +30,9 @@ import io.github.liavnegev.nexus.data.UnauthorizedException
 import io.github.liavnegev.nexus.data.repo.Ago
 import io.github.liavnegev.nexus.data.repo.NotificationsRepository
 import io.github.liavnegev.nexus.data.repo.agoOf
-import io.github.liavnegev.nexus.data.repo.paramCount
-import io.github.liavnegev.nexus.data.repo.paramText
+import io.github.liavnegev.nexus.notify.noticeLine
+import io.github.liavnegev.nexus.notify.noticeText
+import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.ui.Led
@@ -124,37 +125,5 @@ private fun agoText(iso: String): String {
 
 /** The sentence of a notification; a kind this app does not know is shown as its raw key (as the web does). */
 @Composable
-private fun notificationText(n: Notification): String {
-    val p = n.params
-    val name = paramText(p, "name")
-    val names = paramText(p, "names")
-    val count = paramCount(p)
-    return when (n.kind) {
-        "system.welcome" -> stringResource(Res.string.notif_system_welcome)
-        "server.containerExited" -> stringResource(Res.string.notif_server_container_exited, name, paramText(p, "code"))
-        "server.containerOom" -> stringResource(Res.string.notif_server_container_oom, name)
-        "server.containerRestartLoop" -> stringResource(Res.string.notif_server_container_restart_loop, name, count)
-        "server.containerUnhealthy" -> stringResource(Res.string.notif_server_container_unhealthy, name)
-        "server.diskNotMounted" -> stringResource(Res.string.notif_server_disk_not_mounted, paramText(p, "label"))
-        "server.diskFull" -> stringResource(Res.string.notif_server_disk_full, paramText(p, "label"), paramText(p, "pct"))
-        "server.imageUpdates" -> if (count == 1) stringResource(Res.string.notif_server_image_updates_one, names) else stringResource(Res.string.notif_server_image_updates_other, count, names)
-        "shopping.itemsDue" -> if (count == 1) stringResource(Res.string.notif_shopping_items_due_one, names) else stringResource(Res.string.notif_shopping_items_due_other, count, names)
-        "finance.syncFailed" -> stringResource(Res.string.notif_finance_sync_failed, name)
-        "apps.installDone" -> stringResource(Res.string.notif_apps_install_done, name)
-        "apps.updateDone" -> stringResource(Res.string.notif_apps_update_done, name)
-        "apps.uninstallDone" -> stringResource(Res.string.notif_apps_uninstall_done, name)
-        "apps.jobFailed" -> stringResource(
-            when (paramText(p, "action")) {
-                "install" -> Res.string.notif_apps_job_failed_install
-                "update" -> Res.string.notif_apps_job_failed_update
-                "uninstall" -> Res.string.notif_apps_job_failed_uninstall
-                "start" -> Res.string.notif_apps_job_failed_start
-                "stop" -> Res.string.notif_apps_job_failed_stop
-                "restart" -> Res.string.notif_apps_job_failed_restart
-                else -> Res.string.notif_apps_job_failed_other
-            },
-            name,
-        )
-        else -> n.kind
-    }
-}
+private fun notificationText(n: Notification): String =
+    noticeLine(n.kind, n.params, LocalDisplayPrefs.current, Clock.System.now())?.let { noticeText(it) } ?: n.kind

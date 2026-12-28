@@ -13,7 +13,7 @@ ExternalLink Eye EyeOff House Landmark Languages LayoutDashboard LineChart ListC
 Menu Minus Monitor Moon MoreVertical Pause Pencil PencilLine Play Plus Printer RefreshCw Repeat RotateCw Search Server
 Settings Settings2 Share2 ShieldCheck ShoppingCart Sparkles Square Star Store Sun Target Trash2 TriangleAlert Unplug
 UserRound Users UtensilsCrossed Wallet X Camera Thermometer Lightbulb Power Wifi WifiOff Download Upload Filter
-CalendarPlus Clock Tag Inbox Mail KeyRound Smartphone Info ScanBarcode Flashlight FlashlightOff`.split(/\s+/).filter(Boolean);
+CalendarPlus Clock Tag Inbox Mail KeyRound Smartphone Info ScanBarcode Flashlight FlashlightOff GripVertical`.split(/\s+/).filter(Boolean);
 
 // Also drawn filled, as <name>Filled (a starred food).
 const FILLED = ["Star"];

@@ -5,12 +5,13 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import io.github.liavnegev.nexus.notify.NoticeWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** Receives FCM: a new token is registered with the server, an `app_update` message triggers a check. */
+/** Receives FCM: a new token is registered with the server, an `app_update` or `notification` message triggers a check. */
 class NexusMessagingService : FirebaseMessagingService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -23,6 +24,8 @@ class NexusMessagingService : FirebaseMessagingService() {
         if (message.data["type"] == "app_update" && UpdateServices.get(this).autoCheckEnabled()) {
             UpdateWorker.checkNow(applicationContext)
         }
+        // The message says only that there is something new; what it is comes from the server, over our own connection.
+        if (message.data["type"] == "notification") NoticeWorker.checkNow(applicationContext)
     }
 }
 

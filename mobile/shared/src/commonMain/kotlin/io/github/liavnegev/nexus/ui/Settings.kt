@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,6 +20,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -31,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -95,7 +99,7 @@ fun SettingsScreen(
     val user = me?.data?.user
 
     Column(Modifier.fillMaxSize()) {
-        PageTopBar(stringResource(Res.string.settings_title), onBack = { app.back() }, titleModifier = Modifier.refreshAction(app))
+        PageTopBar(stringResource(Res.string.settings_title), onBack = if (app.backStack.size > 2) ({ app.back() }) else null, titleModifier = Modifier.refreshAction(app))
         PullRefresh(app, Modifier.weight(1f)) {
         OnAppRefresh { me?.refresh(); app.recheckServers() }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
@@ -128,6 +132,13 @@ fun SettingsScreen(
                 )
             }
             if (repo != null && user != null) DisplayCard(app)
+
+            // An older server has neither page (404).
+            app.navBar?.takeIf { it.supported != false && it.value != null }?.let {
+                SectionHeader(stringResource(Res.string.pref_section))
+                LinkCard(Lucide.GripVertical, stringResource(Res.string.navbar_title), stringResource(Res.string.navbar_summary)) { app.navigate(io.github.liavnegev.nexus.Screen.BottomBarSettings) }
+                LinkCard(Lucide.Bell, stringResource(Res.string.module_notifications), stringResource(Res.string.notifset_summary)) { app.navigate(io.github.liavnegev.nexus.Screen.NotificationSettings) }
+            }
 
             if (repo != null && app.isAdmin) {
                 SectionHeader(stringResource(Res.string.settings_section_registration))
@@ -432,6 +443,23 @@ private fun RegistrationCard(app: AppController) {
 }
 
 // ------------------------------------------------------------------ pieces
+
+/** A card that opens a page of its own. */
+@Composable
+private fun LinkCard(icon: ImageVector, title: String, description: String, onClick: () -> Unit) {
+    val p = nexusPalette()
+    NxCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
+            Icon(icon, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = NexusType.cardTitle(title), color = p.text)
+                MutedText(description)
+            }
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            Icon(if (rtl) Lucide.ChevronLeft else Lucide.ChevronRight, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
+        }
+    }
+}
 
 /** A settings section card: the web card with its title in the card-title style. */
 @Composable

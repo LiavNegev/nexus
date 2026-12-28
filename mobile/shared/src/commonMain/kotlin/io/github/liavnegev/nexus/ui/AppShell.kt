@@ -51,6 +51,7 @@ import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.Screen
 import io.github.liavnegev.nexus.api.models.Module
 import io.github.liavnegev.nexus.data.LanguageChoice
+import io.github.liavnegev.nexus.notify.ServerNotice
 import io.github.liavnegev.nexus.data.ThemeChoice
 import io.github.liavnegev.nexus.data.repo.NotificationsRepository
 import io.github.liavnegev.nexus.resources.Res
@@ -134,7 +135,6 @@ class TabBarState {
     val scroll = ScrollState(0)
     /** The tab the bar last scrolled to; it follows a change of page, not a rebuild. */
     internal var followed = -1
-    internal var active: List<Module>? = null
 }
 
 /** Wraps every signed-in screen: the pages above (swiped sideways, ui/TabSwipe.kt), the tab bar below. */
@@ -148,6 +148,8 @@ fun SignedInFrame(app: AppController, bar: TabBarState, page: @Composable (Scree
     val notifications = remember(repo) { repo?.let { r -> RemoteState(scope) { NotificationsRepository(r).list() } } }
     shell.refreshUnread = { notifications?.refresh() }
     LaunchedEffect(repo) { modules?.refresh() }
+    // The bar may have been arranged on the web meanwhile.
+    LaunchedEffect(app.navBar, app.refreshTick) { app.navBar?.refresh() }
     // The bell asks again every minute and whenever the page changes or refreshes, like the web's poll.
     LaunchedEffect(notifications, app.screen, app.refreshTick) {
         while (notifications != null) {
@@ -156,9 +158,12 @@ fun SignedInFrame(app: AppController, bar: TabBarState, page: @Composable (Scree
         }
     }
     shell.unread = notifications?.data?.unread ?: shell.unread
+    LaunchedEffect(notifications?.data) {
+        notifications?.data?.let { d -> app.notices?.onList(d.notifications.map { ServerNotice(it.id, it.kind, it.params, it.link, it.readAt, it.createdAt, it.key) }) }
+    }
 
-    modules?.data?.let { data -> bar.active = data.modules.filter { it.status == Module.Status.ACTIVE } }
-    val tabs = remember(bar.active, app.isAdmin) { tabScreens(bar.active?.map { it.id }, app.isAdmin) }
+    LaunchedEffect(modules?.data) { modules?.data?.let { data -> app.activeModules = data.modules.filter { it.status == Module.Status.ACTIVE }.map { it.id } } }
+    val tabs = app.tabs
     CompositionLocalProvider(LocalShell provides shell) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -184,6 +189,7 @@ private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Screen
     // A container's or a shared item's page belongs to its module's tab.
     val index = when (val s = app.screen) {
         is Screen.Module -> tabs.indexOf(Screen.Module(s.destination))
+        Screen.BottomBarSettings, Screen.NotificationSettings -> tabs.indexOf(Screen.Settings)
         else -> tabs.indexOf(s)
     }
     val navLabel = stringResource(Res.string.shell_main_nav)
@@ -227,6 +233,7 @@ private fun BottomTabBar(app: AppController, bar: TabBarState, tabs: List<Screen
                     tabs.forEachIndexed { i, tab ->
                         val (icon, label) = when (tab) {
                             is Screen.Module -> destinationIcon(tab.destination) to stringResource(destinationLabel(tab.destination))
+                            Screen.Settings -> Lucide.Settings to stringResource(Res.string.settings_title)
                             else -> Lucide.LayoutDashboard to stringResource(Res.string.home_title)
                         }
                         TabButton(icon, label, selected = i == index, lit = i == lit, width = tabWidth) { app.openTab(tab) }
