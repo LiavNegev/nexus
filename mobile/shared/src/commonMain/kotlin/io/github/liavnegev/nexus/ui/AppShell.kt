@@ -167,7 +167,7 @@ fun SignedInFrame(app: AppController, bar: TabBarState, page: @Composable (Scree
     CompositionLocalProvider(LocalShell provides shell) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                SwipePages(app, swipe, tabs, page)
+                SwipePages(app, swipe, pagesToSwipe(tabs, app.screen), page)
                 // Every screen loads hidden under the startup splash (ui/Splash.kt).
                 if (app.launching) PreloadScreens(app)
             }

@@ -20,15 +20,17 @@ import kotlin.time.Instant
 /** A sentence before it has a language, so the notifications page and the phone's shade share one list of kinds. */
 data class NoticeLine(val text: StringResource, val args: List<Any> = emptyList())
 
+// An argument can itself be a translated text: Google allows events and tasks without a title.
 @Composable
-fun noticeText(line: NoticeLine): String = stringResource(line.text, *line.args.toTypedArray())
-suspend fun noticeString(line: NoticeLine): String = getString(line.text, *line.args.toTypedArray())
+fun noticeText(line: NoticeLine): String = stringResource(line.text, *line.args.map { if (it is StringResource) stringResource(it) else it }.toTypedArray())
+suspend fun noticeString(line: NoticeLine): String = getString(line.text, *line.args.map { if (it is StringResource) getString(it) else it }.toTypedArray())
 
 /** The whole notification in one sentence. Null = a kind this version does not know. */
 fun noticeLine(kind: String, params: Map<String, JsonElement>, display: DisplayPrefs, now: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): NoticeLine? {
     val name = paramText(params, "name")
     val names = paramText(params, "names")
     val title = paramText(params, "title")
+    val task: Any = title.ifEmpty { null } ?: Res.string.notif_unnamed_task
     val count = paramCount(params)
     return when (kind) {
         "system.welcome" -> NoticeLine(Res.string.notif_system_welcome)
@@ -58,15 +60,15 @@ fun noticeLine(kind: String, params: Map<String, JsonElement>, display: DisplayP
         )
         "nutrition.mealReminder" -> mealTitle(params)
         "calendar.eventSoon" -> eventTime(params, display, now, zone)?.let { t ->
-            NoticeLine(if (t.day == EventDay.Today) Res.string.notif_event_line else Res.string.notif_event_line_date, listOf(title, if (t.day == EventDay.Today) t.clock else t.dateTime))
+            NoticeLine(if (t.day == EventDay.Today) Res.string.notif_event_line else Res.string.notif_event_line_date, listOf(title.ifEmpty { null } ?: Res.string.notif_unnamed_event, if (t.day == EventDay.Today) t.clock else t.dateTime))
         }
         "tasks.due" -> when (val days = paramCount(params, "daysBefore")) {
-            0 -> NoticeLine(Res.string.notif_task_line_today, listOf(title))
-            1 -> NoticeLine(Res.string.notif_task_line_tomorrow, listOf(title))
-            else -> NoticeLine(Res.string.notif_task_line_days, listOf(days, title))
+            0 -> NoticeLine(Res.string.notif_task_line_today, listOf(task))
+            1 -> NoticeLine(Res.string.notif_task_line_tomorrow, listOf(task))
+            else -> NoticeLine(Res.string.notif_task_line_days, listOf(days, task))
         }
-        "printer.finished" -> if (name.isEmpty()) NoticeLine(Res.string.notif_printer_finished_anon) else NoticeLine(Res.string.notif_printer_finished, listOf(name))
-        "printer.failed" -> if (name.isEmpty()) NoticeLine(Res.string.notif_printer_failed_anon) else NoticeLine(Res.string.notif_printer_failed, listOf(name))
+        "printer.finished" -> NoticeLine(Res.string.notif_printer_finished, listOf(name.ifEmpty { null } ?: Res.string.notif_unnamed_print))
+        "printer.failed" -> NoticeLine(Res.string.notif_printer_failed, listOf(name.ifEmpty { null } ?: Res.string.notif_unnamed_print))
         else -> null
     }
 }
@@ -83,13 +85,13 @@ fun shadeText(kind: String, params: Map<String, JsonElement>, display: DisplayPr
     when (kind) {
         "nutrition.mealReminder" -> return ShadeText(NoticeTitle.Line(mealTitle(params)), NoticeLine(Res.string.notif_meal_text))
         "calendar.eventSoon" -> eventTime(params, display, now, zone)?.let { t ->
-            return ShadeText(NoticeTitle.Plain(title), when (t.day) {
+            return ShadeText(named(title, Res.string.notif_unnamed_event), when (t.day) {
                 EventDay.Today -> NoticeLine(Res.string.notif_event_text, listOf(t.clock))
                 EventDay.Tomorrow -> NoticeLine(Res.string.notif_event_text_tomorrow, listOf(t.clock))
                 EventDay.Other -> NoticeLine(Res.string.notif_event_text_date, listOf(t.dateTime))
             })
         }
-        "tasks.due" -> return ShadeText(NoticeTitle.Plain(title), when (val days = paramCount(params, "daysBefore")) {
+        "tasks.due" -> return ShadeText(named(title, Res.string.notif_unnamed_task), when (val days = paramCount(params, "daysBefore")) {
             0 -> NoticeLine(Res.string.notif_task_text_today)
             1 -> NoticeLine(Res.string.notif_task_text_tomorrow)
             else -> NoticeLine(Res.string.notif_task_text_days, listOf(days))
@@ -111,6 +113,8 @@ fun shadeText(kind: String, params: Map<String, JsonElement>, display: DisplayPr
         noticeLine(kind, params, display, now, zone) ?: NoticeLine(Res.string.notif_unknown),
     )
 }
+
+private fun named(title: String, unnamed: StringResource): NoticeTitle = if (title.isEmpty()) NoticeTitle.Line(NoticeLine(unnamed)) else NoticeTitle.Plain(title)
 
 /** Texts ready to show, in the language the app's resources use now. */
 suspend fun shadeStrings(notice: Notice, display: DisplayPrefs, now: Instant): Pair<String, String> {

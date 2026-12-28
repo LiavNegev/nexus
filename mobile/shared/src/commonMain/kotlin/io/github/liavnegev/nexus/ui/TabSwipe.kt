@@ -104,6 +104,13 @@ internal fun tabScreens(bar: NavBar?, active: List<String>?, isAdmin: Boolean): 
 internal fun swipeIndex(tabs: List<Screen>, backStack: List<Screen>): Int =
     if (backStack.size > 2 || backStack.firstOrNull() != Screen.Home) -1 else tabs.indexOf(backStack.last())
 
+/**
+ * The pages a swipe moves over: the tabs. On a Home hidden from the bar (Back still ends there) it
+ * is the page before the first tab, or a sideways swipe there would count as a tap on a card.
+ */
+internal fun pagesToSwipe(tabs: List<Screen>, current: Screen): List<Screen> =
+    if (current == Screen.Home && Screen.Home !in tabs) listOf<Screen>(Screen.Home) + tabs else tabs
+
 /** Which neighbour a sideways move shows: right (positive) = the next tab, which is on the left. */
 internal fun tabStep(dx: Float): Int = sign(dx).toInt()
 

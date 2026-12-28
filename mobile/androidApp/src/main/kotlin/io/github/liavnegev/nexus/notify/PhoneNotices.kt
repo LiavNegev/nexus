@@ -44,11 +44,6 @@ class PhoneNotices(context: Context) : NoticePlatform {
         val channel = NoticeChannel.of(notice.kind)
         ensureChannel(channel)
         val (title, text) = shadeStrings(notice, controller.displayPrefs, Instant.fromEpochMilliseconds(System.currentTimeMillis()))
-        // Only the page to open travels in the intent. The action makes each notification's intent its own.
-        val open = Intent(app, MainActivity::class.java).setAction("$ACTION_OPEN:${notice.tag}")
-            .putExtra(EXTRA_OPEN, true).putExtra(EXTRA_PATH, notice.link)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val tap = PendingIntent.getActivity(app, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val reminder = channel == NoticeChannel.REMINDERS
         val built = NotificationCompat.Builder(app, channel.id)
             .setSmallIcon(R.drawable.ic_notification)
@@ -57,15 +52,51 @@ class PhoneNotices(context: Context) : NoticePlatform {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setWhen(notice.atMs).setShowWhen(true)
             .setCategory(if (reminder) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
-            .setContentIntent(tap)
+            .setContentIntent(opens(notice.tag, notice.link))
             .setAutoCancel(true)
+            .setGroup(channel.id)
             .build()
+        val others = activeTags(channel.id) - notice.tag
         manager.notify(notice.tag, NOTIFICATION_ID, built)
+        if (others.isNotEmpty()) showSummary(channel)
     }
 
-    override fun dismiss(tag: String) = manager.cancel(tag, NOTIFICATION_ID)
+    /**
+     * Several of one channel fold into one row. Without a summary of our own Android makes one, and
+     * a tap on it only opens the app where it was left; ours opens the notifications page.
+     */
+    private suspend fun showSummary(channel: NoticeChannel) = manager.notify(
+        channel.id, SUMMARY_ID,
+        NotificationCompat.Builder(app, channel.id)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(channel.name())
+            .setContentIntent(opens(channel.id, null))
+            .setAutoCancel(true)
+            .setGroup(channel.id).setGroupSummary(true)
+            // It never makes a sound of its own.
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .build(),
+    )
 
-    override fun dismissAll() = manager.activeNotifications.filter { it.id == NOTIFICATION_ID }.forEach { manager.cancel(it.tag, it.id) }
+    /** Only the page to open travels in the intent (null = the list). The action makes each intent its own. */
+    private fun opens(tag: String, path: String?): PendingIntent {
+        val open = Intent(app, MainActivity::class.java).setAction("$ACTION_OPEN:$tag")
+            .putExtra(EXTRA_OPEN, true).putExtra(EXTRA_PATH, path)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(app, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun activeTags(group: String): Set<String> =
+        manager.activeNotifications.filter { it.id == NOTIFICATION_ID && it.notification.group == group }.mapNotNullTo(mutableSetOf()) { it.tag }
+
+    override fun dismiss(tag: String) {
+        val group = manager.activeNotifications.firstOrNull { it.id == NOTIFICATION_ID && it.tag == tag }?.notification?.group ?: return
+        // A summary with nothing left under it would stay as an empty row.
+        if ((activeTags(group) - tag).isEmpty()) manager.cancel(group, SUMMARY_ID)
+        manager.cancel(tag, NOTIFICATION_ID)
+    }
+
+    override fun dismissAll() = manager.activeNotifications.filter { it.id == NOTIFICATION_ID || it.id == SUMMARY_ID }.forEach { manager.cancel(it.tag, it.id) }
 
     override fun setWake(atMs: Long?) {
         val whileIdle = ring(REQUEST_IDLE)
@@ -97,6 +128,8 @@ class PhoneNotices(context: Context) : NoticePlatform {
         private const val ACTION_OPEN = "io.github.liavnegev.nexus.OPEN"
         /** Every notification has the same id and its own tag. */
         private const val NOTIFICATION_ID = 4301
+        /** The row that several of one channel fold into; its tag is the channel. */
+        private const val SUMMARY_ID = 4304
         private const val REQUEST_IDLE = 4302
         private const val REQUEST_WINDOW = 4303
         /** The shortest window Android accepts. */

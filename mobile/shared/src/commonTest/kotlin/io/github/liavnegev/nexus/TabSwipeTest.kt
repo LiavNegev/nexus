@@ -51,6 +51,9 @@ class TabSwipeTest {
         assertEquals(-1, swipeIndex(mine, listOf(Screen.Home)))
         assertEquals(-1, swipeIndex(mine, listOf(Screen.Home, page(Destination.TASKS))))
         assertEquals(0, swipeIndex(mine, listOf(Screen.Home, page(Destination.CALENDAR))))
+        // From the hidden Home the first tab is one swipe away; from the first tab nothing is before it.
+        assertEquals(listOf(Screen.Home, page(Destination.CALENDAR)), pagesToSwipe(mine, Screen.Home).take(2))
+        assertEquals(mine, pagesToSwipe(mine, page(Destination.CALENDAR)))
     }
 
     @Test fun onlyTheBarsOwnPagesSwipe() {

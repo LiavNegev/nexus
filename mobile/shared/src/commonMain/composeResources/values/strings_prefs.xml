@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings > Bottom bar and Settings > Notifications (ui/settings). -->
 <resources>
-    <string name="pref_section">App</string>
     <string name="pref_save_failed">Could not save, so the previous choice is back. Try again.</string>
 
     <string name="navbar_title">Bottom bar</string>
@@ -24,13 +23,13 @@
     <string name="notifset_open_settings">Open the phone\'s settings</string>
     <string name="notifset_phone_allowed">Notifications are allowed on this phone</string>
     <string name="notifset_meals">Meal logging</string>
-    <string name="notifset_meals_desc">Only if nothing was logged for the meal yet</string>
+    <string name="notifset_meals_desc">A reminder at a time you choose, unless that meal is already logged that day.</string>
     <string name="notifset_meal_reminder">Reminder for %1$s</string>
     <string name="notifset_change_time">%1$s, change the time</string>
     <string name="notifset_no_reminder">No reminder</string>
     <string name="notifset_calendar">Calendar events</string>
-    <string name="notifset_calendar_desc">All-day events have no reminder</string>
-    <string name="notifset_lead">When</string>
+    <string name="notifset_calendar_desc">Before events in the calendars you show in Nexus. Not for all-day events.</string>
+    <string name="notifset_lead">Remind me</string>
     <string name="notifset_lead_start">When it starts</string>
     <string name="notifset_lead_minutes">%1$d minutes before</string>
     <string name="notifset_lead_hour">An hour before</string>
@@ -39,20 +38,27 @@
     <string name="notifset_lead_days">%1$d days before</string>
     <string name="notifset_lead_week">A week before</string>
     <string name="notifset_tasks">Tasks</string>
-    <string name="notifset_tasks_desc">Google tasks have a date but no time, so choose when to be reminded</string>
+    <string name="notifset_tasks_desc">For open tasks in Google Tasks that have a due date.</string>
     <string name="notifset_lead_due">On the due date</string>
     <string name="notifset_time">Time</string>
     <string name="notifset_server">Server</string>
-    <string name="notifset_containers">A container is down</string>
-    <string name="notifset_disk">A disk is almost full</string>
+    <string name="notifset_containers">Container down</string>
+    <string name="notifset_disk">Disk almost full</string>
     <string name="notifset_printer">3D printer</string>
     <string name="notifset_print_finished">Print finished</string>
     <string name="notifset_print_failed">Print failed</string>
-    <string name="notifset_reason_admin_only">Only administrators get these</string>
-    <string name="notifset_reason_google_not_connected">Google is not connected. Connect it on the Calendar page.</string>
-    <string name="notifset_reason_printer_not_connected">No printer is connected. Connect it on the Printer page.</string>
+    <string name="notifset_reason_admin_only">Only for admins of this panel.</string>
+    <string name="notifset_reason_google_not_connected">Not available: Google is not connected. Connect it on the Calendar page.</string>
+    <string name="notifset_reason_printer_not_connected">Not available: no printer is connected. Connect it on the Printer page.</string>
     <string name="notifset_reason_other">Not available now</string>
     <string name="notifset_delay_title">How soon they arrive</string>
     <string name="notifset_delay_reminders">Meal, calendar and task reminders are set on this phone and arrive close to their time, even without a connection.</string>
     <string name="notifset_delay_alerts">Server and printer alerts can arrive about 15 minutes late while the app is closed, and later when Android saves battery.</string>
+    <string name="notifset_containers_desc">When a container crashes, keeps restarting or fails its health check.</string>
+    <string name="notifset_disk_desc">When a disk passes 90%, or was not mounted.</string>
+    <string name="notifset_print_finished_desc">When a print is done.</string>
+    <string name="notifset_print_failed_desc">When a print stops because of a problem, not when you cancel it.</string>
+    <string name="notifset_task_note">Google Tasks keeps only a due date, without a time. That is why you choose the time of day here.</string>
+    <string name="notifset_lead_two_hours">Two hours before</string>
+    <string name="notifset_lead_two_days">2 days before</string>
 </resources>

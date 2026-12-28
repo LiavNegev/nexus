@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings > Bottom bar and Settings > Notifications (ui/settings). -->
 <resources>
-    <string name="pref_section">אפליקציה</string>
     <string name="pref_save_failed">השמירה נכשלה, לכן הבחירה הקודמת חזרה. נסו שוב.</string>
 
-    <string name="navbar_title">הסרגל התחתון</string>
+    <string name="navbar_title">תפריט תחתון</string>
     <string name="navbar_summary">אילו עמודים יופיעו ובאיזה סדר</string>
-    <string name="navbar_hint">גררו כדי לשנות את הסדר, או השתמשו בחצים. הפריט העליון הוא הראשון מימין בסרגל. עמוד מוסתר עדיין נפתח ממסך הבית.</string>
+    <string name="navbar_hint">גררו כדי לשנות את הסדר, או השתמשו בחצים. הפריט העליון הוא הראשון מימין בתפריט. עמוד מוסתר עדיין נפתח ממסך הבית.</string>
     <string name="navbar_restore">שחזור ברירת המחדל</string>
     <string name="navbar_drag">%1$s, גרירה לשינוי המיקום</string>
     <string name="navbar_move_earlier">העברת %1$s למעלה</string>
     <string name="navbar_move_later">העברת %1$s למטה</string>
-    <string name="navbar_show">הצגת %1$s בסרגל</string>
+    <string name="navbar_show">הצגת %1$s בתפריט</string>
     <string name="navbar_always_shown">מוצג תמיד</string>
 
     <string name="notifset_summary">תזכורות והתראות</string>
@@ -24,13 +23,13 @@
     <string name="notifset_open_settings">פתיחת הגדרות הטלפון</string>
     <string name="notifset_phone_allowed">ההתראות מאושרות בטלפון הזה</string>
     <string name="notifset_meals">רישום ארוחות</string>
-    <string name="notifset_meals_desc">רק אם עוד לא נרשם כלום לארוחה</string>
+    <string name="notifset_meals_desc">תזכורת בשעה שבחרת, אלא אם הארוחה כבר נרשמה באותו יום.</string>
     <string name="notifset_meal_reminder">תזכורת לארוחה: %1$s</string>
     <string name="notifset_change_time">%1$s, שינוי השעה</string>
     <string name="notifset_no_reminder">ללא תזכורת</string>
     <string name="notifset_calendar">אירועים ביומן</string>
-    <string name="notifset_calendar_desc">אין תזכורת לאירועים של יום שלם</string>
-    <string name="notifset_lead">מתי</string>
+    <string name="notifset_calendar_desc">לפני אירועים ביומנים שמוצגים בפאנל. לא לאירועים של יום שלם.</string>
+    <string name="notifset_lead">מתי להזכיר</string>
     <string name="notifset_lead_start">כשהאירוע מתחיל</string>
     <string name="notifset_lead_minutes">%1$d דקות לפני</string>
     <string name="notifset_lead_hour">שעה לפני</string>
@@ -39,20 +38,27 @@
     <string name="notifset_lead_days">%1$d ימים לפני</string>
     <string name="notifset_lead_week">שבוע לפני</string>
     <string name="notifset_tasks">משימות</string>
-    <string name="notifset_tasks_desc">למשימות של Google יש תאריך אבל אין שעה, לכן בוחרים כאן מתי להזכיר</string>
-    <string name="notifset_lead_due">ביום היעד</string>
+    <string name="notifset_tasks_desc">למשימות פתוחות ב-Google Tasks שיש להן תאריך יעד.</string>
+    <string name="notifset_lead_due">בתאריך היעד</string>
     <string name="notifset_time">שעה</string>
     <string name="notifset_server">שרת</string>
     <string name="notifset_containers">קונטיינר נפל</string>
-    <string name="notifset_disk">דיסק כמעט מלא</string>
+    <string name="notifset_disk">הדיסק כמעט מלא</string>
     <string name="notifset_printer">מדפסת תלת-ממד</string>
-    <string name="notifset_print_finished">ההדפסה הסתיימה</string>
-    <string name="notifset_print_failed">ההדפסה נכשלה</string>
-    <string name="notifset_reason_admin_only">רק מנהלים מקבלים אותן</string>
-    <string name="notifset_reason_google_not_connected">חשבון Google לא מחובר. אפשר לחבר אותו בעמוד היומן.</string>
-    <string name="notifset_reason_printer_not_connected">אין מדפסת מחוברת. אפשר לחבר אותה בעמוד המדפסת.</string>
+    <string name="notifset_print_finished">הדפסה הסתיימה</string>
+    <string name="notifset_print_failed">הדפסה נכשלה</string>
+    <string name="notifset_reason_admin_only">רק למנהלי הפאנל.</string>
+    <string name="notifset_reason_google_not_connected">לא זמין: חשבון Google לא מחובר. אפשר לחבר אותו בעמוד היומן.</string>
+    <string name="notifset_reason_printer_not_connected">לא זמין: אין מדפסת מחוברת. אפשר לחבר אותה בעמוד המדפסת.</string>
     <string name="notifset_reason_other">לא זמין כרגע</string>
     <string name="notifset_delay_title">כמה מהר הן מגיעות</string>
     <string name="notifset_delay_reminders">תזכורות לארוחות, ליומן ולמשימות נקבעות בטלפון עצמו ומגיעות קרוב לשעה שלהן, גם בלי חיבור.</string>
     <string name="notifset_delay_alerts">התראות מהשרת ומהמדפסת יכולות להגיע באיחור של כ-15 דקות כשהאפליקציה סגורה, ויותר כשאנדרואיד חוסך בסוללה.</string>
+    <string name="notifset_lead_two_hours">שעתיים לפני</string>
+    <string name="notifset_lead_two_days">יומיים לפני</string>
+    <string name="notifset_containers_desc">כשקונטיינר קורס, מופעל מחדש שוב ושוב או נכשל בבדיקת התקינות.</string>
+    <string name="notifset_disk_desc">כשדיסק עובר 90%, או כשהוא לא היה מחובר.</string>
+    <string name="notifset_print_finished_desc">כשהדפסה מוכנה.</string>
+    <string name="notifset_print_failed_desc">כשהדפסה נעצרת בגלל תקלה, לא כשביטלת אותה.</string>
+    <string name="notifset_task_note">ב-Google Tasks נשמר רק תאריך יעד, בלי שעה. לכן בוחרים כאן באיזו שעה ביום להזכיר.</string>
 </resources>

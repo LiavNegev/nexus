@@ -103,6 +103,12 @@ fun SettingsScreen(
         PullRefresh(app, Modifier.weight(1f)) {
         OnAppRefresh { me?.refresh(); app.recheckServers() }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NexusSpace.lg), verticalArrangement = Arrangement.spacedBy(NexusSpace.lg)) {
+            // An older server has neither page (404).
+            app.navBar?.takeIf { it.supported != false && it.value != null }?.let {
+                LinkCard(Lucide.GripVertical, stringResource(Res.string.navbar_title), stringResource(Res.string.navbar_summary)) { app.navigate(io.github.liavnegev.nexus.Screen.BottomBarSettings) }
+                LinkCard(Lucide.Bell, stringResource(Res.string.module_notifications), stringResource(Res.string.notifset_summary)) { app.navigate(io.github.liavnegev.nexus.Screen.NotificationSettings) }
+            }
+
             if (repo != null && me != null && user != null) {
                 SectionHeader(stringResource(Res.string.settings_section_account))
                 ProfileCard(app, user.name, user.username)
@@ -132,13 +138,6 @@ fun SettingsScreen(
                 )
             }
             if (repo != null && user != null) DisplayCard(app)
-
-            // An older server has neither page (404).
-            app.navBar?.takeIf { it.supported != false && it.value != null }?.let {
-                SectionHeader(stringResource(Res.string.pref_section))
-                LinkCard(Lucide.GripVertical, stringResource(Res.string.navbar_title), stringResource(Res.string.navbar_summary)) { app.navigate(io.github.liavnegev.nexus.Screen.BottomBarSettings) }
-                LinkCard(Lucide.Bell, stringResource(Res.string.module_notifications), stringResource(Res.string.notifset_summary)) { app.navigate(io.github.liavnegev.nexus.Screen.NotificationSettings) }
-            }
 
             if (repo != null && app.isAdmin) {
                 SectionHeader(stringResource(Res.string.settings_section_registration))

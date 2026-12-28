@@ -177,16 +177,17 @@ private fun ColumnScope.Choices(settings: NotificationSettings, access: Notifica
             Labeled(Res.string.notifset_time) {
                 TimeButton(prefs.tasks.time, on) { onChange(prefs.copy(tasks = prefs.tasks.copy(time = it))) }
             }
+            MutedText(stringResource(Res.string.notifset_task_note))
         }
     }
 
     SettingsCard(title = stringResource(Res.string.notifset_server)) {
-        type(NoticeType.SERVER_CONTAINERS, Res.string.notifset_containers, null, prefs.serverContainers.enabled) { prefs.copy(serverContainers = TogglePref(it)) }
-        type(NoticeType.SERVER_DISK, Res.string.notifset_disk, null, prefs.serverDisk.enabled) { prefs.copy(serverDisk = TogglePref(it)) }
+        type(NoticeType.SERVER_CONTAINERS, Res.string.notifset_containers, stringResource(Res.string.notifset_containers_desc), prefs.serverContainers.enabled) { prefs.copy(serverContainers = TogglePref(it)) }
+        type(NoticeType.SERVER_DISK, Res.string.notifset_disk, stringResource(Res.string.notifset_disk_desc), prefs.serverDisk.enabled) { prefs.copy(serverDisk = TogglePref(it)) }
     }
     SettingsCard(title = stringResource(Res.string.notifset_printer)) {
-        type(NoticeType.PRINTER_FINISHED, Res.string.notifset_print_finished, null, prefs.printerFinished.enabled) { prefs.copy(printerFinished = TogglePref(it)) }
-        type(NoticeType.PRINTER_FAILED, Res.string.notifset_print_failed, null, prefs.printerFailed.enabled) { prefs.copy(printerFailed = TogglePref(it)) }
+        type(NoticeType.PRINTER_FINISHED, Res.string.notifset_print_finished, stringResource(Res.string.notifset_print_finished_desc), prefs.printerFinished.enabled) { prefs.copy(printerFinished = TogglePref(it)) }
+        type(NoticeType.PRINTER_FAILED, Res.string.notifset_print_failed, stringResource(Res.string.notifset_print_failed_desc), prefs.printerFailed.enabled) { prefs.copy(printerFailed = TogglePref(it)) }
     }
 }
 
@@ -205,6 +206,7 @@ private fun calendarLead(minutes: Int): String = when {
     minutes == 0 -> stringResource(Res.string.notifset_lead_start)
     minutes < 60 -> stringResource(Res.string.notifset_lead_minutes, minutes)
     minutes == 60 -> stringResource(Res.string.notifset_lead_hour)
+    minutes == 120 -> stringResource(Res.string.notifset_lead_two_hours)
     minutes < 1440 -> stringResource(Res.string.notifset_lead_hours, minutes / 60)
     else -> stringResource(Res.string.notifset_lead_day)
 }
@@ -213,6 +215,7 @@ private fun calendarLead(minutes: Int): String = when {
 private fun taskLead(days: Int): String = when (days) {
     0 -> stringResource(Res.string.notifset_lead_due)
     1 -> stringResource(Res.string.notifset_lead_day)
+    2 -> stringResource(Res.string.notifset_lead_two_days)
     7 -> stringResource(Res.string.notifset_lead_week)
     else -> stringResource(Res.string.notifset_lead_days, days)
 }
@@ -253,7 +256,7 @@ private fun MealRow(slot: MealSlot, time: String?, enabled: Boolean, onTime: (St
     )
     val reminder = stringResource(Res.string.notifset_meal_reminder, name)
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-        Text(name, style = MaterialTheme.typography.bodyMedium, color = nexusPalette().text, modifier = Modifier.weight(1f))
+        Text(name, style = MaterialTheme.typography.bodyMedium, color = if (enabled) nexusPalette().text else nexusPalette().muted, modifier = Modifier.weight(1f))
         if (time == null) MutedText(stringResource(Res.string.notifset_no_reminder)) else TimeButton(time, enabled, name, onTime)
         NxSwitch(time != null, onToggle, Modifier.semantics { contentDescription = reminder }, enabled = enabled)
     }
