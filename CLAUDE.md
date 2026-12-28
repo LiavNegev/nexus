@@ -47,6 +47,8 @@ Android app.
   Values under a food are drawn by the shared `Macros` component (web `parts.tsx`; Android `NutritionParts.kt`); the quantity picker is `AmountField large` / `PickAmount`.
 - Notifications (ADR-029, `docs/settings.md`): what is due when is `packages/core/src/reminders.ts` (pure; the worker and `/notifications/upcoming` share it),
   texts are `notification-text.ts` (center and push alike), pushes leave from the worker (`push-outbox.ts`). A new type goes in `preferences.ts` first; check `wants()` before `createNotification`.
+  Android while closed: `notify/NoticeEngine.kt` + `NoticePlan.kt` (pure) decide, `PhoneNotices.kt` shows and sets inexact alarms, `NoticeWorker` asks every 15 min.
+  Bottom bar order and hidden items: `preferences.ts`, `/me/navigation` (web `settings/navigation`, Android `BottomBarSettings.kt`); Settings cannot be hidden.
 - Encryption of stored secrets: `packages/core/src/crypto.ts` (AES-256-GCM, key from
   `APP_ENCRYPTION_KEY`, format `v1:iv:tag:ciphertext`).
 
