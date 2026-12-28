@@ -18,8 +18,8 @@ interface Result {
 
 export const hitId = (hit: FoodHit) => `${hit.kind}:${hit.food.id}`;
 
-async function fetchPage(query: string, offset: number, instanceId: string | null, signal: AbortSignal): Promise<FoodSearchPage> {
-  const params = new URLSearchParams({ q: query, offset: String(offset) });
+async function fetchPage(query: string, offset: number, withMeals: boolean, instanceId: string | null, signal: AbortSignal): Promise<FoodSearchPage> {
+  const params = new URLSearchParams({ q: query, offset: String(offset), ...(withMeals ? { include: "meals" } : {}) });
   const response = await fetch(withInstance(`/api/v1/nutrition/search?${params}`, instanceId), { signal, cache: "no-store" });
   if (!response.ok) throw new Error(String(response.status));
   const page = (await response.json()) as FoodSearchPage;
@@ -27,8 +27,8 @@ async function fetchPage(query: string, offset: number, instanceId: string | nul
   return page;
 }
 
-/** Food search on the server, as the user types. Only the newest query may change the list. */
-export function useFoodSearch(instanceId: string | null) {
+/** Food search on the server, as the user types. Only the newest query may change the list. `withMeals` also finds saved meals and recipes. */
+export function useFoodSearch(instanceId: string | null, withMeals = false) {
   const [query, setQuery] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -41,7 +41,7 @@ export function useFoodSearch(instanceId: string | null) {
     if (!wanted) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetchPage(wanted, 0, instanceId, controller.signal)
+      fetchPage(wanted, 0, withMeals, instanceId, controller.signal)
         .then((page) => {
           if (controller.signal.aborted) return;
           setResult({ query: wanted, attempt, items: page.items, total: page.total, nextOffset: page.nextOffset, error: false });
@@ -55,7 +55,7 @@ export function useFoodSearch(instanceId: string | null) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [wanted, attempt, instanceId]);
+  }, [wanted, attempt, withMeals, instanceId]);
 
   const current = result?.query === wanted && result.attempt === attempt ? result : null;
   const status = !wanted ? ("idle" as const) : !current ? ("loading" as const) : current.error ? ("error" as const) : ("ready" as const);
@@ -66,7 +66,7 @@ export function useFoodSearch(instanceId: string | null) {
     moreRequest.current = controller;
     setMore("loading");
     try {
-      const page = await fetchPage(wanted, current.nextOffset, instanceId, controller.signal);
+      const page = await fetchPage(wanted, current.nextOffset, withMeals, instanceId, controller.signal);
       if (controller.signal.aborted) return setMore("idle");
       setResult((shown) => {
         if (!shown || shown.query !== wanted) return shown;

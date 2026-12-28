@@ -1,11 +1,11 @@
 "use client";
 
-import { addDays, MEALS, scaleNutrients, type Goals, type Nutrients } from "@panel/core/nutrition";
+import { addDays, MEALS, scaleNutrients, sumNutrients, type Goals, type Nutrients } from "@panel/core/nutrition";
 import type { EntryView } from "@panel/core/nutrition-store";
 import type { MealSlot } from "@panel/db/schema";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { AddFoodDialog } from "./add-food-dialog";
@@ -14,8 +14,8 @@ import { chosenOption, toLog, type TypedAmount } from "./amounts";
 import { useBaseFoods } from "./base-food-cache";
 import { amountText, entryText, MACROS, useLang, useNumber } from "./format";
 import { entryAmountPatch, fromEntry, lacksWeight } from "./loggable";
-import { BaseSource, ErrorText, MealSelect, Modal, Totals } from "./parts";
-import type { MutationError, Nutrition } from "./use-nutrition";
+import { BaseSource, ErrorText, Macros, MealSelect, Modal, SHEET, SheetForm, SheetHeader, Totals } from "./parts";
+import { useSubmit, type Nutrition } from "./use-nutrition";
 
 export function DayView({ nutrition, onSetGoals }: { nutrition: Nutrition; onSetGoals: () => void }) {
   const t = useTranslations("nutrition");
@@ -40,7 +40,7 @@ export function DayView({ nutrition, onSetGoals }: { nutrition: Nutrition; onSet
                   {entries.length > 0 && <span className="ms-2 text-sm font-normal text-muted">{t("kcal", { value: Math.round(calories) })}</span>}
                 </h2>
                 {!readOnly && (
-                  <Button variant="ghost" className="h-8 px-2 text-text" onClick={() => setAdding(meal)} aria-label={t("addTo", { meal: t(`meals.${meal}`) })}>
+                  <Button variant="ghost" className="-me-2 h-11 px-3 text-text" onClick={() => setAdding(meal)} aria-label={t("addTo", { meal: t(`meals.${meal}`) })}>
                     <Plus aria-hidden className="size-4" />
                     {t("add")}
                   </Button>
@@ -134,7 +134,7 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
           return (
             <div key={macro.key} className="flex flex-col gap-1.5">
               <div className="flex flex-col text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-1">
-                <span className="font-medium">{t(`macros.${macro.key}`)}</span>
+                <span className={cn("font-medium", macro.text)}>{t(`macros.${macro.key}`)}</span>
                 <span className="text-xs font-mono tabular-nums whitespace-nowrap text-muted sm:text-sm">
                   {/* Isolated left to right, so "33 / 150" never reads as "150 / 33" in Hebrew. */}
                   <bdi dir="ltr">
@@ -157,7 +157,6 @@ function Summary({ isToday, totals, goals, onSetGoals, dimmed }: { isToday: bool
 
 function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
   const t = useTranslations("nutrition");
-  const number = useNumber();
   const text = entryText(entry, useLang());
   return (
     <li>
@@ -169,8 +168,9 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
           <span className="block truncate font-medium">
             <bdi>{text.name}</bdi>
           </span>
-          <span className="block text-xs text-muted">
-            <bdi>{amountText(t, entry.amount, entry.unit, text.unitLabel, entry.unitKind)}</bdi> · {t("macroLine", { protein: number(entry.protein), carbs: number(entry.carbs), fat: number(entry.fat) })}
+          <span className="flex flex-wrap gap-x-2 text-xs text-muted">
+            <bdi>{amountText(t, entry.amount, entry.unit, text.unitLabel, entry.unitKind)}</bdi>
+            <Macros values={entry} />
           </span>
         </span>
         <span className="text-sm font-medium font-mono tabular-nums">{t("kcal", { value: Math.round(entry.calories) })}</span>
@@ -179,63 +179,85 @@ function EntryRow({ entry, onOpen }: { entry: EntryView; onOpen: () => void }) {
   );
 }
 
+/** What an entry gave, and from there how to change it. */
 function EntryDialog({ nutrition, entry, onClose }: { nutrition: Nutrition; entry: EntryView; onClose: () => void }) {
   const t = useTranslations("nutrition");
   const lang = useLang();
+  const number = useNumber();
   const titleId = useId();
   const base = useBaseFoods([entry.baseFoodId], nutrition.instanceId).get(entry.baseFoodId ?? "") ?? null;
   const food = fromEntry(entry, nutrition.data.foods, base, lang);
+  const [editing, setEditing] = useState(false);
   // Null until changed, so a field left alone never re-saves a rounded number.
   const [typed, setTyped] = useState<TypedAmount | null>(null);
   const [meal, setMeal] = useState<MealSlot>(entry.meal);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<MutationError | null>(null);
+  const { busy, error, run } = useSubmit(onClose);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const amount = typed ?? food.start;
   const log = toLog(food, amount.value, chosenOption(food.options, amount.id));
-  const run = async (request: Promise<MutationError | null>) => {
-    setBusy(true);
-    const result = await request;
-    setBusy(false);
-    if (result) setError(result);
-    else onClose();
-  };
-  const save = (event: FormEvent) => {
-    event.preventDefault();
+  const save = () => {
     if (log) void run(nutrition.mutate("PATCH", `/entries/${entry.id}`, { meal, ...(typed ? entryAmountPatch(entry, log) : {}) }));
   };
+  const back = () => {
+    setTyped(null);
+    setMeal(entry.meal);
+    setEditing(false);
+  };
+  const header = <SheetHeader key={String(editing)} titleId={titleId} title={food.name} emoji={entry.emoji} onBack={editing ? back : undefined} onClose={onClose} />;
 
   return (
-    <Modal labelledBy={titleId} onClose={onClose} className="max-h-[90dvh] w-[min(92vw,24rem)] overflow-y-auto p-5">
-      <h2 id={titleId} className="mb-4 flex items-center gap-2 text-lg font-semibold">
-        <span className="emoji" aria-hidden>
-          {entry.emoji ?? "🍽️"}
-        </span>
-        <span className="line-clamp-2 min-w-0 wrap-anywhere" title={food.name}>
-          <bdi>{food.name}</bdi>
-        </span>
-      </h2>
-      <form method="post" onSubmit={save} className="flex flex-col gap-4">
-        <AmountField label={t("amount")} options={food.options} amount={amount} onChange={setTyped} unitWeight={food.unitWeight} hint={lacksWeight(food) ? t("entryNoWeight") : null} />
-        <Totals totals={log && scaleNutrients(log.per, log.unit, log.amount)} />
-        <MealSelect value={meal} onChange={setMeal} />
-        {base && <BaseSource food={base} />}
-        <ErrorText error={error} />
-        <div className="flex flex-wrap justify-between gap-2">
-          <Button type="button" variant="ghost" className="text-danger" disabled={busy} onClick={() => (confirmDelete ? void run(nutrition.mutate("DELETE", `/entries/${entry.id}`)) : setConfirmDelete(true))}>
-            <Trash2 aria-hidden className="size-4" />
-            {confirmDelete ? t("confirmDelete") : t("delete")}
-          </Button>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" disabled={busy || !log}>
+    <Modal labelledBy={titleId} onClose={onClose} className={SHEET}>
+      {header}
+      {editing ? (
+        <SheetForm
+          key="edit"
+          onSubmit={save}
+          summary={<Totals totals={log && scaleNutrients(log.per, log.unit, log.amount)} />}
+          footer={
+            <Button type="submit" className="h-12 flex-1" disabled={busy || !log}>
               {t("save")}
             </Button>
-          </div>
-        </div>
-      </form>
+          }
+        >
+          <AmountField large label={t("amount")} options={food.options} amount={amount} onChange={setTyped} unitWeight={food.unitWeight} usual={food.start} hint={lacksWeight(food) ? t("entryNoWeight") : null} />
+          <MealSelect value={meal} onChange={setMeal} />
+          <ErrorText error={error} />
+        </SheetForm>
+      ) : (
+        <SheetForm
+          key="view"
+          onSubmit={() => setEditing(true)}
+          summary={<Totals totals={sumNutrients([entry])} />}
+          footer={
+            <>
+              <Button type="button" variant="ghost" className="h-12 text-danger" disabled={busy} onClick={() => (confirmDelete ? void run(nutrition.mutate("DELETE", `/entries/${entry.id}`)) : setConfirmDelete(true))}>
+                <Trash2 aria-hidden className="size-4" />
+                {confirmDelete ? t("confirmDelete") : t("delete")}
+              </Button>
+              <Button type="submit" className="h-12 flex-1">
+                <Pencil aria-hidden className="size-4" />
+                {t("edit")}
+              </Button>
+            </>
+          }
+        >
+          <dl className="flex flex-col gap-3 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">{t("amount")}</dt>
+              <dd className="text-end font-medium">
+                <bdi>{amountText(t, entry.amount, entry.unit, food.unitLabel, entry.unitKind)}</bdi>
+                {entry.unit === "unit" && entry.servingGrams !== null && <bdi className="block text-xs font-normal text-muted">{t("equalsGrams", { value: number(entry.amount * entry.servingGrams) })}</bdi>}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">{t("meal")}</dt>
+              <dd className="font-medium">{t(`meals.${entry.meal}`)}</dd>
+            </div>
+          </dl>
+          {base && <BaseSource food={base} />}
+          <ErrorText error={error} />
+        </SheetForm>
+      )}
     </Modal>
   );
 }

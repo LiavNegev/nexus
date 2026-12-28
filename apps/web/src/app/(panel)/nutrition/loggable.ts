@@ -1,12 +1,12 @@
-import { localized, perBasis, type Lang, type Nutrients } from "@panel/core/nutrition";
+import { localized, perBasis, scaleExact, type Lang, type Nutrients } from "@panel/core/nutrition";
 import { BUILTIN_FOODS } from "@panel/core/nutrition-foods";
-import type { MealItemView } from "@panel/core/nutrition-meals";
+import type { MealItemView, SavedMealView } from "@panel/core/nutrition-meals";
 import type { BaseFoodView, EntryView, FoodView, RecentFood } from "@panel/core/nutrition-store";
 import type { FoodUnit, UnitKind } from "@panel/db/schema";
 import { baseOptions, measureOptions, optionsFor, ownLabel, servingId, startAmount, type AmountOption, type Countable, type LoggedAmount, type TypedAmount } from "./amounts";
 import { entryText } from "./entry-text";
 
-/** Anything an amount can be chosen for: an own food, a shared one, or values typed once. */
+/** Anything an amount can be chosen for: an own food, a shared one, a saved meal or recipe, or values typed once. */
 export interface Loggable extends Countable {
   name: string;
   emoji: string | null;
@@ -20,14 +20,19 @@ export interface Loggable extends Countable {
   /** The whole shared food, when at hand (its source has to be shown). */
   base: BaseFoodView | null;
   builtinKey: string | null;
+  /** The saved meal or recipe this is; it is logged through its own address. */
+  meal: SavedMealView | null;
 }
+
+/** The server's limit for portions of a saved meal. */
+export const MAX_PORTIONS = 1000;
 
 const values = (n: Nutrients): Nutrients => ({ calories: n.calories, protein: n.protein, carbs: n.carbs, fat: n.fat });
 
 export function fromOwn(food: FoodView): Loggable {
   const countable = { unit: food.unit, unitKind: food.unitKind, unitLabel: food.unitLabel, unitWeight: food.unitWeight };
   const options = optionsFor(countable);
-  return { ...countable, name: food.name, emoji: food.emoji, per: values(food), options, start: startAmount(food.serving, food.unit, options), foodId: food.id, baseFoodId: null, base: null, builtinKey: null };
+  return { ...countable, name: food.name, emoji: food.emoji, per: values(food), options, start: startAmount(food.serving, food.unit, options), foodId: food.id, baseFoodId: null, base: null, builtinKey: null, meal: null };
 }
 
 export function fromBase(food: BaseFoodView, lang: Lang): Loggable {
@@ -47,7 +52,32 @@ export function fromBase(food: BaseFoodView, lang: Lang): Loggable {
     baseFoodId: food.id,
     base: food,
     builtinKey: null,
+    meal: null,
   };
+}
+
+/** A saved meal or recipe as one food: counted in servings, and weighed when its weight is known. */
+export function fromMeal(meal: SavedMealView): Loggable {
+  const countable = { unit: "unit" as const, unitKind: "serving" as const, unitLabel: null, unitWeight: meal.portionGrams };
+  return {
+    ...countable,
+    name: meal.name,
+    emoji: meal.emoji,
+    per: scaleExact(meal.exactTotals, "unit", 1 / meal.portions),
+    // Nobody weighs a dish in milligrams.
+    options: optionsFor(countable).filter((option) => option.unit !== "mg"),
+    start: { value: "1", id: "serving" },
+    foodId: null,
+    baseFoodId: null,
+    base: null,
+    builtinKey: null,
+    meal,
+  };
+}
+
+/** A food typed by hand. */
+export function fromTyped(name: string, emoji: string | null, food: Countable, per: Nutrients, start: TypedAmount): Loggable {
+  return { ...food, name, emoji, per, options: optionsFor(food), start, foodId: null, baseFoodId: null, base: null, builtinKey: null, meal: null };
 }
 
 /** The food opening on an earlier amount; null when it can no longer be counted that way. */
@@ -75,11 +105,16 @@ function snapshot(
     : refs.baseFoodId
       ? measureOptions("g")
       : optionsFor(countable);
-  return { ...countable, name: text.name, emoji: row.emoji, per, options, start: startAmount(amount, row.unit, options, key), base: null, ...refs };
+  return { ...countable, name: text.name, emoji: row.emoji, per, options, start: startAmount(amount, row.unit, options, key), base: null, meal: null, ...refs };
 }
 
 /** A recent food opens on the amount used last time, with its food's current values: the server logs with those. */
-export function fromRecent(recent: RecentFood, foods: readonly FoodView[], lang: Lang): Loggable {
+export function fromRecent(recent: RecentFood, foods: readonly FoodView[], lang: Lang, meals: readonly SavedMealView[] = []): Loggable {
+  const saved = recent.savedMealId ? meals.find((meal) => meal.id === recent.savedMealId) : undefined;
+  if (saved) {
+    const food = fromMeal(saved);
+    return startAgain(food, recent.lastAmount, recent.unit, null) ?? food;
+  }
   if (recent.base) {
     const food = fromBase(recent.base, lang);
     return startAgain(food, recent.lastAmount, recent.unit, recent.servingKey) ?? food;
@@ -114,7 +149,8 @@ export function fromMealItem(item: MealItemView, foods: readonly FoodView[], bas
 export function fromEntry(entry: EntryView, foods: readonly FoodView[], base: BaseFoodView | null, lang: Lang): Loggable {
   const own = entry.foodId ? foods.find((food) => food.id === entry.foodId) : undefined;
   // A weight entry does not say what one unit of the food is called; the food does.
-  const row = own && entry.unit !== "unit" ? { ...entry, unitKind: own.unitKind, unitLabel: ownLabel(own.unitKind, own.unitLabel) } : entry;
+  const one = own ? { unitKind: own.unitKind, unitLabel: ownLabel(own.unitKind, own.unitLabel) } : entry.savedMealId ? { unitKind: "serving" as const, unitLabel: null } : null;
+  const row = one && entry.unit !== "unit" ? { ...entry, ...one } : entry;
   const food = snapshot(row, perBasis(entry, entry.unit, entry.amount), entry.amount, entry.servingGrams, lang, { foodId: entry.foodId, baseFoodId: entry.baseFoodId, builtinKey: entry.builtinKey });
   if (base && base.id === entry.baseFoodId) {
     const offered = baseOptions(base, lang);
@@ -129,6 +165,9 @@ export function fromEntry(entry: EntryView, foods: readonly FoodView[], base: Ba
 
 /** Whether naming a weight per unit would let this food be weighed too. */
 export const lacksWeight = (food: Loggable) => food.unit === "unit" && !food.unitWeight && !food.baseFoodId;
+
+/** Where and how a saved meal is logged: by weight or in portions, as typed. */
+export const mealLogBody = (log: LoggedAmount) => (log.unit === "g" ? { grams: log.amount } : { portions: log.amount });
 
 /** What to change on an entry. The unit goes along only when it is another one, so a plain new amount needs no weight. */
 export function entryAmountPatch(entry: Pick<EntryView, "unit" | "servingKey">, log: LoggedAmount): { amount: number; unit?: FoodUnit; servingKey?: string } {
