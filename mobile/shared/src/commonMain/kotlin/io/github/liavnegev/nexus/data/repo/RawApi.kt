@@ -8,6 +8,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -32,6 +33,9 @@ internal class RawApi(val repo: Repository) {
 
     suspend inline fun <reified T : Any> patch(path: String, body: JsonElement): HttpResponse<T> =
         repo.client.patch(repo.base + path) { contentType(ContentType.Application.Json); setBody(body) }.wrap()
+
+    suspend inline fun <reified T : Any> put(path: String, body: JsonElement): HttpResponse<T> =
+        repo.client.put(repo.base + path) { contentType(ContentType.Application.Json); setBody(body) }.wrap()
 
     suspend inline fun <reified T : Any> delete(path: String, body: JsonElement? = null): HttpResponse<T> =
         repo.client.delete(repo.base + path) {

@@ -30,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -213,6 +215,19 @@ fun NxIconButton(
             }
         }
     }
+}
+
+/** On/off in the app's colours. */
+@Composable
+fun NxSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val p = nexusPalette()
+    Switch(
+        checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled,
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = p.accent, checkedThumbColor = p.accentFg,
+            uncheckedTrackColor = p.surface2, uncheckedThumbColor = p.muted, uncheckedBorderColor = p.border,
+        ),
+    )
 }
 
 // ------------------------------------------------------------------ text field

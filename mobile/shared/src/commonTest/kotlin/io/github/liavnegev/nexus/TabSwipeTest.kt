@@ -1,6 +1,9 @@
 package io.github.liavnegev.nexus.ui
 
 import io.github.liavnegev.nexus.Screen
+import io.github.liavnegev.nexus.data.NavBar
+import io.github.liavnegev.nexus.data.NavItem
+import io.github.liavnegev.nexus.data.NavPrefs
 import io.github.liavnegev.nexus.ui.modules.Destination
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,27 +12,56 @@ import kotlin.test.assertTrue
 
 class TabSwipeTest {
     private fun page(d: Destination, instance: String? = null) = Screen.Module(d, instance)
-    private val tabs = tabScreens(listOf("server", "shopping", "tasks", "calendar"), isAdmin = true)
+    private val tabs = tabScreens(null, listOf("server", "shopping", "tasks", "calendar"), isAdmin = true)
+    private fun bar(order: List<String>, hidden: List<String> = emptyList(), available: List<String> = NavItem.entries.map { it.id }) =
+        NavBar(NavPrefs.of(order, hidden), available.mapNotNull { NavItem.of(it) }.toSet())
 
-    @Test fun tabsFollowTheWebOrderWithHomeFirstAndAdminLast() {
+    @Test fun withoutTheUsersOrderTheDefaultOneStands() {
         assertEquals(
-            listOf(Screen.Home, page(Destination.CALENDAR), page(Destination.TASKS), page(Destination.SHOPPING), page(Destination.SERVER), page(Destination.ADMIN)),
+            listOf(
+                Screen.Home, page(Destination.CALENDAR), page(Destination.TASKS), page(Destination.SHOPPING), page(Destination.SERVER),
+                page(Destination.SHARED), page(Destination.ADMIN), Screen.Settings,
+            ),
             tabs,
         )
     }
 
     @Test fun adminPagesAreOnlyForAdmins() {
-        val mine = tabScreens(listOf("server", "apps", "calendar"), isAdmin = false)
-        assertEquals(listOf(Screen.Home, page(Destination.CALENDAR)), mine)
-        assertFalse(page(Destination.SERVER) in tabScreens(null, isAdmin = false))
-        assertTrue(page(Destination.SERVER) in tabScreens(null, isAdmin = true))
+        val mine = tabScreens(null, listOf("server", "apps", "calendar"), isAdmin = false)
+        assertEquals(listOf(Screen.Home, page(Destination.CALENDAR), page(Destination.SHARED), Screen.Settings), mine)
+        assertFalse(page(Destination.SERVER) in tabScreens(null, null, isAdmin = false))
+        assertTrue(page(Destination.SERVER) in tabScreens(null, null, isAdmin = true))
+    }
+
+    @Test fun theBarFollowsTheUsersOrderAndWhatTheServerSaysTheyHave() {
+        val mine = bar(listOf("tasks", "settings", "home", "calendar"), hidden = listOf("calendar"), available = listOf("home", "calendar", "tasks", "settings"))
+        // The phone's own idea of modules and role does not matter once the server has answered.
+        assertEquals(listOf(page(Destination.TASKS), Screen.Settings, Screen.Home), tabScreens(mine, listOf("server"), isAdmin = true))
+    }
+
+    @Test fun swipingFollowsTheUsersOrder() {
+        val mine = tabScreens(bar(listOf("settings", "tasks", "home"), available = listOf("home", "tasks", "settings")), null, false)
+        assertEquals(0, swipeIndex(mine, listOf(Screen.Home, Screen.Settings)))
+        assertEquals(1, swipeIndex(mine, listOf(Screen.Home, page(Destination.TASKS))))
+        assertEquals(2, swipeIndex(mine, listOf(Screen.Home))) // Home was moved, and is still where Back ends
+    }
+
+    @Test fun aHiddenPageDoesNotSwipe() {
+        val mine = tabScreens(bar(emptyList(), hidden = listOf("home", "tasks")), null, false)
+        assertEquals(-1, swipeIndex(mine, listOf(Screen.Home)))
+        assertEquals(-1, swipeIndex(mine, listOf(Screen.Home, page(Destination.TASKS))))
+        assertEquals(0, swipeIndex(mine, listOf(Screen.Home, page(Destination.CALENDAR))))
+        // From the hidden Home the first tab is one swipe away; from the first tab nothing is before it.
+        assertEquals(listOf(Screen.Home, page(Destination.CALENDAR)), pagesToSwipe(mine, Screen.Home).take(2))
+        assertEquals(mine, pagesToSwipe(mine, page(Destination.CALENDAR)))
     }
 
     @Test fun onlyTheBarsOwnPagesSwipe() {
         assertEquals(0, swipeIndex(tabs, listOf(Screen.Home)))
         assertEquals(4, swipeIndex(tabs, listOf(Screen.Home, page(Destination.SERVER))))
+        assertEquals(7, swipeIndex(tabs, listOf(Screen.Home, Screen.Settings)))
         val still = listOf(
-            listOf(Screen.Home, Screen.Settings),
+            listOf(Screen.Home, Screen.Settings, Screen.BottomBarSettings), // rows are dragged there
             listOf(Screen.Home, page(Destination.NOTIFICATIONS)),
             listOf(Screen.Home, page(Destination.ACCOUNT)),
             listOf(Screen.Home, page(Destination.SERVER), page(Destination.SERVER, "container:web")),

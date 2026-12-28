@@ -38,9 +38,11 @@ fun NexusApp(
                             when (app.screen) {
                                 Screen.Setup -> SetupScreen(app)
                                 Screen.SignIn -> SignInScreen(app)
-                                Screen.Home, Screen.Settings, is Screen.Module -> io.github.liavnegev.nexus.ui.SignedInFrame(app, tabBar) { s ->
+                                Screen.Home, Screen.Settings, Screen.BottomBarSettings, Screen.NotificationSettings, is Screen.Module -> io.github.liavnegev.nexus.ui.SignedInFrame(app, tabBar) { s ->
                                     when (s) {
                                         Screen.Settings -> SettingsScreen(app, versionName, updates, onAutoUpdatesOn)
+                                        Screen.BottomBarSettings -> io.github.liavnegev.nexus.ui.settings.BottomBarSettingsScreen(app)
+                                        Screen.NotificationSettings -> io.github.liavnegev.nexus.ui.settings.NotificationSettingsScreen(app)
                                         is Screen.Module -> io.github.liavnegev.nexus.ui.modules.ModuleHost(app, s.destination, s.instanceId)
                                         else -> HomeScreen(app)
                                     }

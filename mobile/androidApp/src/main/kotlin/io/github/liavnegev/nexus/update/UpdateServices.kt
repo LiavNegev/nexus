@@ -1,6 +1,7 @@
 package io.github.liavnegev.nexus.update
 
 import android.content.Context
+import androidx.core.content.pm.PackageInfoCompat
 import io.github.liavnegev.nexus.platform.PlainStore
 import io.github.liavnegev.nexus.platform.SecureStore
 import io.ktor.client.HttpClient
@@ -21,7 +22,7 @@ class UpdateServices private constructor(context: Context) {
 
     fun installedVersionCode(): Long {
         val info = app.packageManager.getPackageInfo(app.packageName, 0)
-        return info.longVersionCode
+        return PackageInfoCompat.getLongVersionCode(info) // info.longVersionCode needs Android 9
     }
 
     fun installedVersionName(): String =

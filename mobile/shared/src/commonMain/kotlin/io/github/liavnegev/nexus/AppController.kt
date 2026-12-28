@@ -1,5 +1,6 @@
 package io.github.liavnegev.nexus
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -14,7 +15,14 @@ import io.github.liavnegev.nexus.platform.NetworkMonitor
 import io.github.liavnegev.nexus.data.DisplayPrefs
 import io.github.liavnegev.nexus.data.HealthCheck
 import io.github.liavnegev.nexus.data.LanguageChoice
+import io.github.liavnegev.nexus.data.NavBar
+import io.github.liavnegev.nexus.data.NexusJson
+import io.github.liavnegev.nexus.data.NotificationSettings
 import io.github.liavnegev.nexus.data.Prefs
+import io.github.liavnegev.nexus.data.SavedDoc
+import io.github.liavnegev.nexus.data.repo.PreferencesRepository
+import io.github.liavnegev.nexus.notify.ServerNotice
+import io.github.liavnegev.nexus.ui.tabScreens
 import io.github.liavnegev.nexus.data.Repository
 import io.github.liavnegev.nexus.data.ResponseCache
 import io.github.liavnegev.nexus.data.ServerUrl
@@ -30,6 +38,7 @@ import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.jsonObject
 import kotlin.time.Clock
 import io.github.liavnegev.nexus.ui.modules.Destination
 import io.github.liavnegev.nexus.data.ViewState
@@ -40,11 +49,24 @@ sealed interface Screen {
     data object SignIn : Screen
     data object Home : Screen
     data object Settings : Screen
+    /** A page inside Settings. */
+    data object BottomBarSettings : Screen
+    data object NotificationSettings : Screen
     /** A native module page (ADR-025). [instanceId] is set for an item someone shared with the user. */
     data class Module(val destination: io.github.liavnegev.nexus.ui.modules.Destination, val instanceId: String? = null) : Screen
 }
 
 enum class SetupError { Invalid, Cleartext, Unreachable, NotNexus }
+
+/** What the platform does for the notifications while the app is closed (ADR-029); none in tests. */
+interface BackgroundNotices {
+    /** Signed in, back in front, or the settings changed: ask the server now and set the alarms again. */
+    fun sync()
+    /** Signed out: no alarm, no notification and nothing saved stays behind. */
+    fun clear()
+    /** The open app has read the list: what was read leaves the phone's shade. */
+    fun onList(list: List<ServerNotice>)
+}
 
 /**
  * App-wide state: where the user is, which server addresses, the token. Plain Compose state, no
@@ -82,11 +104,22 @@ class AppController(
     var userName: String? by mutableStateOf(null)
         private set
     /** Settings > Display, from the last /me answer (the server keeps them, ADR-021). */
-    var displayPrefs by mutableStateOf(DisplayPrefs())
+    var displayPrefs by mutableStateOf(prefs.display)
         private set
     var isAdmin by mutableStateOf(false)
         private set
     val backStack = mutableStateListOf<Screen>()
+    var notices: BackgroundNotices? = null
+
+    /** The bottom bar as the user arranged it; starts with the phone's copy, so the bar is right from the first frame. */
+    var navBar: SavedDoc<NavBar>? by mutableStateOf(null)
+        private set
+    var notificationSettings: SavedDoc<NotificationSettings>? by mutableStateOf(null)
+        private set
+    /** The active modules, for the bar of a server that does not know /me/navigation. */
+    var activeModules: List<String>? by mutableStateOf(null)
+    /** The bottom bar's pages, in its order. */
+    val tabs: List<Screen> by derivedStateOf { tabScreens(navBar?.value, activeModules, isAdmin) }
     var setupBusy by mutableStateOf(false)
         private set
     var setupError: SetupError? by mutableStateOf(null)
@@ -130,7 +163,9 @@ class AppController(
             secure.put(TOKEN_KEY, t.accessToken)
             token = t.accessToken
             userName = t.userName
+            navBar?.refresh()
             resetTo(Screen.Home)
+            notices?.sync()
         },
     )
 
@@ -220,7 +255,7 @@ class AppController(
         if (token == null) return
         when (val s = screen) {
             Screen.Home -> viewState.saveScreen(HOME_PAGE, null)
-            Screen.Settings -> viewState.saveScreen(SETTINGS_PAGE, null)
+            Screen.Settings, Screen.BottomBarSettings, Screen.NotificationSettings -> viewState.saveScreen(SETTINGS_PAGE, null)
             is Screen.Module -> viewState.saveScreen(s.destination.name, s.instanceId)
             else -> return
         }
@@ -313,6 +348,25 @@ class AppController(
                 engine = engine,
             )
         }
+        openSettingsDocs()
+    }
+
+    private fun openSettingsDocs() {
+        navBar?.close(); notificationSettings?.close()
+        navBar = null; notificationSettings = null
+        val api = PreferencesRepository(repository ?: return)
+        val saved = ResponseCache(cacheStore, prefs.serverKey ?: return) { now() }
+        navBar = SavedDoc(
+            scope,
+            initial = saved.get(NAV_CACHE)?.let { try { NavBar.fromJson(NexusJson.parseToJsonElement(it.body).jsonObject) } catch (_: Exception) { null } },
+            load = { api.navigation() },
+            save = { api.saveNavigation(it.prefs) },
+            onServer = { bar, _ -> saved.put(NAV_CACHE, bar.toJson().toString()) },
+        )
+        notificationSettings = SavedDoc(
+            scope, null, { api.notifications() }, { api.saveNotifications(it) },
+            onServer = { _, changed -> if (changed) notices?.sync() },
+        )
     }
 
     private fun saveServers(list: List<String>) {
@@ -441,10 +495,14 @@ class AppController(
         userName = null
         isAdmin = false
         displayPrefs = DisplayPrefs()
+        prefs.display = displayPrefs
         signIn.reset()
         // The account's data must not outlive the session: saved answers on disk and in memory.
         cacheStore.clear()
         viewState.clear()
+        activeModules = null
+        openSettingsDocs()
+        notices?.clear()
         restored = null
         repository?.clearMemory()
         if (!keepServer) {
@@ -467,6 +525,7 @@ class AppController(
         userName = u.name
         isAdmin = u.role == Role.ADMIN
         displayPrefs = DisplayPrefs(u.timeFormat, u.dateFormat, u.weekStart)
+        prefs.display = displayPrefs
         updateServerLocale(u.locale?.value)
     }
 
@@ -477,6 +536,7 @@ class AppController(
     fun replaceToken(newToken: String) {
         secure.put(TOKEN_KEY, newToken)
         token = newToken
+        notices?.sync() // a check that was running with the old token has shown nothing
     }
 
     /**
@@ -486,6 +546,13 @@ class AppController(
     fun openPage(path: String) {
         val target = io.github.liavnegev.nexus.ui.modules.Destination.fromHref(path)
         if (target != null) navigate(Screen.Module(target.first, target.second)) else resetTo(Screen.Home)
+    }
+
+    /** A tap on a notification: its page opens on top of Home, as from the bar. Without a page of its own, the list opens. */
+    fun openFromNotification(path: String?) {
+        if (token == null) return
+        val target = path?.let { Destination.fromHref(it) }
+        openTab(if (target != null) Screen.Module(target.first, target.second) else Screen.Module(Destination.NOTIFICATIONS))
     }
 
     /** Opens a URL in a Custom Tab. Kept only for linking a Google account (ADR-025 point 2). */
@@ -500,6 +567,7 @@ class AppController(
         const val TOUCH_EVERY_MS = 60_000L
         const val HOME_PAGE = "home"
         const val SETTINGS_PAGE = "settings"
+        const val NAV_CACHE = "navigation"
         const val AWAY_MS = 3 * 60_000L
         const val OFFLINE_PROBE_MS = 15_000L
         const val MANUAL_REFRESH_MIN_MS = 700L

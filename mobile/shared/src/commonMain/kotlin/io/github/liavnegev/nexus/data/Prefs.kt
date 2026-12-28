@@ -1,5 +1,8 @@
 package io.github.liavnegev.nexus.data
 
+import io.github.liavnegev.nexus.api.models.DateFormat
+import io.github.liavnegev.nexus.api.models.TimeFormat
+import io.github.liavnegev.nexus.api.models.WeekStart
 import io.github.liavnegev.nexus.platform.KeyValueStore
 
 enum class LanguageChoice(val id: String) { System("system"), Hebrew("he"), English("en") }
@@ -41,6 +44,19 @@ class Prefs(private val store: KeyValueStore) {
     var theme: ThemeChoice
         get() = ThemeChoice.entries.firstOrNull { it.id == store.get("theme") } ?: ThemeChoice.System
         set(v) = store.put("theme", v.id)
+
+    /** Kept on the phone too: a reminder names a time while the app is closed. */
+    var display: DisplayPrefs
+        get() = DisplayPrefs(
+            TimeFormat.entries.firstOrNull { it.value == store.get("time_format") } ?: DisplayPrefs().timeFormat,
+            DateFormat.entries.firstOrNull { it.value == store.get("date_format") } ?: DisplayPrefs().dateFormat,
+            WeekStart.entries.firstOrNull { it.value == store.get("week_start") } ?: DisplayPrefs().weekStart,
+        )
+        set(v) {
+            store.put("time_format", v.timeFormat.value)
+            store.put("date_format", v.dateFormat.value)
+            store.put("week_start", v.weekStart.value)
+        }
 
     /** Locale reported by the server's /me, used as the default while language == System. */
     var serverLocale: String?

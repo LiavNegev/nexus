@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.AppController
 import io.github.liavnegev.nexus.Screen
+import io.github.liavnegev.nexus.data.NavBar
+import io.github.liavnegev.nexus.data.NavItem
+import io.github.liavnegev.nexus.data.NavPrefs
 import io.github.liavnegev.nexus.ui.modules.Destination
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -52,8 +55,8 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 /*
- * Swiping sideways between the bottom bar's pages. The bar runs right to left with Home on the
- * far right in every language, so the next page is always on the LEFT: the finger moving right
+ * Swiping sideways between the bottom bar's pages. The bar runs right to left, its first
+ * page on the far right, in every language, so the next page is always on the LEFT: the finger moving right
  * brings it in, in Hebrew and in English alike.
  *
  * Whatever is under the finger goes first: a chart, a slider or a sideways list that uses the
@@ -62,27 +65,51 @@ import kotlin.math.sign
  * to go and cannot turn the page.
  */
 
-/** The web's menu groups (app-shell.tsx GROUPS): "life" then "lab"; anything else after them. */
-private val TAB_ORDER = listOf("calendar", "tasks", "finance", "nutrition", "shopping", "server", "apps", "smartHome", "printer")
-
-/**
- * The bar's pages in the web's order: Home, the [active] modules by the web's groups, then Admin
- * for admins. Before /modules has answered (null), every module page the role allows is there.
- */
-internal fun tabScreens(active: List<String>?, isAdmin: Boolean): List<Screen> {
-    val ids = active ?: Destination.entries.mapNotNull { it.moduleId }
-    val modulePages = ids.sortedBy { id -> TAB_ORDER.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
-        .mapNotNull { id -> Destination.entries.firstOrNull { it.moduleId == id } }
-        .filter { !it.adminOnly || isAdmin }
-    return listOf(Screen.Home) + (modulePages + listOfNotNull(Destination.ADMIN.takeIf { isAdmin })).map { Screen.Module(it) }
+private fun NavItem.screen(): Screen = when (this) {
+    NavItem.HOME -> Screen.Home
+    NavItem.CALENDAR -> Screen.Module(Destination.CALENDAR)
+    NavItem.TASKS -> Screen.Module(Destination.TASKS)
+    NavItem.FINANCE -> Screen.Module(Destination.FINANCE)
+    NavItem.NUTRITION -> Screen.Module(Destination.NUTRITION)
+    NavItem.SHOPPING -> Screen.Module(Destination.SHOPPING)
+    NavItem.SERVER -> Screen.Module(Destination.SERVER)
+    NavItem.APPS -> Screen.Module(Destination.APPS)
+    NavItem.SMART_HOME -> Screen.Module(Destination.SMART_HOME)
+    NavItem.PRINTER -> Screen.Module(Destination.PRINTER)
+    NavItem.SHARED -> Screen.Module(Destination.SHARED)
+    NavItem.ADMIN -> Screen.Module(Destination.ADMIN)
+    NavItem.SETTINGS -> Screen.Settings
 }
 
 /**
- * The open page's place among [tabs], or -1 when it does not swipe: Settings, a container's or an
- * app's own page, a shared item, and any page opened from inside another one (it has a back arrow).
+ * The bar's pages in the user's order. Until the server has said which items this user has (first
+ * start, or an older server) they follow from the [active] modules and the role; before /modules
+ * has answered (null), every module page the role allows is there.
+ */
+internal fun tabScreens(bar: NavBar?, active: List<String>?, isAdmin: Boolean): List<Screen> {
+    val available = bar?.available ?: NavItem.entries.filter { item ->
+        val page = (item.screen() as? Screen.Module)?.destination
+        val on = page?.moduleId == null || active == null || page.moduleId in active
+        on && (page?.adminOnly != true || isAdmin)
+    }.toSet()
+    return (bar?.prefs ?: NavPrefs()).visible(available).map { it.screen() }
+}
+
+/**
+ * The open page's place among [tabs], or -1 when it does not swipe: a page inside Settings, a
+ * container's or an app's own page, a shared item, a page that is hidden from the bar, and any
+ * page opened from inside another one (it has a back arrow). Home is always the first of
+ * [backStack], also when it is hidden or somewhere else in the bar: Back ends there.
  */
 internal fun swipeIndex(tabs: List<Screen>, backStack: List<Screen>): Int =
     if (backStack.size > 2 || backStack.firstOrNull() != Screen.Home) -1 else tabs.indexOf(backStack.last())
+
+/**
+ * The pages a swipe moves over: the tabs. On a Home hidden from the bar (Back still ends there) it
+ * is the page before the first tab, or a sideways swipe there would count as a tap on a card.
+ */
+internal fun pagesToSwipe(tabs: List<Screen>, current: Screen): List<Screen> =
+    if (current == Screen.Home && Screen.Home !in tabs) listOf<Screen>(Screen.Home) + tabs else tabs
 
 /** Which neighbour a sideways move shows: right (positive) = the next tab, which is on the left. */
 internal fun tabStep(dx: Float): Int = sign(dx).toInt()

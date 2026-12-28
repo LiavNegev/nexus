@@ -7,6 +7,9 @@
     <!-- Updates (ADR-025): install the downloaded APK, show the "new version" notification. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Reminders (ADR-029): a restart clears the alarms, so they are set again. WorkManager adds this one anyway. The alarms
+         themselves are inexact on purpose: exact ones need SCHEDULE_EXACT_ALARM or USE_EXACT_ALARM. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Barcode scanning in Nutrition; asked for on the first scan. A phone without a camera can still install the app. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -15,8 +18,8 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
-    <!-- Added by WorkManager for long-running (setForeground) or expedited work. Nexus uses neither: its only worker is
-         the short update check. Delete this line before adding such work, or it will crash. -->
+    <!-- Added by WorkManager for long-running (setForeground) or expedited work. Nexus uses neither: its workers
+         are the short update and notification checks. Delete this line before adding such work, or it will crash. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- allowBackup=false: the encrypted token is bound to this device's Keystore, so a restored copy would be useless anyway. -->
@@ -41,7 +44,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Firebase Cloud Messaging: new-token and "app_update" push (ADR-025). -->
+        <!-- Firebase Cloud Messaging, optional: new-token, "app_update" (ADR-025) and "notification" (ADR-029) push. -->
         <service
             android:name=".update.NexusMessagingService"
             android:exported="false">
@@ -49,6 +52,19 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Reminders while the app is closed (ADR-029). Neither is open to other apps; the system still delivers to both. -->
+        <receiver
+            android:name=".notify.ReminderAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".notify.RestoreAlarmsReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Installer status callback; the system delivers to it by explicit intent only. -->
         <receiver
