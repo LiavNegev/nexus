@@ -2,31 +2,29 @@
 
 package io.github.liavnegev.nexus.ui.modules.nutrition
 
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.text.font.FontWeight
-import io.github.liavnegev.nexus.theme.NexusType
-import io.github.liavnegev.nexus.ui.icons.Lucide
-import io.github.liavnegev.nexus.ui.kit.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,23 +36,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.data.DisplayFormat
 import io.github.liavnegev.nexus.data.repo.Goals
+import io.github.liavnegev.nexus.data.repo.Nutrients
 import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.data.repo.NutritionEntry
-import io.github.liavnegev.nexus.data.repo.Nutrients
 import io.github.liavnegev.nexus.resources.*
 import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
+import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.LocalDisplayPrefs
 import io.github.liavnegev.nexus.ui.LocalUiLanguage
-import io.github.liavnegev.nexus.ui.modules.finance.RequestError
+import io.github.liavnegev.nexus.ui.icons.Lucide
+import io.github.liavnegev.nexus.ui.kit.*
 import io.github.liavnegev.nexus.ui.modules.finance.addDays
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -62,8 +61,8 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun errorText(e: RequestError) =
-    stringResource(if (e == RequestError.Network) Res.string.nutrition_err_network else Res.string.nutrition_err_failed)
+internal fun errorText(e: NutritionError) =
+    stringResource(when (e) { NutritionError.Network -> Res.string.nutrition_err_network; NutritionError.ImplausibleWeight -> Res.string.nutrition_err_implausible_weight; NutritionError.Failed -> Res.string.nutrition_err_failed })
 
 private val WD_LONG = listOf(Res.string.nutrition_wd_long_0, Res.string.nutrition_wd_long_1, Res.string.nutrition_wd_long_2, Res.string.nutrition_wd_long_3, Res.string.nutrition_wd_long_4, Res.string.nutrition_wd_long_5, Res.string.nutrition_wd_long_6)
 internal val WD_SHORT = listOf(Res.string.nutrition_wd_short_0, Res.string.nutrition_wd_short_1, Res.string.nutrition_wd_short_2, Res.string.nutrition_wd_short_3, Res.string.nutrition_wd_short_4, Res.string.nutrition_wd_short_5, Res.string.nutrition_wd_short_6)
@@ -95,13 +94,13 @@ internal fun DayTab(model: NutritionModel, data: NutritionDay, snackbar: Snackba
                 if (entries.isEmpty()) MutedText(stringResource(Res.string.nutrition_meal_empty))
                 entries.forEachIndexed { idx, e ->
                     if (idx > 0) NxDivider()
-                    EntryRow(e) { if (!model.readOnly) editing = e }
+                    EntryRow(e) { editing = e }
                 }
             }
         }
     }
     adding?.let { AddFoodSheet(model, data, it, onClose = { adding = null }) }
-    editing?.let { EntryDialog(model, data, it) { editing = null } }
+    editing?.let { EntrySheet(model, data, it) { editing = null } }
 }
 
 @Composable
@@ -185,24 +184,28 @@ private fun EntryRow(e: NutritionEntry, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = NexusSpace.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
         Text(e.emoji ?: "🍽️", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(amountText(e.amount, e.unit, unitLabel) + "\u00A0· " + macroLine(e.protein, e.carbs, e.fat), style = MaterialTheme.typography.bodySmall, color = nexusPalette().muted)
+            // The calories share the name's line, so the values under it have the whole width.
+            Row(horizontalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
+                Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
+                Text(kcalText(kotlin.math.floor(e.calories + 0.5)), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.alignByBaseline())
+            }
+            ValuesLine(Nutrients(e.calories, e.protein, e.carbs, e.fat), amount = amountText(e.amount, e.unit, unitLabel), calories = false)
         }
-        Text(kcalText(kotlin.math.floor(e.calories + 0.5)), style = MaterialTheme.typography.bodyMedium.merge(NexusNumbers).copy(fontWeight = FontWeight.SemiBold))
     }
 }
 
-/** The four meals as a segmented control. */
+/** The four meals side by side; null = none chosen. */
 @Composable
-internal fun MealChooser(value: String, onChange: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.xs)) {
+internal fun MealChooser(value: String?, onChange: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(NexusSpace.sm)) {
         Text(stringResource(Res.string.nutrition_meal), style = NexusType.label, color = nexusPalette().muted)
-        NxSegmented(MEALS.map { it to mealName(it) }, value, onChange)
+        ChoiceRow(MEALS.map { it to mealName(it) }, value, onSelect = onChange)
     }
 }
 
+/** A logged entry: first what it adds up to, then, one tap further, its amount and meal to change. */
 @Composable
-private fun EntryDialog(model: NutritionModel, data: NutritionDay, entry: NutritionEntry, onClose: () -> Unit) {
+private fun EntrySheet(model: NutritionModel, data: NutritionDay, entry: NutritionEntry, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val language = LocalUiLanguage.current
     val own = data.foods.firstOrNull { it.id == entry.foodId }
@@ -213,15 +216,15 @@ private fun EntryDialog(model: NutritionModel, data: NutritionDay, entry: Nutrit
         if (id == null || base != null) return@LaunchedEffect
         try { base = model.repo.baseFood(id) } catch (e: CancellationException) { throw e } catch (_: Exception) { /* the entry's own units still work */ }
     }
-    val options = entryOptions(entry, own, base, language)
-    var amount by remember { mutableStateOf(inputFor(entry.amount, entry.unit, options, entry.servingKey)) }
-    val input = amount.copy(option = options.firstOrNull { it.id == amount.option.id } ?: amount.option)
+    val pick = entryPick(entry, own, base, language)
+    var amount by remember { mutableStateOf(pick.start) }
+    val input = amount.copy(option = pick.options.firstOrNull { it.id == amount.option.id } ?: amount.option)
+    var changing by remember { mutableStateOf(false) }
     var meal by remember { mutableStateOf(entry.meal) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<RequestError?>(null) }
+    var error by remember { mutableStateOf<NutritionError?>(null) }
     var confirm by remember { mutableStateOf(false) }
     val change = entryChange(entry, input)
-    val name = localizedOr(entry.name, entry.names, language) ?: entry.name
     fun run(block: suspend (String) -> NutritionDay) {
         busy = true
         scope.launch {
@@ -230,31 +233,32 @@ private fun EntryDialog(model: NutritionModel, data: NutritionDay, entry: Nutrit
             if (r == null) onClose() else error = r
         }
     }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text((entry.emoji ?: "🍽️") + " " + name) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NexusSpace.md)) {
-                AmountField(
-                    input, options, stringResource(Res.string.nutrition_amount),
-                    supportingText = input.value?.let { v -> input.option.grams?.takeIf { input.option.isCount }?.let { stringResource(Res.string.nutrition_equals, amountText(v * it, if (own?.unit == "ml") "ml" else "g", null)) } },
-                ) { amount = it }
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = nexusPalette().surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = NexusSpace.lg)) {
+            val tall = Modifier.heightIn(min = 48.dp)
+            if (changing) StepBody(footer = {
+                error?.let { ErrorLine(errorText(it)) }
+                NxButton(stringResource(Res.string.nutrition_save), { run { model.repo.updateEntry(entry.id, change!!.amount, meal, it, change.unit, change.servingKey) } }, tall, fullWidth = true, enabled = !busy && change != null)
+            }) {
+                PickAmount(pick, input, onBack = { changing = false; error = null; amount = pick.start; meal = entry.meal }) { amount = it }
                 MealChooser(meal) { meal = it }
                 if (base?.source == "off") OffNotice()
-                error?.let { Text(errorText(it), color = nexusPalette().danger) }
+            } else StepBody(footer = if (model.readOnly) null else ({
+                error?.let { ErrorLine(errorText(it)) }
+                NxButton(stringResource(Res.string.nutrition_edit), { changing = true; confirm = false; error = null }, tall, icon = Lucide.Pencil, fullWidth = true)
                 NxButton(
                     stringResource(if (confirm) Res.string.nutrition_confirm_delete else Res.string.nutrition_delete),
                     { if (confirm) run { model.repo.deleteEntry(entry.id, it) } else confirm = true },
-                    variant = if (confirm) NxButtonVariant.Danger else NxButtonVariant.Ghost, enabled = !busy, icon = Lucide.Trash2,
+                    tall, variant = if (confirm) NxButtonVariant.Danger else NxButtonVariant.Ghost, enabled = !busy, icon = Lucide.Trash2, fullWidth = true,
                 )
+            })) {
+                val unitLabel = kindLabel(entry.unitKind, localizedOr(entry.unitLabel, entry.unitLabels, language))
+                PickHeader(pick.emoji, pick.name, listOf(mealName(entry.meal) + "\u00A0· " + amountText(entry.amount, entry.unit, unitLabel)))
+                TotalsCard(sumNutrients(listOf(Nutrients(entry.calories, entry.protein, entry.carbs, entry.fat))))
+                if (base?.source == "off") OffNotice()
             }
-        },
-        confirmButton = {
-            NxButton(stringResource(Res.string.nutrition_save), { run { model.repo.updateEntry(entry.id, change!!.amount, meal, it, change.unit, change.servingKey) } }, enabled = !busy && change != null)
-        },
-        dismissButton = { NxButton(stringResource(Res.string.nutrition_cancel), onClose, variant = NxButtonVariant.Ghost) },
-        containerColor = nexusPalette().surface,
-    )
+        }
+    }
 }
 
 @Composable
@@ -267,7 +271,7 @@ internal fun GoalsDialog(model: NutritionModel, data: NutritionDay, snackbar: Sn
     var carb by remember { mutableStateOf(init(g?.carbs)) }
     var fat by remember { mutableStateOf(init(g?.fat)) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<RequestError?>(null) }
+    var error by remember { mutableStateOf<NutritionError?>(null) }
     val fromMacros = caloriesFromMacros(parseNum(pro) ?: 0.0, parseNum(carb) ?: 0.0, parseNum(fat) ?: 0.0)
     fun parsed(s: String): Double? = if (s.isBlank()) null else parseNum(s)?.let { Math.round(it).toDouble() }
     val gram = stringResource(Res.string.nutrition_grams_short)

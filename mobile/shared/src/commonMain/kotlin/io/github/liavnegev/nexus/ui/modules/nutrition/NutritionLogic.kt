@@ -62,6 +62,44 @@ fun normalizeFoodName(value: String): String {
     return sb.toString().trim()
 }
 
+// --- Saved meals and recipes (packages/core/src/nutrition.ts) ---------------------------
+
+/** One ingredient: its exact totals, and its weight when known. */
+data class MealPart(val totals: Nutrients, val grams: Double?)
+
+/** A meal or recipe seen as one food. Nothing here is rounded. */
+data class MealFacts(
+    val totals: Nutrients,
+    val perPortion: Nutrients,
+    /** Null when the weight is not known. */
+    val per100: Nutrients?,
+    /** The final weight when given, else the ingredients' sum; null when some ingredient has no weight. */
+    val totalGrams: Double?,
+    val portionGrams: Double?,
+    /** No final weight was given: the weight is the sum of the ingredients. */
+    val weightFromParts: Boolean,
+    val partsWithoutWeight: Int,
+) {
+    /** A given weight that is less than the food in it: a typing mistake (80 for 800), which the server refuses too. */
+    val implausibleWeight get() = !weightFromParts && per100 != null && !plausiblePer("g", per100)
+}
+
+fun mealFacts(parts: List<MealPart>, portions: Double, finalWeight: Double? = null): MealFacts {
+    val totals = Nutrients(parts.sumOf { it.totals.calories }, parts.sumOf { it.totals.protein }, parts.sumOf { it.totals.carbs }, parts.sumOf { it.totals.fat })
+    val count = if (portions > 0) portions else 1.0
+    val without = parts.count { it.grams == null }
+    val given = finalWeight?.takeIf { it > 0 }
+    val summed = if (without == 0) parts.sumOf { it.grams ?: 0.0 } else 0.0
+    val grams = given ?: summed.takeIf { it > 0 }
+    return MealFacts(
+        totals, scaleExact(totals, "unit", 1 / count), grams?.let { perBasis(totals, "g", it) }, grams, grams?.let { it / count },
+        weightFromParts = given == null, partsWithoutWeight = without,
+    )
+}
+
+/** The meal closest to an hour of the day: the first choice wherever one has to be picked. */
+fun mealForHour(hour: Int): String = when (hour) { in 4..10 -> "breakfast"; in 11..15 -> "lunch"; in 18..22 -> "dinner"; else -> "snack" }
+
 // --- Serving or weight (packages/core/src/nutrition.ts) ---------------------------------
 
 /** The name in the app's language, or the other one when that is missing. */

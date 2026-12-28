@@ -102,7 +102,7 @@ class NutritionRepositoryTest {
         val meals = repo.saveMeal(null, MealDraft("Toast", null, 2.0, true, listOf(MealItemDraft("Bread", null, 2.0, "unit", baseFoodId = "b1", servingKey = "slice"), MealItemDraft("Jam", null, 10.0, "g", per = Nutrients(250.0)))))
         assertEquals(75.0, meals.single().perPortion.calories)
         assertEquals(
-            """{"name":"Toast","emoji":null,"portions":2.0,"favorite":true,"items":[{"name":"Bread","emoji":null,"amount":2.0,"unit":"unit","unitLabel":null,"unitKind":null,"foodId":null,"baseFoodId":"b1","servingKey":"slice"},{"name":"Jam","emoji":null,"amount":10.0,"unit":"g","unitLabel":null,"unitKind":null,"foodId":null,"baseFoodId":null,"servingKey":null,"per":{"calories":250.0,"protein":0.0,"carbs":0.0,"fat":0.0}}]}""",
+            """{"name":"Toast","emoji":null,"portions":2.0,"favorite":true,"kind":"meal","items":[{"name":"Bread","emoji":null,"amount":2.0,"unit":"unit","unitLabel":null,"unitKind":null,"foodId":null,"baseFoodId":"b1","servingKey":"slice"},{"name":"Jam","emoji":null,"amount":10.0,"unit":"g","unitLabel":null,"unitKind":null,"foodId":null,"baseFoodId":null,"servingKey":null,"per":{"calories":250.0,"protein":0.0,"carbs":0.0,"fat":0.0}}]}""",
             bodies.last(),
         )
         repo.saveMeal("sm1", MealDraft("Toast", null, 1.0, false, emptyList()))
@@ -111,6 +111,22 @@ class NutritionRepositoryTest {
         repo.deleteMeal("sm1")
         assertEquals("sm1", repo.meals().value.meals.single().id)
         assertEquals(listOf("POST /meals/sm1/log?day=$today", "POST /meals", "PUT /meals/sm1", "PATCH /meals/sm1", "POST /meals/sm1/duplicate", "DELETE /meals/sm1", "GET /meals"), calls)
+    }
+
+    @Test fun recipesAreFoundSavedAndLoggedByGrams() = runTest {
+        answer = """{"items":[{"kind":"meal","food":{"id":"sm1","name":"Soup","emoji":null,"portions":4,"favorite":false,"items":[],"totals":{"calories":1099},"perPortion":{"calories":275},"portionGrams":300,"kind":"recipe","instructions":"Cook.","finalWeight":1200,"slot":null,"totalGrams":1200,"per100":{"calories":91.6,"protein":6.3,"carbs":15.6,"fat":0.25},"exactTotals":{"calories":1099.2,"protein":76,"carbs":187,"fat":3},"weightEstimated":false,"itemsWithoutWeight":1}}],"total":1,"offset":0,"nextOffset":null}"""
+        val soup = (repo.search("soup", withMeals = true).items.single() as FoodHit.Meal).meal
+        assertEquals("GET /search?q=soup&offset=0&limit=30&include=meals", calls.single())
+        assertEquals(listOf<Any?>(true, "Cook.", 1200.0, 91.6, 1099.2, 1), listOf(soup.isRecipe, soup.instructions, soup.finalWeight, soup.per100!!.calories, soup.exactTotals!!.calories, soup.itemsWithoutWeight))
+        answer = """{"day":"2026-12-23","today":"2026-12-23"}"""
+        repo.logMeal("sm1", today, "lunch", 150.0, "g")
+        assertEquals("""{"day":"2026-12-23","meal":"lunch","grams":150.0}""", bodies.last())
+        answer = """{"meals":[]}"""
+        // Cleared fields of a recipe go as null; a meal does not mention them, and sends its time of day.
+        repo.saveMeal("sm1", MealDraft("Soup", null, 4.0, false, emptyList(), kind = "recipe"))
+        assertEquals("""{"name":"Soup","emoji":null,"portions":4.0,"favorite":false,"kind":"recipe","instructions":null,"finalWeight":null,"items":[]}""", bodies.last())
+        repo.saveMeal(null, MealDraft("Lunch", null, 1.0, false, emptyList(), slot = "lunch"))
+        assertEquals("""{"name":"Lunch","emoji":null,"portions":1.0,"favorite":false,"kind":"meal","slot":"lunch","items":[]}""", bodies.last())
     }
 
     /** What a server (or a copy saved on the phone) from before the full database answers. */

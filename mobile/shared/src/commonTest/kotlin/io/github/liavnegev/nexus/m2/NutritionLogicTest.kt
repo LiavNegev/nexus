@@ -62,8 +62,8 @@ class NutritionLogicTest {
         assertEquals("1,250", displayNumber(1250.0))
         assertEquals("150", plainNumber(150.0))
         assertEquals("1.5", plainNumber(1.5))
-        assertEquals(listOf(50.0, 100.0, 125.0, 150.0, 200.0), amountPresets(UnitOption("g"), 125.0))
-        assertEquals(listOf(0.5, 1.0, 1.5, 2.0, 3.0), amountPresets(UnitOption("slice"), 1.0))
+        assertEquals(listOf(100.0, 125.0, 150.0, 200.0), amountPresets(UnitOption("g"), 125.0))
+        assertEquals(listOf(0.5, 1.0, 2.0), amountPresets(UnitOption("slice"), 1.0))
         assertFalse(plausiblePer("g", Nutrients(1000.0, 0.0, 0.0, 0.0)))
         assertTrue(plausiblePer("unit", Nutrients(285.0, 12.0, 36.0, 10.0)))
     }

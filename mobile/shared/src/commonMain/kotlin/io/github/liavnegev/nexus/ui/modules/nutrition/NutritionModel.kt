@@ -10,11 +10,19 @@ import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.data.repo.NutritionRepository
 import io.github.liavnegev.nexus.data.repo.SavedMeal
 import io.github.liavnegev.nexus.resources.*
-import io.github.liavnegev.nexus.ui.modules.finance.RequestError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+
+/** Why a change was not made, as far as the person can do something about it. */
+enum class NutritionError {
+    Network, Failed,
+    /** A final weight that is less than the food in the recipe. */
+    ImplausibleWeight,
+}
 
 /**
  * The day on screen. `day` moves at once when the person steps through days; `data` is the last
@@ -56,7 +64,7 @@ class NutritionModel(val repo: NutritionRepository, private val scope: Coroutine
     }
 
     /** Runs a change of the saved meals, which answers with all of them. Null on success. */
-    suspend fun mutateMeals(block: suspend () -> List<SavedMeal>): RequestError? {
+    suspend fun mutateMeals(block: suspend () -> List<SavedMeal>): NutritionError? {
         val request = ++latestMeals
         return attempt {
             val next = block()
@@ -93,7 +101,7 @@ class NutritionModel(val repo: NutritionRepository, private val scope: Coroutine
     }
 
     /** Runs a change and shows the day it answers with. Null on success. */
-    suspend fun mutate(block: suspend (shownDay: String) -> NutritionDay): RequestError? {
+    suspend fun mutate(block: suspend (shownDay: String) -> NutritionDay): NutritionError? {
         val request = ++latest
         return try {
             attempt {
@@ -106,29 +114,34 @@ class NutritionModel(val repo: NutritionRepository, private val scope: Coroutine
     }
 
     internal fun isStarred(pick: FoodPick): Boolean = when {
+        pick.meal != null -> meals?.firstOrNull { it.id == pick.meal.id }?.favorite == true
         pick.own != null -> data?.foods?.firstOrNull { it.id == pick.own.id }?.favorite == true
         pick.base != null -> data?.favorites?.any { it.id == pick.base.id } == true
         else -> false
     }
 
-    /** Stars or unstars a food of the user or of the shared database. */
-    internal suspend fun star(pick: FoodPick, on: Boolean): RequestError? = mutate { shown ->
-        if (pick.own != null) repo.setFoodFavorite(pick.own.id, on, shown) else repo.setBaseFavorite(pick.base!!.id, on, shown)
+    /** Stars or unstars a saved meal, a food of the user or one of the shared database. */
+    internal suspend fun star(pick: FoodPick, on: Boolean): NutritionError? =
+        if (pick.meal != null) mutateMeals { repo.setMealFavorite(pick.meal.id, on) }
+        else mutate { shown -> if (pick.own != null) repo.setFoodFavorite(pick.own.id, on, shown) else repo.setBaseFavorite(pick.base!!.id, on, shown) }
+
+    /** Logs [input] of any food or saved meal to [slot] of the day on screen. */
+    internal suspend fun log(pick: FoodPick, input: AmountInput, slot: String, saveFood: Boolean = false): NutritionError? = mutate { shown ->
+        if (pick.meal != null) input.stored!!.let { repo.logMeal(pick.meal.id, shown, slot, it.amount, it.unit) }
+        else repo.addEntry(pick.entry(input, shown, slot, saveFood)!!, shown)
     }
 
-    suspend fun logMeal(m: SavedMeal, slot: String, portions: Double): RequestError? = mutate { shown -> repo.logMeal(m.id, shown, slot, portions) }
-
-    private suspend fun attempt(block: suspend () -> Unit): RequestError? = try {
+    private suspend fun attempt(block: suspend () -> Unit): NutritionError? = try {
         block()
         null
     } catch (e: CancellationException) {
         throw e
     } catch (_: UnauthorizedException) {
-        RequestError.Failed
-    } catch (_: ApiException) {
-        RequestError.Failed
+        NutritionError.Failed
+    } catch (e: ApiException) {
+        if (e.code == "implausible_weight") NutritionError.ImplausibleWeight else NutritionError.Failed
     } catch (_: Exception) {
-        RequestError.Network
+        NutritionError.Network
     }
 }
 
@@ -187,9 +200,8 @@ internal fun basisText(unit: String, label: String?, kind: String? = null) = whe
     else -> stringResource(Res.string.nutrition_per100_g)
 }
 
-@Composable
-internal fun kcalText(v: Double) = stringResource(Res.string.nutrition_kcal, displayNumber(v))
+/** The meal closest to now. */
+internal fun mealNow(): String = mealForHour(kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).hour)
 
 @Composable
-internal fun macroLine(p: Double, c: Double, f: Double) =
-    stringResource(Res.string.nutrition_macro_line, displayNumber(p), displayNumber(c), displayNumber(f))
+internal fun kcalText(v: Double) = stringResource(Res.string.nutrition_kcal, displayNumber(v))
