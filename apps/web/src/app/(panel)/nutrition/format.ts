@@ -1,6 +1,6 @@
 "use client";
 
-import { isCountUnit } from "@panel/core/nutrition";
+import { isCountUnit, mealForHour } from "@panel/core/nutrition";
 import type { FoodUnit, UnitKind } from "@panel/db/schema";
 import { useFormatter, useLocale, type useTranslations } from "next-intl";
 import { useCallback } from "react";
@@ -21,6 +21,9 @@ export function useNumber() {
 }
 
 export const useLang = () => (useLocale() === "en" ? "en" : "he");
+
+/** The meal closest to the time on this device: the first choice wherever nothing says which one. */
+export const mealNow = () => mealForHour(new Date().getHours());
 
 export type T = ReturnType<typeof useTranslations<"nutrition">>;
 

@@ -986,7 +986,6 @@
       "carbs": "Carbs",
       "fat": "Fat"
     },
-    "macroLine": "P {protein} · C {carbs} · F {fat}",
     "meal": "Meal",
     "delete": "Delete",
     "cancel": "Cancel",
@@ -995,7 +994,9 @@
     "errors": {
       "network": "No connection to the server. Try again.",
       "failed": "Saving failed.",
-      "invalid": "The server did not accept these values. Check the numbers."
+      "invalid": "The server did not accept these values. Check the numbers.",
+      "implausible_weight": "The final weight is too low for these ingredients. Check it for a missing digit.",
+      "unknown_weight": "The weight of this meal is not known, so it can only be logged by servings."
     },
     "units": {
       "amount_g": "{value} g",
@@ -1036,23 +1037,22 @@
     "saveToMine": "Save to My foods",
     "foodName": "Name",
     "foods": {
-      "hint": "Your own foods, favorites and saved meals, for quick logging.",
+      "hint": "Your own foods, favorites, meals and recipes, for quick logging.",
       "new": "New food",
       "empty": "No saved foods yet. Save one while adding, or create it here.",
       "favorite": "Favorite",
       "edit": "Edit food",
       "emoji": "Emoji",
-      "countedBy": "Counted by",
       "unitLabel": "Unit name",
       "unitLabelPlaceholder": "slice, cup, bar",
-      "valuesFor": "Values {basis}",
       "serving": "Usual amount",
       "mode": {
         "label": "Show",
         "foods": "Foods",
         "favorites": "Favorites",
         "recent": "Recent",
-        "meals": "Saved meals"
+        "meals": "Meals",
+        "recipes": "Recipes"
       },
       "filter": "Filter this list",
       "noMatch": "Nothing here matches the filter.",
@@ -1063,13 +1063,14 @@
       "barcode": "Barcode (optional)",
       "barcodeInvalid": "A barcode has 8 to 14 digits.",
       "editNamed": "Edit {name}",
-      "duplicate": "Duplicate {name}",
-      "deleteNamed": "Delete {name}",
+      "duplicate": "Duplicate",
       "copyName": "{name} (copy)",
-      "saveCopy": "Save a copy of {name} to My foods",
+      "saveCopy": "Save a copy to My foods",
       "star": "Favorite: {name}",
       "deleteTitle": "Delete {name}?",
-      "deleteText": "It is removed from My foods. Days you already logged do not change."
+      "deleteText": "It is removed from My foods. Days you already logged do not change.",
+      "more": "Barcode and another name",
+      "copied": "{name} was duplicated."
     },
     "loading": "Loading…",
     "stats": {
@@ -1110,44 +1111,93 @@
     "loadingMore": "Loading…",
     "resultCount": "{count, plural, =0 {No foods found} one {# food found} other {# foods found}}",
     "showAll": "Show all ({count})",
-    "nothingYet": "Your favorites, recent foods and saved meals will show up here.",
+    "nothingYet": "Your favorites, recent foods, meals and recipes will show up here.",
     "autoTranslated": "auto-translated",
     "incomplete": "incomplete values",
     "incompleteNote": "The source does not list every value for this food; the missing ones count as 0.",
     "mine": "Mine",
     "offAttribution": "Contains data from <off>Open Food Facts</off>, available under the <odbl>Open Database License (ODbL)</odbl>.",
     "offSource": "Values per 100 g, from Open Food Facts.",
-    "countedBy": "Values are for",
     "weightPerUnit": {
       "label": "Weight per unit (optional)",
       "hint": "Leave it empty if you don't know it: you can still log by unit. With a weight you can switch between units and grams.",
       "hintWeighed": "Fill it in to also log this food by the piece.",
-      "piece": "What one piece is"
+      "piece": "What one piece is",
+      "ask": "How much does one unit weigh?",
+      "askText": "The values are converted by this weight. Cancel leaves everything as it was.",
+      "convert": "Convert"
     },
     "saved": {
       "title": "Saved meals",
       "new": "New meal",
       "edit": "Edit meal",
-      "empty": "No saved meals yet. Build one from several foods and log it in one tap.",
+      "empty": "No saved meals yet. Build one from several foods and log it like a single food.",
       "failed": "The saved meals could not be loaded.",
-      "summary": "{count, plural, one {# food} other {# foods}} · {kcal} kcal per portion",
-      "portions": "Portions it makes",
-      "portionsHint": "A pot of soup for six = 6 portions.",
+      "portions": "Servings it makes",
       "items": "Foods",
       "addItem": "Add a food",
       "noItems": "Add at least one food.",
       "removeItem": "Remove {name}",
-      "perPortion": "One portion",
-      "portionWeight": "One portion weighs {value} g",
       "logToDay": "Log to {day}",
-      "logOne": "Log 1 portion of {name}",
-      "howMany": "Portions",
       "logged": "{name} was added to {meal}.",
       "deleteText": "Days you already logged do not change.",
-      "backToMeal": "Back to the meal",
-      "mealName": "Meal name"
+      "mealName": "Meal name",
+      "kind": {
+        "meal": "Meal",
+        "recipe": "Recipe"
+      },
+      "emptyRecipes": "No recipes yet. Add the ingredients once, and log what you ate by weight or servings.",
+      "newRecipe": "New recipe",
+      "editRecipe": "Edit recipe",
+      "recipeName": "Recipe name",
+      "slot": "Usually eaten at",
+      "ingredients": "Ingredients",
+      "addIngredient": "Add an ingredient",
+      "noIngredients": "Add at least one ingredient.",
+      "addTyped": "Enter by hand",
+      "editTyped": "Edit item",
+      "updateTyped": "Update",
+      "servings": "Number of servings",
+      "finalWeight": "Final weight (g)",
+      "totalWeight": "Total weight (g)",
+      "instructions": "Preparation",
+      "instructionsPlaceholder": "How to make it, step by step",
+      "showRecipe": "Show the recipe",
+      "showMeal": "Show what is in the meal",
+      "logWhole": "Add the whole meal: {name}",
+      "noWeight": "The weight is not known, so only servings can be logged. Enter the total weight to log by grams."
     },
-    "confirmDelete": "Click again to delete"
+    "confirmDelete": "Click again to delete",
+    "macroShort": {
+      "protein": "P {value}",
+      "carbs": "C {value}",
+      "fat": "F {value}"
+    },
+    "back": "Back",
+    "edit": "Edit",
+    "addToLog": "Add to the log",
+    "chooseAmount": "Choose an amount",
+    "quickAmounts": "Quick amounts",
+    "step": {
+      "label": "Each tap changes by",
+      "less": "Less: {amount}",
+      "more": "More: {amount}"
+    },
+    "valuesPer": "Values are per",
+    "quick": {
+      "title": "One-time entry",
+      "hint": "What you ate, with its total values. Saved to the log only.",
+      "toManual": "Know the values per 100 g, or want to save the food?"
+    },
+    "facts": {
+      "title": "Nutrition values",
+      "wholeRecipe": "Whole recipe",
+      "wholeMeal": "Whole meal",
+      "estimate": "estimate",
+      "estimateNote": "Per 100 g is an estimate, from the weight of the ingredients. Enter the final cooked weight for exact values.",
+      "needsWeight": "Some ingredients have no weight, so values per 100 g need the final cooked weight.",
+      "needsWeightMeal": "Some foods have no weight, so values per 100 g need the total weight."
+    }
   },
   "apps": {
     "title": "App store",

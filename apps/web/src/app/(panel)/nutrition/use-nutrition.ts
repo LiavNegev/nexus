@@ -5,10 +5,16 @@ import type { NutritionDay, NutritionReport } from "@panel/core/nutrition-store"
 import { withInstance, canEdit, type InstanceView } from "@/lib/instance";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type MutationError = "network" | "failed" | "invalid";
+/** Refusals that have a message of their own. */
+const EXPLAINED = ["implausible_weight", "unknown_weight"] as const;
+export type MutationError = "network" | "failed" | "invalid" | (typeof EXPLAINED)[number];
 
 /** 400 = the server understood and refuses the numbers, so trying again will not help. */
-const errorOf = (response: Response): MutationError => (response.status === 400 ? "invalid" : "failed");
+async function errorOf(response: Response): Promise<MutationError> {
+  if (response.status !== 400) return "failed";
+  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  return EXPLAINED.find((code) => code === body?.error) ?? "invalid";
+}
 
 const API = "/api/v1/nutrition";
 
@@ -72,7 +78,7 @@ export function useNutrition(initial: NutritionDay, view: InstanceView) {
           headers: body === undefined ? undefined : { "content-type": "application/json" },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
-        if (!response.ok) return errorOf(response);
+        if (!response.ok) return await errorOf(response);
         const next = (await response.json()) as NutritionDay;
         if (request === latest.current) apply(next);
         return null;
@@ -101,7 +107,7 @@ export function useNutrition(initial: NutritionDay, view: InstanceView) {
           headers: body === undefined ? undefined : { "content-type": "application/json" },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
-        if (!response.ok) return errorOf(response);
+        if (!response.ok) return await errorOf(response);
         const next = (await response.json()) as { meals: SavedMealView[] };
         if (request === latestMeals.current) {
           setMeals(next.meals);
@@ -156,4 +162,18 @@ export function useReport(days: number, instanceId: string | null) {
   }, [days, instanceId]);
   const current = state?.days === days ? state : null;
   return { report: current?.report ?? null, error: current?.error ?? false };
+}
+
+/** One request at a time from a form; `onDone` runs when it went through. */
+export function useSubmit(onDone: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MutationError | null>(null);
+  const run = async (request: Promise<MutationError | null>) => {
+    setBusy(true);
+    const result = await request;
+    setBusy(false);
+    setError(result);
+    if (!result) onDone();
+  };
+  return { busy, error, run };
 }

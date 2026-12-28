@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseOptions, chosenOption, inFoodUnit, optionsFor, presetsFor, shownAmount, startAmount, switchUnit, toLog } from "./amounts";
+import { baseOptions, chosenOption, inFoodUnit, keepAmount, optionsFor, quickFor, shownAmount, startAmount, stepAmount, stepsFor, switchBasis, switchUnit, toLog } from "./amounts";
 
 const per = { calories: 200, protein: 10, carbs: 20, fat: 5 };
 const slice = { unit: "unit", unitKind: "slice", unitLabel: "פרוסה", unitWeight: 30 } as const;
@@ -71,10 +71,63 @@ describe("usual amounts", () => {
     expect(inFoodUnit("2", options[0]!, "unit", null)).toBe(2);
     expect(inFoodUnit("0.5", chosenOption(options, "kg"), "g", null)).toBe(500);
   });
-  it("join the quick choices of their unit only", () => {
-    const g = chosenOption(optionsFor({ ...slice, unit: "g", unitWeight: null }), "g");
-    expect(presetsFor(g, { value: "33", id: "g" })).toEqual([33, 50, 100, 150, 200]);
-    expect(presetsFor(g, { value: "2", id: "slice" })).toEqual([50, 100, 150, 200]);
+  it("stay while the food can still be counted that way", () => {
+    const serving = { ...slice, unitKind: "serving", unitWeight: null } as const;
+    expect(keepAmount({ value: "150", id: "g" }, optionsFor(slice), slice)).toEqual({ value: "150", id: "g" });
+    expect(keepAmount({ value: "2", id: "slice" }, optionsFor(serving), serving)).toEqual({ value: "2", id: "serving" });
+    expect(keepAmount({ value: "150", id: "g" }, optionsFor(serving), serving)).toEqual({ value: "1", id: "serving" });
+    expect(keepAmount(null, optionsFor(slice), { ...slice, unit: "g" })).toEqual({ value: "100", id: "g" });
+  });
+});
+
+describe("the quantity picker", () => {
+  const options = optionsFor(slice);
+  const g = chosenOption(options, "g");
+  it("steps up and down without floating point dust", () => {
+    expect(stepAmount("100", 25, 1)).toBe("125");
+    expect(stepAmount("100", 25, -1)).toBe("75");
+    expect(stepAmount("0.1", 0.1, 1)).toBe("0.2");
+    expect(stepAmount("0.3", 0.1, -1)).toBe("0.2");
+    expect(stepAmount("", 50, 1)).toBe("50");
+  });
+  it("never goes to 0, below it, or past the limit", () => {
+    for (const value of ["50", "49.5", "", "0", "abc"]) expect(stepAmount(value, 50, -1)).toBeNull();
+    expect(stepAmount("1", 1, -1)).toBeNull();
+    expect(stepAmount("99999", 10, 1)).toBeNull();
+  });
+  it("offers steps and quick amounts that suit the unit", () => {
+    expect(stepsFor("g")).toMatchObject({ family: "g", steps: [10, 25, 50, 100] });
+    expect(stepsFor("slice")).toMatchObject({ family: "count", steps: [0.25, 0.5, 1] });
+    for (const unit of ["mg", "g", "kg", "ml", "unit"] as const) expect(stepsFor(unit).steps).toContain(stepsFor(unit).first);
+    expect(quickFor(g)).toEqual([100, 150, 200]);
+    expect(quickFor(options[0]!)).toEqual([0.5, 1, 2]);
+  });
+  it("puts the usual amount among the quick ones of its unit only", () => {
+    expect(quickFor(g, { value: "33", id: "g" })).toEqual([33, 100, 150, 200]);
+    expect(quickFor(g, { value: "2", id: "slice" })).toEqual([100, 150, 200]);
+  });
+});
+
+describe("values per 100 g or per unit", () => {
+  const per100 = { calories: 371.7, protein: 12.3, carbs: 61.1, fat: 7.7 };
+  it("converts through the weight of one unit, and back to the very same numbers", () => {
+    const now = { unit: "g", per: per100, unitWeight: 33 } as const;
+    const unit = switchBasis(now, "unit", null);
+    if (!unit || typeof unit === "string") throw new Error("not converted");
+    expect(unit.calories).toBeCloseTo(122.661);
+    expect(switchBasis({ unit: "unit", per: unit, unitWeight: 33 }, "g", now)).toBe(per100);
+  });
+  it("converts by the new weight when it was changed in between", () => {
+    const back = switchBasis({ unit: "unit", per, unitWeight: 50 }, "g", { unit: "g", per: per100, unitWeight: 33 });
+    expect(back).toMatchObject({ calories: 400, protein: 20 });
+  });
+  it("asks for a missing weight only when there is something to convert", () => {
+    expect(switchBasis({ unit: "g", per, unitWeight: null }, "unit", null)).toBe("needs_weight");
+    expect(switchBasis({ unit: "unit", per, unitWeight: null }, "ml", null)).toBe("needs_weight");
+    expect(switchBasis({ unit: "g", per: null, unitWeight: null }, "unit", null)).toBeNull();
+  });
+  it("keeps the numbers between 100 g and 100 ml", () => {
+    expect(switchBasis({ unit: "g", per, unitWeight: null }, "ml", null)).toBe(per);
   });
 });
 
