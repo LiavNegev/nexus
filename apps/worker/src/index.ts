@@ -9,7 +9,12 @@ import { startServerMonitor } from "./server/monitor";
 async function main() {
   const { db, pool } = createDatabase();
   // pg-boss keeps its own tables in a separate "pgboss" schema of the same database.
-  const boss = new PgBoss({ connectionString: requireDatabaseUrl() });
+  const boss = new PgBoss({
+    connectionString: requireDatabaseUrl(),
+    // Looks for due jobs every 10 s instead of 30: a reminder should come at its time, not half a minute later.
+    cronMonitorIntervalSeconds: 10,
+    cronWorkerIntervalSeconds: 2,
+  });
   boss.on("error", (error) => console.error("[pg-boss]", error));
   await boss.start();
 

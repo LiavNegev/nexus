@@ -1,7 +1,9 @@
+import { notificationText } from "@panel/core/notification-text";
 import { listNotifications } from "@panel/core/notifications";
 import { getDb } from "@panel/db";
+import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTimeZone, getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { requireUser } from "@/lib/session";
@@ -17,23 +19,30 @@ const severityDot = {
 
 async function NotificationsPage() {
   const user = await requireUser();
-  const [t, format, items] = await Promise.all([
+  const [t, format, locale, timeZone, items] = await Promise.all([
     getTranslations("notifications"),
     getFormatter(),
+    getLocale(),
+    getTimeZone(),
     listNotifications(getDb(), user.id, 100),
   ]);
   const now = new Date();
   const hasUnread = items.some((n) => !n.readAt);
 
-  // A notification kind without a translation still shows, as its raw key.
-  const text = (kind: string, params: Record<string, string | number>) =>
-    t.has(`kinds.${kind}`) ? t(`kinds.${kind}`, params) : kind;
+  // Written by the same code as a push, so both say the same.
+  const text = (item: (typeof items)[number]) => notificationText(item, { locale: locale === "en" ? "en" : "he", timeFormat: user.timeFormat, dateFormat: user.dateFormat, timeZone });
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="type-page-title">{t("title")}</h1>
-        {hasUnread && <MarkAllReadButton label={t("markAllRead")} />}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/settings/notifications" className="glow inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition hover:bg-surface-2">
+            <SlidersHorizontal aria-hidden className="size-4" />
+            {t("settingsLink")}
+          </Link>
+          {hasUnread && <MarkAllReadButton label={t("markAllRead")} />}
+        </div>
       </div>
 
       {items.length === 0 ? (
@@ -47,10 +56,10 @@ async function NotificationsPage() {
                 <div className="min-w-0 flex-1">
                   {n.link ? (
                     <Link href={n.link} className="font-medium hover:underline">
-                      {text(n.kind, n.params)}
+                      {text(n)}
                     </Link>
                   ) : (
-                    <p className="font-medium">{text(n.kind, n.params)}</p>
+                    <p className="font-medium">{text(n)}</p>
                   )}
                   <p className="mt-1 text-sm text-muted">{relativeTime(format, n.createdAt, now)}</p>
                 </div>
