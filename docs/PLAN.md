@@ -439,6 +439,23 @@ hand-picked list of 280 foods; now it takes everything. Guide: `docs/nutrition-f
 - **Live graphs.** `GET /server/live` (server-sent events) samples only while someone watches and stores nothing.
 - **Tests.** `NEXUS_HOST_CONFIG` can set `dryRunHost` (apt, power, components are simulated) and `onlyContainers` (a name prefix), used by the dev stack.
 
+**ADR-029 Recipes, meals as one food, bottom bar order and notification settings (2026-12-28).** Owner's request.
+- **A recipe is a saved meal** (`nutrition_meals.kind = recipe`) with instructions and a cooked weight. One table, one editor
+  core, one way to log. Values per 100 g use the cooked weight; without it, the sum of the ingredients, marked as an estimate.
+  Millilitres count as grams in that sum. When an ingredient has no weight and the whole was not weighed, only servings can be logged.
+- **Meals and recipes are search hits** only with `include=meals`: installed apps do not know that kind of hit.
+- **An older app that saves a recipe** does not send the new fields; what is not sent stays.
+- **The meal slot** offered is always the one closest to the time; the slot kept on a saved meal is a label and a sort order.
+- **Bottom bar and notification settings** are stored per user on the server (`user_preferences`), so the web and the phone agree.
+  Settings is an item of the bar that cannot be hidden.
+- **Notification types** that are off are not created at all. The master switch also stops every push. Server types are for admins
+  only, as the server module is. Reminders (meals, calendar, tasks) start switched off; server and printer alerts start on.
+- **The app when closed.** There is no Firebase project (it needs the owner's Google account), so the app does not depend on one: a background job asks the server
+  about every 15 minutes and sets local alarms for the reminders of the next 36 hours. Reminders are on time; server and printer
+  alerts can be up to about 15 minutes late, more when Android saves battery. With Firebase set up, a push wakes the app at once.
+- **Web push** (VAPID keys made by the server, private key encrypted in `system_state`) works on the HTTPS address only.
+- **Printer** state is read from Home Assistant, never written. No printer connected = the type is shown as unavailable.
+
 ## 4. Work packages
 
 | WP | Title | Owner | Depends on | Scope (dirs) |

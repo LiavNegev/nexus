@@ -22,7 +22,7 @@ suite("food search, barcodes, saved meals (real database)", () => {
       .returning();
     id[slug] = row!.id;
   };
-  const names = async (query: string) => (await searchFoods(t.db, userId, query)).items.map((item) => (item.kind === "mine" ? item.food.name : item.food.nameEn));
+  const names = async (query: string) => (await searchFoods(t.db, userId, query)).items.map((item) => (item.kind === "base" ? item.food.nameEn : item.food.name));
 
   beforeAll(async () => {
     t = await createTestDatabase();
@@ -155,8 +155,8 @@ suite("food search, barcodes, saved meals (real database)", () => {
     expect(await saveMeal(t.db, other, { name: "x", emoji: null, portions: 1, items }, saved.id)).toBe("not_found");
     expect(await saveMeal(t.db, userId, { name: "x", emoji: null, portions: 1, items: [{ ...items[0]!, servingKey: "nope" }] })).toBe("unknown_serving");
     const lunchDay = "2026-06-11";
-    expect(await logMeal(t.db, other, saved.id, { day: lunchDay, meal: "lunch", eatenAt: new Date(), portions: 1 })).toBe(false);
-    expect(await logMeal(t.db, userId, saved.id, { day: lunchDay, meal: "lunch", eatenAt: new Date(), portions: 1.5 })).toBe(true);
+    expect(await logMeal(t.db, other, saved.id, { day: lunchDay, meal: "lunch", eatenAt: new Date(), portions: 1 })).toBe("not_found");
+    expect(await logMeal(t.db, userId, saved.id, { day: lunchDay, meal: "lunch", eatenAt: new Date(), portions: 1.5 })).toBe("ok");
     expect(await deleteMeal(t.db, userId, saved.id)).toBe(true);
     const shown = await getNutritionDay(t.db, userId, lunchDay, lunchDay);
     expect(shown.totals.calories).toBe(225);

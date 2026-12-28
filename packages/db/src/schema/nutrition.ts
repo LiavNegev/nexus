@@ -11,6 +11,9 @@ export type FoodUnit = "g" | "ml" | "unit";
 
 export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
 
+/** A saved meal is foods eaten together; a recipe also has instructions and a cooked weight. */
+export type SavedMealKind = "meal" | "recipe";
+
 /**
  * How an entry was logged:
  * serving - a number of named servings (2 slices, 1.5 cups); stored with unit "unit"
@@ -161,6 +164,13 @@ export const nutritionMeals = pgTable(
     emoji: text("emoji"),
     /** How many servings the items make together (a pot of soup = 6). */
     portions: real("portions").notNull().default(1),
+    kind: text("kind").$type<SavedMealKind>().notNull().default("meal"),
+    /** How to prepare it, plain text (recipes). */
+    instructions: text("instructions"),
+    /** What everything weighs once cooked, in grams; null = the sum of the ingredients stands in (an estimate). */
+    finalWeight: real("final_weight"),
+    /** The meal it is usually eaten at; only a label and a sort order, the log asks every time. */
+    slot: text("slot").$type<MealSlot>(),
     favorite: boolean("favorite").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

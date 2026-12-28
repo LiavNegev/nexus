@@ -353,6 +353,9 @@ export async function addEntry(db: Database, userId: string, entry: NewEntry): P
   return row!.id;
 }
 
+/** How a portion of a saved meal is stored; `unitLabel` is for apps that do not know `unitKind`. */
+export const MEAL_PORTION = { unitKind: "serving", unitLabel: "מנה" } as const;
+
 export interface EntryPatch {
   amount?: number;
   meal?: MealSlot;
@@ -402,7 +405,7 @@ export async function updateEntry(db: Database, userId: string, id: string, patc
       // The unit's name comes from the food it was logged from.
       const [food] = await db.select({ unitKind: nutritionFoods.unitKind, unitLabel: nutritionFoods.unitLabel }).from(nutritionFoods).where(eq(nutritionFoods.id, row.foodId));
       if (food) Object.assign(set, food);
-    }
+    } else if (unit === "unit" && row.savedMealId) Object.assign(set, MEAL_PORTION);
     Object.assign(set, { amount: next, unit, logMode: modeOfUnit(unit), calories: row.calories * factor, protein: row.protein * factor, carbs: row.carbs * factor, fat: row.fat * factor });
   } else if (amount !== row.amount) {
     Object.assign(set, { amount, ...scaleExact(perBasis(row, row.unit, row.amount), row.unit, amount) });

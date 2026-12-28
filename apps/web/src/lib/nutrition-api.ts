@@ -1,5 +1,5 @@
 import "server-only";
-import { addDays, cleanBarcode, FOOD_UNITS, isDay, LOG_MODES, MEALS, todayIn, UNIT_KINDS, type Nutrients } from "@panel/core/nutrition";
+import { addDays, cleanBarcode, FOOD_UNITS, isDay, LOG_MODES, MEALS, plausibleWeighed, todayIn, UNIT_KINDS, type Nutrients } from "@panel/core/nutrition";
 import { getNutritionDay } from "@panel/core/nutrition-store";
 import { isSingleEmoji } from "@panel/core/shopping-emoji";
 import { getDb } from "@panel/db";
@@ -32,7 +32,7 @@ const nutrients = z.object({ calories: z.number().min(0).max(20000), protein: gr
  */
 export function plausiblePer(unit: FoodUnit, per: Nutrients): boolean {
   if (unit === "unit") return per.calories <= 5000 && per.protein + per.carbs + per.fat <= 1000;
-  return per.calories <= 950 && per.protein + per.carbs + per.fat <= 100.5;
+  return plausibleWeighed(per);
 }
 const amount = z.number().gt(0).max(100000);
 const unitKind = z.enum(UNIT_KINDS as [UnitKind, ...UnitKind[]]).nullable();
@@ -141,9 +141,22 @@ export const mealSchema = z.object({
   portions: z.number().gt(0).max(1000).optional().default(1),
   favorite: z.boolean().optional(),
   items: z.array(mealItem).min(1).max(60),
+  // No defaults: an app from before recipes replaces a meal without sending these, and must not clear them.
+  kind: z.enum(["meal", "recipe"]).optional(),
+  instructions: z
+    .string()
+    .trim()
+    .max(10_000)
+    .transform((value) => value || null)
+    .nullable()
+    .optional(),
+  /** Cooked weight in grams. */
+  finalWeight: z.number().gt(0).max(100_000).nullable().optional(),
+  slot: meal.nullable().optional(),
 });
 export const mealPatchSchema = z.object({ favorite: z.boolean() });
-export const mealLogSchema = z.object({ day, meal, portions: z.number().gt(0).max(1000).optional().default(1) });
+/** `grams` wins over `portions`. */
+export const mealLogSchema = z.object({ day, meal, portions: z.number().gt(0).max(1000).optional().default(1), grams: amount.optional() });
 export const duplicateSchema = z.object({ name: name.optional() });
 
 /** Past days get a midday time: only today's entries carry the real time. */

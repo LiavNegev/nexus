@@ -134,6 +134,13 @@
       "when": 1798090746633,
       "tag": "0018_nutrition_full_database",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798436245333,
+      "tag": "0019_nutrition_recipes_preferences",
+      "breakpoints": true
     }
   ]
 }
