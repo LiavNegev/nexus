@@ -246,3 +246,71 @@ describe("the full food database (ADR-027)", () => {
     expect((await client.delete(`/api/v1/nutrition/meals/${created.body.id}`)).body.meals).toEqual([]);
   });
 });
+
+describe("recipes and meals as one food (ADR-029)", () => {
+  const stamp = Date.now();
+  const meals = "/api/v1/nutrition/meals";
+  const rice = { name: "Rice", amount: 300, unit: "g", per: { calories: 360, protein: 7, carbs: 80, fat: 1 } };
+  const egg = { name: "Egg", amount: 2, unit: "unit", per: { calories: 72, protein: 6, carbs: 0, fat: 5 } };
+  const recipe = { name: `Festive rice${stamp}`, kind: "recipe", portions: 4, instructions: "Boil.\nRest.", finalWeight: 800, items: [rice, egg] };
+  const total = 300 * 3.6 + 144;
+  const find = (reply: { body: { meals: { id: string }[] } }, id: string) => reply.body.meals.find((meal) => meal.id === id);
+  const lastOf = (reply: { body: { entries: { savedMealId: string; unit: string }[] } }, id: string, unit: string) => reply.body.entries.find((entry) => entry.savedMealId === id && entry.unit === unit);
+  let id = "";
+
+  it("creates a recipe with typed ingredients, and works out its values", async () => {
+    const created = await client.post(meals, recipe);
+    expect(created.status).toBe(201);
+    id = created.body.id;
+    const saved = find(created, id) as unknown as { per100: { calories: number } };
+    expect(saved).toMatchObject({ kind: "recipe", instructions: "Boil.\nRest.", finalWeight: 800, slot: null, totalGrams: 800, portionGrams: 200, weightEstimated: false, itemsWithoutWeight: 1 });
+    expect(saved.per100.calories).toBeCloseTo(total / 8);
+  });
+
+  it("logs it by grams and by servings alike", async () => {
+    const grams = await client.post(`${meals}/${id}/log`, { day: today, meal: "lunch", grams: 200 });
+    expect(grams.status).toBe(201);
+    const weighed = lastOf(grams, id, "g") as unknown as { calories: number };
+    expect(weighed).toMatchObject({ amount: 200, servingGrams: 200, meal: "lunch" });
+    expect(weighed.calories).toBeCloseTo(total / 4, 3);
+    const portion = await client.post(`${meals}/${id}/log`, { day: today, meal: "dinner", portions: 2 });
+    expect((lastOf(portion, id, "unit") as unknown as { calories: number }).calories).toBeCloseTo(total / 2, 3);
+  });
+
+  it("is a search hit only with include=meals", async () => {
+    const q = `/api/v1/nutrition/search?q=${encodeURIComponent(`rice${stamp}`)}`;
+    expect((await client.get(q)).body).toMatchObject({ total: 0, items: [] });
+    expect((await client.get(`${q}&include=meals`)).body).toMatchObject({ total: 1, items: [{ kind: "meal", food: { id, kind: "recipe" } }] });
+    expect((await client.get(`${q}&include=recipes`)).status).toBe(400);
+  });
+
+  it("refuses a final weight that cannot be right and keeps the recipe as it was", async () => {
+    const refused = await client.put(`${meals}/${id}`, { ...recipe, finalWeight: 80 });
+    expect(refused).toMatchObject({ status: 400, body: { error: "implausible_weight" } });
+    expect(find(await client.get(meals), id)).toMatchObject({ finalWeight: 800 });
+  });
+
+  it("replaces it; without a final weight grams cannot be logged while an ingredient has no weight", async () => {
+    const replaced = await client.put(`${meals}/${id}`, { ...recipe, name: "Rice and eggs", instructions: null, finalWeight: null });
+    expect(replaced.status).toBe(200);
+    expect(find(replaced, id)).toMatchObject({ name: "Rice and eggs", instructions: null, finalWeight: null, per100: null, itemsWithoutWeight: 1 });
+    expect(await client.post(`${meals}/${id}/log`, { day: today, meal: "snack", grams: 100 })).toMatchObject({ status: 400, body: { error: "unknown_weight" } });
+    expect((await client.post(`${meals}/${id}/log`, { day: today, meal: "snack", portions: 1 })).status).toBe(201);
+    const estimated = await client.put(`${meals}/${id}`, { ...recipe, finalWeight: null, items: [rice] });
+    expect(find(estimated, id)).toMatchObject({ totalGrams: 300, weightEstimated: true });
+  });
+
+  it("a meal keeps the slot it was made for, and an app that does not send it does not clear it", async () => {
+    const body = { name: "Toast plate", items: [rice] };
+    const created = await client.post(meals, { ...body, slot: "breakfast" });
+    expect(find(created, created.body.id)).toMatchObject({ kind: "meal", slot: "breakfast", weightEstimated: false, totalGrams: 300 });
+    expect(find(await client.put(`${meals}/${created.body.id}`, body), created.body.id)).toMatchObject({ slot: "breakfast" });
+  });
+
+  it("a one-time entry goes to the log only", async () => {
+    const reply = await client.post(`/api/v1/nutrition/entries?day=${today}`, { day: today, meal: "snack", name: `Cake${stamp}`, amount: 1, unit: "unit", per: { calories: 420, protein: 0, carbs: 0, fat: 0 } });
+    expect(reply.status).toBe(201);
+    expect(reply.body.entries.find((entry: { name: string }) => entry.name === `Cake${stamp}`)).toMatchObject({ calories: 420, protein: 0, foodId: null });
+    expect(reply.body.foods.some((food: { name: string }) => food.name === `Cake${stamp}`)).toBe(false);
+  });
+});
