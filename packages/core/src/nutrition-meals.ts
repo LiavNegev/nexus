@@ -1,13 +1,13 @@
 import { schema, type Database } from "@panel/db";
-import type { FoodUnit, MealSlot, UnitKind } from "@panel/db/schema";
+import type { FoodUnit, MealSlot, SavedMealKind, UnitKind } from "@panel/db/schema";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { baseFoodLog, modeOfUnit, perInUnit, scaleExact, sumNutrients, type Nutrients } from "./nutrition";
-import { addEntry, getBaseFoods, listFoods } from "./nutrition-store";
+import { baseFoodLog, mealFacts, modeOfUnit, perInUnit, plausibleWeighed, scaleExact, sumNutrients, type MealFacts, type Nutrients } from "./nutrition";
+import { addEntry, getBaseFoods, listFoods, MEAL_PORTION } from "./nutrition-store";
 
 const { nutritionMeals, nutritionMealItems } = schema;
 
-// Saved meals and recipes: several foods logged together, as one entry with the totals of one
-// or more portions. Each item keeps the numbers it was saved with, so a meal never changes by
+// Saved meals and recipes: several foods logged together, as one entry with the totals of some
+// portions or grams. A recipe is a saved meal with instructions and a cooked weight. Each item keeps the numbers it was saved with, so a meal never changes by
 // itself; saving the meal again takes the foods' current values.
 
 export interface MealItemView extends Nutrients {
@@ -39,6 +39,20 @@ export interface SavedMealView {
   perPortion: Nutrients;
   /** Weight of one portion; null when some item has no known weight. */
   portionGrams: number | null;
+  kind: SavedMealKind;
+  instructions: string | null;
+  /** The cooked weight as typed; null = not given. */
+  finalWeight: number | null;
+  slot: MealSlot | null;
+  /** Weight of everything: finalWeight, else the ingredients' sum, else null. */
+  totalGrams: number | null;
+  /** Per 100 g, not rounded; null when the weight is not known. */
+  per100: Nutrients | null;
+  /** Everything together, not rounded, for exact previews. */
+  exactTotals: Nutrients;
+  /** A recipe without a final weight: per-100 g values assume nothing evaporated. */
+  weightEstimated: boolean;
+  itemsWithoutWeight: number;
 }
 
 export interface MealItemInput {
@@ -60,23 +74,27 @@ export interface MealInput {
   emoji: string | null;
   portions: number;
   favorite?: boolean;
+  // Undefined = unchanged (an older app replaces a recipe without knowing these).
+  kind?: SavedMealKind;
+  instructions?: string | null;
+  finalWeight?: number | null;
+  slot?: MealSlot | null;
   items: MealItemInput[];
 }
 
 type ItemRow = typeof nutritionMealItems.$inferSelect;
-export type MealError = "unknown_food" | "unknown_serving" | "unit_mismatch";
+export type MealError = "unknown_food" | "unknown_serving" | "unit_mismatch" | "implausible_weight";
 
 const itemGrams = (item: Pick<ItemRow, "unit" | "amount" | "servingGrams">) => (item.unit === "unit" ? (item.servingGrams ? item.amount * item.servingGrams : null) : item.amount);
 
-const divide = (n: Nutrients, by: number): Nutrients => ({ calories: n.calories / by, protein: n.protein / by, carbs: n.carbs / by, fat: n.fat / by });
+type ItemNumbers = Pick<ItemRow, "unit" | "amount" | "servingGrams" | keyof Nutrients>;
 
-const exactSum = (items: readonly Nutrients[]): Nutrients =>
-  items.reduce<Nutrients>((sum, item) => ({ calories: sum.calories + item.calories, protein: sum.protein + item.protein, carbs: sum.carbs + item.carbs, fat: sum.fat + item.fat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
-
-function portionGrams(items: readonly ItemRow[], portions: number): number | null {
-  const grams = items.map(itemGrams);
-  return grams.length > 0 && grams.every((value): value is number => value !== null) ? grams.reduce((sum, value) => sum + value, 0) / portions : null;
-}
+const factsOf = (items: readonly ItemNumbers[], portions: number, finalWeight: number | null): MealFacts =>
+  mealFacts(
+    items.map((item) => ({ calories: item.calories, protein: item.protein, carbs: item.carbs, fat: item.fat, grams: itemGrams(item) })),
+    portions,
+    finalWeight,
+  );
 
 export async function listMeals(db: Database, userId: string): Promise<SavedMealView[]> {
   const meals = await db.select().from(nutritionMeals).where(eq(nutritionMeals.userId, userId)).orderBy(desc(nutritionMeals.favorite), asc(nutritionMeals.name));
@@ -94,7 +112,7 @@ export async function listMeals(db: Database, userId: string): Promise<SavedMeal
   const bases = new Map((await getBaseFoods(db, [...new Set(items.flatMap((item) => item.baseFoodId ?? []))])).map((food) => [food.id, food]));
   return meals.map((meal) => {
     const rows = items.filter((item) => item.mealId === meal.id);
-    const total = exactSum(rows);
+    const facts = factsOf(rows, meal.portions, meal.finalWeight);
     return {
       id: meal.id,
       name: meal.name,
@@ -108,9 +126,18 @@ export async function listMeals(db: Database, userId: string): Promise<SavedMeal
         const serving = base?.servings.find((candidate) => candidate.key === item.servingKey);
         return { ...item, names: base ? { he: base.nameHe, en: base.nameEn } : null, unitLabels: serving ? { he: serving.labelHe, en: serving.labelEn } : null };
       }),
-      totals: sumNutrients([total]),
-      perPortion: sumNutrients([divide(total, meal.portions)]),
-      portionGrams: portionGrams(rows, meal.portions),
+      totals: sumNutrients([facts.totals]),
+      perPortion: sumNutrients([facts.perPortion]),
+      portionGrams: facts.portionGrams,
+      kind: meal.kind,
+      instructions: meal.instructions,
+      finalWeight: meal.finalWeight,
+      slot: meal.slot,
+      totalGrams: facts.totalGrams,
+      per100: facts.per100,
+      exactTotals: facts.totals,
+      weightEstimated: meal.kind === "recipe" && facts.weightFromParts && facts.totalGrams !== null,
+      itemsWithoutWeight: facts.partsWithoutWeight,
     };
   });
 }
@@ -146,15 +173,22 @@ async function resolveItems(db: Database, userId: string, items: readonly MealIt
 
 export async function saveMeal(db: Database, userId: string, input: MealInput, id?: string): Promise<{ id: string } | "not_found" | MealError> {
   let previous: ItemRow[] = [];
+  let finalWeight = input.finalWeight ?? null;
   if (id) {
-    const [meal] = await db.select({ id: nutritionMeals.id }).from(nutritionMeals).where(and(eq(nutritionMeals.id, id), eq(nutritionMeals.userId, userId)));
+    const [meal] = await db.select({ id: nutritionMeals.id, finalWeight: nutritionMeals.finalWeight }).from(nutritionMeals).where(and(eq(nutritionMeals.id, id), eq(nutritionMeals.userId, userId)));
     if (!meal) return "not_found";
+    if (input.finalWeight === undefined) finalWeight = meal.finalWeight;
     previous = await db.select().from(nutritionMealItems).where(eq(nutritionMealItems.mealId, id));
   }
   const items = await resolveItems(db, userId, input.items, previous);
   if (typeof items === "string") return items;
+  // Lighter than the food in it: a typing mistake (80 for 800) that would log absurd values.
+  if (input.finalWeight) {
+    const { per100 } = factsOf(items, input.portions, finalWeight);
+    if (per100 && !plausibleWeighed(per100)) return "implausible_weight";
+  }
   return db.transaction(async (tx) => {
-    const values = { name: input.name, emoji: input.emoji, portions: input.portions, ...(input.favorite === undefined ? {} : { favorite: input.favorite }), updatedAt: new Date() };
+    const values = { name: input.name, emoji: input.emoji, portions: input.portions, favorite: input.favorite, kind: input.kind, instructions: input.instructions, finalWeight: input.finalWeight, slot: input.slot, updatedAt: new Date() };
     let mealId = id;
     if (mealId) {
       await tx.update(nutritionMeals).set(values).where(eq(nutritionMeals.id, mealId));
@@ -184,7 +218,7 @@ export async function duplicateMeal(db: Database, userId: string, id: string, na
   if (!meal) return null;
   const items = await db.select().from(nutritionMealItems).where(eq(nutritionMealItems.mealId, id));
   return db.transaction(async (tx) => {
-    const [copy] = await tx.insert(nutritionMeals).values({ userId, name: name ?? meal.name, emoji: meal.emoji, portions: meal.portions }).returning({ id: nutritionMeals.id });
+    const [copy] = await tx.insert(nutritionMeals).values({ userId, name: name ?? meal.name, emoji: meal.emoji, portions: meal.portions, kind: meal.kind, instructions: meal.instructions, finalWeight: meal.finalWeight, slot: meal.slot }).returning({ id: nutritionMeals.id });
     const rows = items.map(({ id: _id, ...item }) => {
       void _id;
       return { ...item, mealId: copy!.id };
@@ -194,24 +228,28 @@ export async function duplicateMeal(db: Database, userId: string, id: string, na
   });
 }
 
-/** Logs `portions` of a saved meal as one entry. False when there is no such meal. */
-export async function logMeal(db: Database, userId: string, id: string, log: { day: string; meal: MealSlot; eatenAt: Date; portions: number }): Promise<boolean> {
+/** Logs `grams` or `portions` of a saved meal as one entry. Grams need the meal's weight to be known. */
+export async function logMeal(db: Database, userId: string, id: string, log: { day: string; meal: MealSlot; eatenAt: Date; portions: number; grams?: number }): Promise<"ok" | "not_found" | "unknown_weight"> {
   const [meal] = await db.select().from(nutritionMeals).where(and(eq(nutritionMeals.id, id), eq(nutritionMeals.userId, userId)));
-  if (!meal) return false;
+  if (!meal) return "not_found";
   const items = await db.select().from(nutritionMealItems).where(eq(nutritionMealItems.mealId, id));
+  const facts = factsOf(items, meal.portions, meal.finalWeight);
+  const weighed = log.grams !== undefined;
+  if (weighed && !facts.per100) return "unknown_weight";
   await addEntry(db, userId, {
     day: log.day,
     meal: log.meal,
     eatenAt: log.eatenAt,
     name: meal.name,
     emoji: meal.emoji ?? "🍽️",
-    amount: log.portions,
-    unit: "unit",
-    unitLabel: "מנה",
-    unitKind: "serving",
-    per: divide(exactSum(items), meal.portions),
-    servingGrams: portionGrams(items, meal.portions),
+    amount: log.grams ?? log.portions,
+    unit: weighed ? "g" : "unit",
+    unitLabel: weighed ? null : MEAL_PORTION.unitLabel,
+    unitKind: weighed ? null : MEAL_PORTION.unitKind,
+    per: weighed ? facts.per100! : facts.perPortion,
+    // Kept on both, so the entry can later be switched between grams and portions.
+    servingGrams: facts.portionGrams,
     savedMealId: meal.id,
   });
-  return true;
+  return "ok";
 }

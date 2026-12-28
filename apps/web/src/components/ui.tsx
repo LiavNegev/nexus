@@ -43,6 +43,27 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   );
 }
 
+/** An on/off switch that takes effect at once. Name it with `label`, or with `labelledBy` when its text is on screen. */
+export function Switch({ checked, onChange, disabled, label, labelledBy }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; label?: string; labelledBy?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      // The switch is 24px high; the padding makes it a comfortable target for a finger.
+      className="group shrink-0 cursor-pointer rounded-full p-2 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span className={cn("flex h-6 w-11 items-center rounded-full border p-0.5 transition-colors", checked ? "border-accent bg-accent" : "border-muted bg-surface-2")}>
+        <span className={cn("size-4.5 rounded-full transition-transform", checked ? "translate-x-5 bg-accent-fg rtl:-translate-x-5" : "bg-muted")} />
+      </span>
+    </button>
+  );
+}
+
 const statusStyles: Record<ModuleStatus, string> = {
   active: "bg-success-soft text-success",
   building: "bg-warning-soft text-warning",

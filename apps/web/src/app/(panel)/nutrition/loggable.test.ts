@@ -1,9 +1,10 @@
+import { mealFacts, scaleExact } from "@panel/core/nutrition";
 import type { SavedMealView } from "@panel/core/nutrition-meals";
 import type { BaseFoodView, EntryView, FoodView, RecentFood } from "@panel/core/nutrition-store";
 import { describe, expect, it } from "vitest";
 import { chosenOption, toLog } from "./amounts";
-import { entryAmountPatch, fromBase, fromEntry, fromOwn, fromRecent } from "./loggable";
-import { itemsOf, mealItemInputs, portionTotals } from "./meal-items";
+import { entryAmountPatch, fromBase, fromEntry, fromMeal, fromOwn, fromRecent, fromTyped, mealLogBody } from "./loggable";
+import { draftFacts, itemsOf, mealItemInputs, savedFacts } from "./meal-items";
 
 const per = { calories: 250, protein: 8, carbs: 50, fat: 2 };
 const base: BaseFoodView = {
@@ -56,11 +57,14 @@ describe("entries", () => {
 
 describe("saved meals", () => {
   const item = { ...per, id: "i", foodId: null, baseFoodId: "base", name: "לחם", names: { he: "לחם", en: "Bread" }, emoji: null, amount: 100, unit: "g" as const, unitLabel: null, unitLabels: null, unitKind: null, servingKey: null, servingGrams: null };
-  const meal: SavedMealView = { id: "m", name: "Toast", emoji: null, portions: 2, favorite: false, items: [item], totals: per, perPortion: per, portionGrams: 50 };
+  const meal: SavedMealView = {
+    id: "m", name: "Toast", emoji: null, portions: 2, favorite: false, items: [item], totals: per, perPortion: { calories: 125, protein: 4, carbs: 25, fat: 1 }, portionGrams: 50, kind: "meal", instructions: null, finalWeight: null, slot: null,
+    totalGrams: 100, per100: per, exactTotals: per, weightEstimated: false, itemsWithoutWeight: 0,
+  };
   it("add up per portion, before and after the shared food arrives", () => {
     for (const bases of [new Map(), new Map([["base", base]])]) {
       const items = itemsOf(meal, [], bases, "en");
-      expect(portionTotals(items, 2)).toEqual({ calories: 125, protein: 4, carbs: 25, fat: 1 });
+      expect(draftFacts(items, 2, null)).toEqual(savedFacts(meal));
       expect(mealItemInputs(items)).toMatchObject([{ baseFoodId: "base", amount: 100, unit: "g", per: null }]);
     }
   });
@@ -72,6 +76,53 @@ describe("saved meals", () => {
   it("cannot be sent while an amount is missing", () => {
     const items = [fromOwn(own), fromBase(base, "en")].map((food, key) => ({ key, food, amount: key === 1 ? { value: "", id: "g" } : null }));
     expect(mealItemInputs(items)).toBeNull();
-    expect(portionTotals(items, 1)!.calories).toBe(250);
+    expect(draftFacts(items, 1, null)).toMatchObject({ totals: { calories: 250 }, partsWithoutWeight: 0 });
+  });
+  it("work out per 100 g from the final weight, and say when it cannot be known", () => {
+    const egg = fromTyped("Egg", null, { unit: "unit", unitKind: "unit", unitLabel: null, unitWeight: null }, { calories: 70, protein: 6, carbs: 0, fat: 5 }, { value: "2", id: "unit" });
+    const items = [{ key: 0, food: egg, amount: null, typed: true }];
+    expect(draftFacts(items, 1, null)).toMatchObject({ per100: null, partsWithoutWeight: 1 });
+    expect(draftFacts(items, 1, 140).per100).toMatchObject({ calories: 100 });
+    expect(mealItemInputs(items)).toMatchObject([{ amount: 2, unit: "unit", per: { calories: 70 } }]);
+  });
+  it("send a hand-typed unit with a known weight by weight, so the meal can be weighed", () => {
+    const ball = fromTyped("Ball", null, { unit: "unit", unitKind: "unit", unitLabel: null, unitWeight: 25 }, { calories: 50, protein: 2, carbs: 5, fat: 2 }, { value: "4", id: "unit" });
+    const [sent] = mealItemInputs([{ key: 0, food: ball, amount: null, typed: true }])!;
+    expect(sent).toMatchObject({ amount: 100, unit: "g", unitKind: null, per: { calories: 200, protein: 8 } });
+    expect(mealItemInputs([{ key: 0, food: ball, amount: null }])).toMatchObject([{ amount: 4, unit: "unit" }]);
+  });
+
+  describe("as one food", () => {
+    const facts = mealFacts([{ calories: 1100, protein: 40, carbs: 150, fat: 30, grams: null }], 3, 700);
+    const recipe: SavedMealView = { ...meal, id: "r", kind: "recipe", portions: 3, finalWeight: 700, exactTotals: facts.totals, per100: facts.per100, totalGrams: 700, portionGrams: facts.portionGrams };
+    const food = fromMeal(recipe);
+    const log = (value: string, id: string) => toLog(food, value, chosenOption(food.options, id))!;
+    const calories = (value: string, id: string) => {
+      const result = log(value, id);
+      return scaleExact(result.per, result.unit, result.amount).calories;
+    };
+    it("is counted in servings or weighed, with the same totals", () => {
+      expect(food.options.map((option) => option.id)).toEqual(["serving", "g", "kg"]);
+      expect(food.start).toEqual({ value: "1", id: "serving" });
+      expect(calories("3", "serving")).toBeCloseTo(1100);
+      expect(calories("700", "g")).toBeCloseTo(1100);
+      expect(calories("0.35", "kg")).toBeCloseTo(550);
+    });
+    it("is sent as grams or as portions", () => {
+      expect(mealLogBody(log("0.35", "kg"))).toEqual({ grams: 350 });
+      expect(mealLogBody(log("1.5", "serving"))).toEqual({ portions: 1.5 });
+    });
+    it("only in servings while its weight is not known", () => {
+      expect(fromMeal({ ...recipe, portionGrams: null, per100: null }).options.map((option) => option.id)).toEqual(["serving"]);
+    });
+    it("opens from the recent list on the last amount, with its values of today", () => {
+      const last = { ...recent, savedMealId: "r", lastAmount: 250, calories: 1 };
+      expect(fromRecent(last, [], "en", [recipe])).toMatchObject({ meal: recipe, start: { value: "250", id: "g" }, per: food.per });
+      expect(fromRecent(last, [], "en", [])).toMatchObject({ meal: null, per: { calories: 1 } });
+    });
+    it("an entry by weight can be switched to servings", () => {
+      const logged = fromEntry({ ...entry, baseFoodId: null, servingKey: null, names: null, unitLabels: null, unitLabel: null, unit: "g", amount: 350, servingGrams: 233.33, savedMealId: "r" }, [], null, "en");
+      expect(logged.options.map((option) => option.id)).toContain("serving");
+    });
   });
 });

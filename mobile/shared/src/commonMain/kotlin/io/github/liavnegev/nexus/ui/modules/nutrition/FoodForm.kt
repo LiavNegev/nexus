@@ -31,7 +31,6 @@ import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.theme.nexusPalette
 import io.github.liavnegev.nexus.ui.icons.Lucide
 import io.github.liavnegev.nexus.ui.kit.*
-import io.github.liavnegev.nexus.ui.modules.finance.RequestError
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,32 +58,21 @@ internal fun FoodForm(
     var altName by remember { mutableStateOf(food?.altName ?: "") }
     var code by remember { mutableStateOf(food?.barcode ?: barcode ?: "") }
     var emoji by remember { mutableStateOf(food?.emoji ?: "") }
-    // One choice for "counted by": g, ml, or what one unit is.
-    var basis by remember { mutableStateOf(food?.let { if (it.unit == "unit") it.unitKind ?: "unit" else it.unit } ?: "g") }
-    var unitLabel by remember { mutableStateOf(customLabel(food?.unitKind, food?.unitLabel) ?: "") }
-    val count = isCountUnit(basis)
-    val unit = if (count) "unit" else basis
-    val measure = if (basis == "ml") "ml" else "g"
-    var weight by remember { mutableStateOf(food?.unitWeight?.let { inputFor(it, measure, measureOptions(measure)) } ?: AmountInput("", UnitOption(measure))) }
-    val shownWeight = if (weight.text.isBlank()) AmountInput("", measureOptions(measure).firstOrNull { it.id == weight.option.id } ?: UnitOption(measure))
-    else weight.copy(option = measureOptions(measure).firstOrNull { it.id == weight.option.id } ?: UnitOption(measure))
-    val unitWeight = unitWeightOf(shownWeight)
-    // For a food counted in grams, the unit the weight describes keeps its kind.
-    val kind = if (count) basis else food?.unitKind
-    val options = unitOptions(unit, kind, unitLabel.trim().takeIf { kind == null || kind == "unit" }, unitWeight)
-    var usual by remember { mutableStateOf(food?.let { inputFor(it.serving, it.unit, options) } ?: AmountInput.of(100.0, UnitOption("g"))) }
-    val shownUsual = usual.fit(options)
-    val values = remember { ValuesState(food?.per) }
+    val state = remember { FoodValuesState(food) }
+    val options = state.options
+    var usual by remember { mutableStateOf(food?.let { inputFor(it.serving, it.unit, options) }) }
+    // Until it is chosen: 100 g, or one unit.
+    val shownUsual = (usual ?: AmountInput.of(if (state.counted) 1.0 else 100.0, options.first())).fit(options)
     var favorite by remember { mutableStateOf(food?.favorite ?: false) }
     var scanning by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<RequestError?>(null) }
+    var error by remember { mutableStateOf<NutritionError?>(null) }
     var confirm by remember { mutableStateOf(false) }
 
-    val per = values.per(unit)
+    val per = state.per
     val codeOk = code.isBlank() || cleanBarcode(code) != null
-    val serving = shownUsual.stored?.let { convertAmount(it.amount, it.unit, unit, unitWeight) }?.takeIf { it > 0 }
-    val valid = foodName.isNotBlank() && per != null && codeOk && unitWeightOk(shownWeight) && serving != null
+    val serving = shownUsual.stored?.let { convertAmount(it.amount, it.unit, state.unit, state.unitWeight) }?.takeIf { it > 0 }
+    val valid = foodName.isNotBlank() && per != null && codeOk && unitWeightOk(state.weight) && serving != null
 
     fun run(block: suspend (String) -> NutritionDay) {
         busy = true
@@ -101,6 +89,8 @@ internal fun FoodForm(
         NxTextField(emoji, { emoji = it.take(8) }, Modifier.weight(1f), label = stringResource(Res.string.nutrition_foods_emoji))
         NxTextField(foodName, { foodName = it.take(NAME_MAX) }, Modifier.weight(3f), label = stringResource(Res.string.nutrition_food_name))
     }
+    BasisFields(state)
+    AmountField(shownUsual, options, stringResource(Res.string.nutrition_usual_amount)) { usual = it }
     NxTextField(altName, { altName = it.take(NAME_MAX) }, Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_alt_name))
     NxTextField(
         code, { text -> code = text.filter { it.isDigit() }.take(14) }, Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_barcode),
@@ -108,13 +98,6 @@ internal fun FoodForm(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         trailingIcon = { NxIconButton(Lucide.ScanBarcode, stringResource(Res.string.nutrition_scan), onClick = { scanning = true }, needsServer = false) },
     )
-    Text(stringResource(Res.string.nutrition_foods_counted_by), style = NexusType.label, color = nexusPalette().muted)
-    BasisChooser(basis, hundred = false) { basis = it; usual = shownUsual.fit(basisOptions(it)) }
-    if (basis == "unit") NxTextField(unitLabel, { unitLabel = it.take(30) }, Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_foods_unit_label), placeholder = stringResource(Res.string.nutrition_foods_unit_label_placeholder))
-    UnitWeightField(shownWeight, measure, counted = count) { weight = it }
-    Text(stringResource(Res.string.nutrition_foods_values_for, basisText(unit, unitLabel.trim(), if (count) basis else null)), style = NexusType.label, color = nexusPalette().muted)
-    ValuesFields(values)
-    AmountField(shownUsual, options, stringResource(Res.string.nutrition_usual_amount)) { usual = it }
     CheckRow(favorite, stringResource(Res.string.nutrition_foods_favorite)) { favorite = it }
     error?.let { ErrorLine(errorText(it)) }
     // Wraps under each other on a narrow phone, so no label is cut.
@@ -127,8 +110,8 @@ internal fun FoodForm(
         NxButton(stringResource(Res.string.nutrition_cancel), onCancel, variant = NxButtonVariant.Outline, needsServer = false)
         NxButton(saveLabel, {
             val draft = FoodDraft(
-                foodName.trim(), emoji.trim().ifEmpty { null }, unit, if (basis == "unit") unitLabel.trim().ifEmpty { null } else null, serving!!, per!!, favorite,
-                altName = altName.trim().ifEmpty { null }, barcode = cleanBarcode(code), unitKind = kind, unitWeight = unitWeight,
+                foodName.trim(), emoji.trim().ifEmpty { null }, state.unit, state.sentLabel, serving!!, per!!, favorite,
+                altName = altName.trim().ifEmpty { null }, barcode = cleanBarcode(code), unitKind = state.sentKind, unitWeight = state.unitWeight,
             )
             run { shown -> if (food == null) model.repo.createFood(draft, shown) else model.repo.updateFood(food.id, draft, shown) }
         }, enabled = !busy && valid)

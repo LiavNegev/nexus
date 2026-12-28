@@ -1,5 +1,5 @@
 import { getContainerStats, listContainers, type ContainerInfo, type RawContainerStats } from "@panel/core/docker";
-import { createNotification } from "@panel/core/notifications";
+import { sendServerAlerts } from "@panel/core/server-alerts";
 import {
   containerRates,
   cpuPercent,
@@ -132,22 +132,7 @@ async function reportProblems(
   const known = new Set((stored?.value as { keys?: string[] } | undefined)?.keys ?? []);
   const fresh = problems.filter((problem) => !known.has(problem.key));
 
-  if (fresh.length) {
-    const users = await db.select({ id: schema.user.id }).from(schema.user);
-    for (const problem of fresh) {
-      for (const user of users) {
-        await createNotification(db, {
-          userId: user.id,
-          module: "server",
-          kind: problem.kind,
-          severity: problem.severity,
-          params: problem.params,
-          link: problem.link,
-          dedupeKey: `server:${problem.key}`,
-        });
-      }
-      console.log(`[server-monitor] problem: ${problem.key}`);
-    }
-  }
+  await sendServerAlerts(db, fresh);
+  for (const problem of fresh) console.log(`[server-monitor] problem: ${problem.key}`);
   await setState(db, PROBLEMS_STATE_KEY, { keys: problems.map((problem) => problem.key) });
 }

@@ -67,6 +67,57 @@ export function macroSplit(n: Pick<Nutrients, "protein" | "carbs" | "fat">): { p
   return { protein, carbs, fat: Math.max(0, 100 - protein - carbs) };
 }
 
+// --- Saved meals and recipes ----------------------------------------------------
+
+/** One ingredient: its totals, and its weight when known. */
+export interface MealPart extends Nutrients {
+  grams: number | null;
+}
+
+/** A meal or recipe seen as one food. Nothing here is rounded. */
+export interface MealFacts {
+  totals: Nutrients;
+  perPortion: Nutrients;
+  /** Null when the weight is not known. */
+  per100: Nutrients | null;
+  /** The final weight when given, else the ingredients' sum; null when some ingredient has no weight. */
+  totalGrams: number | null;
+  portionGrams: number | null;
+  /** No final weight was given: the weight is the sum of the ingredients. */
+  weightFromParts: boolean;
+  /** Ingredients whose weight is not known. */
+  partsWithoutWeight: number;
+}
+
+export function mealFacts(parts: readonly MealPart[], portions: number, finalWeight: number | null = null): MealFacts {
+  const totals = parts.reduce<Nutrients>((sum, part) => ({ calories: sum.calories + part.calories, protein: sum.protein + part.protein, carbs: sum.carbs + part.carbs, fat: sum.fat + part.fat }), { ...ZERO });
+  const count = portions > 0 ? portions : 1;
+  const partsWithoutWeight = parts.filter((part) => part.grams === null).length;
+  const given = finalWeight !== null && finalWeight > 0 ? finalWeight : null;
+  const summed = parts.length > 0 && partsWithoutWeight === 0 ? parts.reduce((sum, part) => sum + part.grams!, 0) : 0;
+  const totalGrams = given ?? (summed > 0 ? summed : null);
+  return {
+    totals,
+    perPortion: scaleExact(totals, "unit", 1 / count),
+    per100: totalGrams === null ? null : perBasis(totals, "g", totalGrams),
+    totalGrams,
+    portionGrams: totalGrams === null ? null : totalGrams / count,
+    weightFromParts: given === null,
+    partsWithoutWeight,
+  };
+}
+
+/** 100 g of anything holds at most 100 g of macros and little more than pure fat's 900 kcal. */
+export const plausibleWeighed = (per: Nutrients) => per.calories <= 950 && per.protein + per.carbs + per.fat <= 100.5;
+
+/** The meal closest to an hour of the day: the first choice wherever one has to be picked. */
+export function mealForHour(hour: number): MealSlot {
+  if (hour >= 4 && hour < 11) return "breakfast";
+  if (hour >= 11 && hour < 16) return "lunch";
+  if (hour >= 18 && hour < 23) return "dinner";
+  return "snack";
+}
+
 // --- Serving or weight --------------------------------------------------------
 
 export type Lang = "he" | "en";

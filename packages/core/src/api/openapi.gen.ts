@@ -38,6 +38,60 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/me/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The bottom bar: {order: NavItem[] (all items), hidden: NavItem[], available: NavItem[] (what this user has)}. NavItem = home | calendar | tasks | finance | nutrition | shopping | server | apps | smartHome | printer | shared | admin | settings. Shown = order, without hidden, only available. settings is never hidden. Rules: packages/core/src/preferences.ts. */
+        get: operations["getNavigation"];
+        /** @description Body {order, hidden}, or {order: [], hidden: []} for the default bar. Answers like GET. */
+        put: operations["setNavigation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description {prefs: NotificationPrefs, sources: {<type>: {available, reason: null | admin_only | google_not_connected | printer_not_connected}}, webPushKey: string | null (VAPID public key), webPushActive: boolean (this session has a web push subscription)}. Types: meals, calendar, tasks, serverContainers, serverDisk, printerFinished, printerFailed. NotificationPrefs and its allowed values: packages/core/src/preferences.ts. */
+        get: operations["getNotificationSettings"];
+        /** @description Body: the whole NotificationPrefs. Answers like GET. 400 on a value that is not offered. */
+        put: operations["setNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/web-push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Body {endpoint, keys: {p256dh, auth}} from PushManager.subscribe(). Tied to the session. Only https endpoints of known push services. */
+        put: operations["subscribeWebPush"];
+        post?: never;
+        /** @description Body {endpoint}. Only the caller's own subscription. */
+        delete: operations["unsubscribeWebPush"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/email": {
         parameters: {
             query?: never;
@@ -1192,7 +1246,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Foods whose Hebrew or English name, brand or barcode holds every word of q (parts of words, any order, apostrophes ignored). {items: [{kind: mine, food: Food} | {kind: base, food: BaseFood}], total, offset, nextOffset | null}. Own foods come first. Empty q = no items. */
+        /** @description Foods whose Hebrew or English name, brand or barcode holds every word of q (parts of words, any order, apostrophes ignored). {items: [{kind: mine, food: Food} | {kind: base, food: BaseFood}], total, offset, nextOffset | null}. Own foods come first. Empty q = no items. With include=meals also {kind: meal, food: SavedMeal} (saved meals and recipes, first in the list); only for clients that know that kind. */
         get: operations["searchNutritionFoods"];
         put?: never;
         post?: never;
@@ -1244,10 +1298,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Saved meals: {meals: [{id, name, emoji, portions, favorite, items: [{id, foodId, baseFoodId, name, names {he,en} | null, emoji, amount, unit, unitLabel, unitLabels {he,en} | null, unitKind, servingKey, servingGrams, calories, protein, carbs, fat (totals for amount)}], totals, perPortion, portionGrams | null}]}. */
+        /** @description Saved meals: {meals: [{id, name, emoji, portions, favorite, items: [{id, foodId, baseFoodId, name, names {he,en} | null, emoji, amount, unit, unitLabel, unitLabels {he,en} | null, unitKind, servingKey, servingGrams, calories, protein, carbs, fat (totals for amount)}], totals, perPortion, portionGrams | null, kind: meal | recipe, instructions | null, finalWeight | null, slot: breakfast | lunch | dinner | snack | null, totalGrams | null, per100 | null (not rounded), exactTotals (not rounded), weightEstimated (a recipe whose weight is the sum of its ingredients), itemsWithoutWeight}]}. A recipe is a saved meal with kind=recipe; portions is its number of servings. */
         get: operations["listNutritionMeals"];
         put?: never;
-        /** @description Body {name, emoji?, portions? (default 1), favorite?, items: [{foodId? | baseFoodId? + servingKey? | per {calories, protein, carbs, fat}, name, emoji?, amount, unit: g | ml | unit, unitLabel?, unitKind?}]}. Values come from the food; `per` (per 100 g/ml or per unit) only counts without one. Answers {id, meals}. 400 unit_mismatch | unknown_serving, 404 unknown_food. */
+        /** @description Body {name, emoji?, portions? (default 1), favorite?, items: [{foodId? | baseFoodId? + servingKey? | per {calories, protein, carbs, fat}, name, emoji?, amount, unit: g | ml | unit, unitLabel?, unitKind?}]}. Values come from the food; `per` (per 100 g/ml or per unit) only counts without one. Also kind? (meal | recipe), instructions?, finalWeight? (cooked grams), slot?; on replace, what is not sent stays. Answers {id, meals}. 400 unit_mismatch | unknown_serving | implausible_weight (finalWeight is less than the food in it), 404 unknown_food. */
         post: operations["createNutritionMeal"];
         delete?: never;
         options?: never;
@@ -1300,7 +1354,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Body {day, meal, portions? (default 1)}. Logs one entry with the totals (unit=unit, unitKind=serving, savedMealId). Answers with that day. */
+        /** @description Body {day, meal, portions? (default 1) | grams?}. Logs one entry with the totals: portions as unit=unit, unitKind=serving; grams as unit=g. Both carry savedMealId and servingGrams, so PATCH /entries can switch between them. 400 unknown_weight (grams, but the meal has no known weight). Answers with that day. */
         post: operations["logNutritionMeal"];
         delete?: never;
         options?: never;
@@ -1842,6 +1896,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the reminders of the next 36 hours will be, so the app can set local alarms and stay on time while closed: {pushEnabled (the master switch), now, items: [{key, at (ISO), kind, params, link, meal? + day? (meal reminders)}]}. `key` equals the `key` of the notification the server creates at that moment: whichever arrives first is shown, the other is dropped. A meal already logged is left out; ask again when the alarm rings, and show nothing when the key is gone (a reminder stays listed for 10 minutes after its time, also when the server already sent it). Kinds: nutrition.mealReminder {meal}, calendar.eventSoon {title, at, minutes}, tasks.due {title, daysBefore}. */
+        get: operations["listUpcomingNotifications"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2681,6 +2752,8 @@ export interface components {
             readAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** @description Names the thing it is about; equals the key in /notifications/upcoming. */
+            key?: string | null;
         };
     };
     responses: {
@@ -2850,6 +2923,103 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    setNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    setNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    subscribeWebPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    unsubscribeWebPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: components["responses"]["LooseOk"];
             401: components["responses"]["Unauthorized"];
         };
     };
@@ -5194,6 +5364,7 @@ export interface operations {
                 q?: string;
                 offset?: number;
                 limit?: number;
+                include?: "meals";
             };
             header?: never;
             path?: never;
@@ -6123,6 +6294,19 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    listUpcomingNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["LooseOk"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     markNotificationRead: {

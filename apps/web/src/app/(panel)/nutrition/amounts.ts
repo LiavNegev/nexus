@@ -1,4 +1,4 @@
-import { convertAmount, isCountUnit, localized, perInUnit, storedAmount, type AmountUnit, type Lang, type Nutrients } from "@panel/core/nutrition";
+import { convertAmount, isCountUnit, localized, perInUnit, storedAmount, tidyAmount, type AmountUnit, type Lang, type Nutrients } from "@panel/core/nutrition";
 import type { BaseFoodView } from "@panel/core/nutrition-store";
 import type { FoodUnit, UnitKind } from "@panel/db/schema";
 
@@ -142,13 +142,63 @@ export function inFoodUnit(value: string, option: AmountOption, unit: FoodUnit, 
   return convertAmount(number, option.unit, target, option.grams ?? unitWeight);
 }
 
-const PRESETS: Record<"mg" | "g" | "kg" | "ml", number[]> = { mg: [100, 250, 500, 1000], g: [50, 100, 150, 200], kg: [0.25, 0.5, 1, 1.5], ml: [100, 200, 250, 330] };
+type StepFamily = "mg" | "g" | "kg" | "ml" | "count";
+const familyOf = (unit: AmountUnit): StepFamily => (isCountUnit(unit) ? "count" : unit);
 
-/** Quick choices in the unit on screen, with the usual amount among them. */
-export function presetsFor(option: AmountOption, usual: TypedAmount): number[] {
-  const list = isCountUnit(option.unit) ? [0.5, 1, 2, 3] : PRESETS[option.unit as keyof typeof PRESETS];
-  const start = usual.id === option.id ? Number(usual.value) : NaN;
+/** What plus and minus can change the amount by, and which one is chosen at first. */
+const STEPS: Record<StepFamily, { steps: readonly number[]; first: number }> = {
+  mg: { steps: [10, 50, 100, 250], first: 50 },
+  g: { steps: [10, 25, 50, 100], first: 10 },
+  kg: { steps: [0.05, 0.1, 0.25, 0.5], first: 0.1 },
+  ml: { steps: [10, 25, 50, 100], first: 50 },
+  count: { steps: [0.25, 0.5, 1], first: 1 },
+};
+/** `family` names the remembered choice: grams keep their step when servings have another. */
+export const stepsFor = (unit: AmountUnit) => ({ family: familyOf(unit), ...STEPS[familyOf(unit)] });
+
+const QUICK: Record<StepFamily, readonly number[]> = { mg: [100, 250, 500], g: [100, 150, 200], kg: [0.25, 0.5, 1], ml: [100, 200, 250], count: [0.5, 1, 2] };
+
+/** Amounts for one tap in the unit on screen, with the food's usual one among them. */
+export function quickFor(option: AmountOption, usual?: TypedAmount): number[] {
+  const list = QUICK[familyOf(option.unit)];
+  const start = usual?.id === option.id ? Number(usual.value) : NaN;
   return [...new Set(start > 0 ? [start, ...list] : list)].sort((a, b) => a - b);
+}
+
+/** One tap on plus or minus. Null when it would leave nothing (0 or less) or pass the limit. */
+export function stepAmount(value: string, step: number, direction: 1 | -1): string | null {
+  const number = typedNumber(value);
+  const next = tidyAmount((number > 0 ? number : 0) + direction * step);
+  return next > 0 && next <= MAX_AMOUNT ? plainText(next) : null;
+}
+
+/** The first amount of something new: 100 g or ml, or one unit. */
+export const usualFor = (food: Pick<Countable, "unit" | "unitKind">): TypedAmount => (food.unit === "unit" ? { value: "1", id: food.unitKind ?? "unit" } : { value: "100", id: food.unit });
+
+/** An amount after the food's units changed: kept while it can still be counted that way (a slice may become a serving). */
+export function keepAmount(amount: TypedAmount | null, options: readonly AmountOption[], food: Pick<Countable, "unit" | "unitKind">): TypedAmount {
+  if (amount && options.some((option) => option.id === amount.id)) return amount;
+  const count = options.find((option) => isCountUnit(option.unit));
+  return amount && count && isCountUnit(amount.id as AmountUnit) ? { value: amount.value, id: count.id } : usualFor(food);
+}
+
+/** A food's values as they stand in the form, and what they are for. */
+export interface Basis {
+  unit: FoodUnit;
+  per: Nutrients | null;
+  unitWeight: number | null;
+}
+
+/**
+ * The values after switching between "per 100" and "per unit". Going straight back gives the very numbers it
+ * came from (`before`), so a look at the other side never changes a saved food. Null = nothing typed yet.
+ */
+export function switchBasis(now: Basis, to: FoodUnit, before: Basis | null): Nutrients | null | "needs_weight" {
+  // Between 100 g and 100 ml the numbers stay: without a density there is nothing to convert by.
+  if (!now.per || now.unit === to || (now.unit !== "unit" && to !== "unit")) return now.per;
+  if (!now.unitWeight) return "needs_weight";
+  if (before?.per && before.unit === to && before.unitWeight === now.unitWeight) return before.per;
+  return perInUnit(now.per, now.unit, now.unitWeight, to);
 }
 
 /** A stored amount for reading: under a gram in mg, and never rounded down to zero. */

@@ -73,7 +73,7 @@ private const val CAP_MS = 30_000L
 private const val SETTLE_MS = 300L
 private const val FADE_MS = 260L
 
-private fun signedIn(app: AppController) = app.token != null && app.screen.let { it == Screen.Home || it == Screen.Settings || it is Screen.Module }
+private fun signedIn(app: AppController) = app.token != null && app.screen.let { it == Screen.Home || it == Screen.Settings || it == Screen.BottomBarSettings || it == Screen.NotificationSettings || it is Screen.Module }
 
 @Composable
 fun LaunchSplash(app: AppController) {

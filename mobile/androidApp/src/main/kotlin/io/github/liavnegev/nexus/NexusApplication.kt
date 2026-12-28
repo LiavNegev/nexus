@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import io.github.liavnegev.nexus.update.AndroidUpdatePlatform
 import io.github.liavnegev.nexus.update.UpdateController
+import io.github.liavnegev.nexus.notify.NoticeServices
 import io.github.liavnegev.nexus.update.UpdateNotifier
 import io.github.liavnegev.nexus.update.UpdateServices
 import io.github.liavnegev.nexus.update.UpdateWorker
@@ -19,7 +20,7 @@ class NexusApplication : Application() {
     val controller: AppController by lazy {
         // Cleartext (http://) is allowed only in debuggable builds; the network security config enforces the same.
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        AppController(this, scope, allowCleartext = debuggable)
+        AppController(this, scope, allowCleartext = debuggable).also { it.notices = NoticeServices.get(this) }
     }
 
     /** State holder for the Settings "Updates" block (ADR-025). */

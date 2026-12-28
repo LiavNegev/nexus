@@ -43,6 +43,12 @@ Android app.
 - Google: Calendar + Tasks share one connection per user (`calendar_accounts`); Tasks has no tables, `packages/core/src/tasks-store.ts` uses the tasks instance owner's tokens. Server-level OAuth client from env: `google-oauth.ts`, docs in `docs/google-oauth.md`. Tests use `packages/core/src/testing/fake-google.ts` via `GOOGLE_API_BASE_URL`/`GOOGLE_OAUTH_TOKEN_URL`.
 - Food database (ADR-027): shared `nutrition_base_foods` filled by `packages/core/src/nutrition-seed` (Ministry of Health + Open Food Facts, `docs/nutrition-food-database.md`);
   search only through `nutrition-search.ts` (names folded by `foldForSearch`). `GET /nutrition/base-foods` must stay the short curated list (old APKs download it all). Open Food Facts data needs its ODbL attribution on screen.
+- Recipes (ADR-029) are saved meals with `kind = recipe`; totals, per serving and per 100 g come only from `mealFacts` (`nutrition.ts`; Kotlin copy in `NutritionLogic.kt`).
+  Values under a food are drawn by the shared `Macros` component (web `parts.tsx`; Android `NutritionParts.kt`); the quantity picker is `AmountField large` / `PickAmount`.
+- Notifications (ADR-029, `docs/settings.md`): what is due when is `packages/core/src/reminders.ts` (pure; the worker and `/notifications/upcoming` share it),
+  texts are `notification-text.ts` (center and push alike), pushes leave from the worker (`push-outbox.ts`). A new type goes in `preferences.ts` first; check `wants()` before `createNotification`.
+  Android while closed: `notify/NoticeEngine.kt` + `NoticePlan.kt` (pure) decide, `PhoneNotices.kt` shows and sets inexact alarms, `NoticeWorker` asks every 15 min.
+  Bottom bar order and hidden items: `preferences.ts`, `/me/navigation` (web `settings/navigation`, Android `BottomBarSettings.kt`); Settings cannot be hidden.
 - Encryption of stored secrets: `packages/core/src/crypto.ts` (AES-256-GCM, key from
   `APP_ENCRYPTION_KEY`, format `v1:iv:tag:ciphertext`).
 

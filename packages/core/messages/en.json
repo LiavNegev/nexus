@@ -167,8 +167,27 @@
         "updateDone": "{name} was updated",
         "uninstallDone": "{name} was removed",
         "jobFailed": "{action, select, install {Installing} update {Updating} uninstall {Removing} start {Starting} stop {Stopping} restart {Restarting} other {The action on}} {name} failed"
+      },
+      "nutrition": {
+        "mealReminder": "{meal, select, breakfast {Time to log breakfast} lunch {Time to log lunch} dinner {Time to log dinner} other {Time to log your snacks}}"
+      },
+      "calendar": {
+        "eventSoon": "{title} starts at {time}"
+      },
+      "tasks": {
+        "due": "{daysBefore, plural, =0 {Due today: {title}} =1 {Due tomorrow: {title}} other {Due in # days: {title}}}"
+      },
+      "printer": {
+        "finished": "Print finished: {name}",
+        "failed": "Print failed: {name}"
       }
-    }
+    },
+    "unnamed": {
+      "calendar": "An event without a title",
+      "tasks": "a task without a title",
+      "printer": "unnamed print"
+    },
+    "settingsLink": "Settings"
   },
   "auth": {
     "email": "Email",
@@ -986,7 +1005,6 @@
       "carbs": "Carbs",
       "fat": "Fat"
     },
-    "macroLine": "P {protein} · C {carbs} · F {fat}",
     "meal": "Meal",
     "delete": "Delete",
     "cancel": "Cancel",
@@ -995,7 +1013,9 @@
     "errors": {
       "network": "No connection to the server. Try again.",
       "failed": "Saving failed.",
-      "invalid": "The server did not accept these values. Check the numbers."
+      "invalid": "The server did not accept these values. Check the numbers.",
+      "implausible_weight": "The final weight is too low for these ingredients. Check it for a missing digit.",
+      "unknown_weight": "The weight of this meal is not known, so it can only be logged by servings."
     },
     "units": {
       "amount_g": "{value} g",
@@ -1036,23 +1056,22 @@
     "saveToMine": "Save to My foods",
     "foodName": "Name",
     "foods": {
-      "hint": "Your own foods, favorites and saved meals, for quick logging.",
+      "hint": "Your own foods, favorites, meals and recipes, for quick logging.",
       "new": "New food",
       "empty": "No saved foods yet. Save one while adding, or create it here.",
       "favorite": "Favorite",
       "edit": "Edit food",
       "emoji": "Emoji",
-      "countedBy": "Counted by",
       "unitLabel": "Unit name",
       "unitLabelPlaceholder": "slice, cup, bar",
-      "valuesFor": "Values {basis}",
       "serving": "Usual amount",
       "mode": {
         "label": "Show",
         "foods": "Foods",
         "favorites": "Favorites",
         "recent": "Recent",
-        "meals": "Saved meals"
+        "meals": "Meals",
+        "recipes": "Recipes"
       },
       "filter": "Filter this list",
       "noMatch": "Nothing here matches the filter.",
@@ -1063,13 +1082,14 @@
       "barcode": "Barcode (optional)",
       "barcodeInvalid": "A barcode has 8 to 14 digits.",
       "editNamed": "Edit {name}",
-      "duplicate": "Duplicate {name}",
-      "deleteNamed": "Delete {name}",
+      "duplicate": "Duplicate",
       "copyName": "{name} (copy)",
-      "saveCopy": "Save a copy of {name} to My foods",
+      "saveCopy": "Save a copy to My foods",
       "star": "Favorite: {name}",
       "deleteTitle": "Delete {name}?",
-      "deleteText": "It is removed from My foods. Days you already logged do not change."
+      "deleteText": "It is removed from My foods. Days you already logged do not change.",
+      "more": "Barcode and another name",
+      "copied": "{name} was duplicated."
     },
     "loading": "Loading…",
     "stats": {
@@ -1110,44 +1130,93 @@
     "loadingMore": "Loading…",
     "resultCount": "{count, plural, =0 {No foods found} one {# food found} other {# foods found}}",
     "showAll": "Show all ({count})",
-    "nothingYet": "Your favorites, recent foods and saved meals will show up here.",
+    "nothingYet": "Your favorites, recent foods, meals and recipes will show up here.",
     "autoTranslated": "auto-translated",
     "incomplete": "incomplete values",
     "incompleteNote": "The source does not list every value for this food; the missing ones count as 0.",
     "mine": "Mine",
     "offAttribution": "Contains data from <off>Open Food Facts</off>, available under the <odbl>Open Database License (ODbL)</odbl>.",
     "offSource": "Values per 100 g, from Open Food Facts.",
-    "countedBy": "Values are for",
     "weightPerUnit": {
       "label": "Weight per unit (optional)",
       "hint": "Leave it empty if you don't know it: you can still log by unit. With a weight you can switch between units and grams.",
       "hintWeighed": "Fill it in to also log this food by the piece.",
-      "piece": "What one piece is"
+      "piece": "What one piece is",
+      "ask": "How much does one unit weigh?",
+      "askText": "The values are converted by this weight. Cancel leaves everything as it was.",
+      "convert": "Convert"
     },
     "saved": {
       "title": "Saved meals",
       "new": "New meal",
       "edit": "Edit meal",
-      "empty": "No saved meals yet. Build one from several foods and log it in one tap.",
+      "empty": "No saved meals yet. Build one from several foods and log it like a single food.",
       "failed": "The saved meals could not be loaded.",
-      "summary": "{count, plural, one {# food} other {# foods}} · {kcal} kcal per portion",
-      "portions": "Portions it makes",
-      "portionsHint": "A pot of soup for six = 6 portions.",
+      "portions": "Servings it makes",
       "items": "Foods",
       "addItem": "Add a food",
       "noItems": "Add at least one food.",
       "removeItem": "Remove {name}",
-      "perPortion": "One portion",
-      "portionWeight": "One portion weighs {value} g",
       "logToDay": "Log to {day}",
-      "logOne": "Log 1 portion of {name}",
-      "howMany": "Portions",
       "logged": "{name} was added to {meal}.",
       "deleteText": "Days you already logged do not change.",
-      "backToMeal": "Back to the meal",
-      "mealName": "Meal name"
+      "mealName": "Meal name",
+      "kind": {
+        "meal": "Meal",
+        "recipe": "Recipe"
+      },
+      "emptyRecipes": "No recipes yet. Add the ingredients once, and log what you ate by weight or servings.",
+      "newRecipe": "New recipe",
+      "editRecipe": "Edit recipe",
+      "recipeName": "Recipe name",
+      "slot": "Usually eaten at",
+      "ingredients": "Ingredients",
+      "addIngredient": "Add an ingredient",
+      "noIngredients": "Add at least one ingredient.",
+      "addTyped": "Enter by hand",
+      "editTyped": "Edit item",
+      "updateTyped": "Update",
+      "servings": "Number of servings",
+      "finalWeight": "Final weight (g)",
+      "totalWeight": "Total weight (g)",
+      "instructions": "Preparation",
+      "instructionsPlaceholder": "How to make it, step by step",
+      "showRecipe": "Show the recipe",
+      "showMeal": "Show what is in the meal",
+      "logWhole": "Add the whole meal: {name}",
+      "noWeight": "The weight is not known, so only servings can be logged. Enter the total weight to log by grams."
     },
-    "confirmDelete": "Click again to delete"
+    "confirmDelete": "Click again to delete",
+    "macroShort": {
+      "protein": "P {value}",
+      "carbs": "C {value}",
+      "fat": "F {value}"
+    },
+    "back": "Back",
+    "edit": "Edit",
+    "addToLog": "Add to the log",
+    "chooseAmount": "Choose an amount",
+    "quickAmounts": "Quick amounts",
+    "step": {
+      "label": "Each tap changes by",
+      "less": "Less: {amount}",
+      "more": "More: {amount}"
+    },
+    "valuesPer": "Values are per",
+    "quick": {
+      "title": "One-time entry",
+      "hint": "What you ate, with its total values. Saved to the log only.",
+      "toManual": "Know the values per 100 g, or want to save the food?"
+    },
+    "facts": {
+      "title": "Nutrition values",
+      "wholeRecipe": "Whole recipe",
+      "wholeMeal": "Whole meal",
+      "estimate": "estimate",
+      "estimateNote": "Per 100 g is an estimate, from the weight of the ingredients. Enter the final cooked weight for exact values.",
+      "needsWeight": "Some ingredients have no weight, so values per 100 g need the final cooked weight.",
+      "needsWeightMeal": "Some foods have no weight, so values per 100 g need the total weight."
+    }
   },
   "apps": {
     "title": "App store",
@@ -1829,6 +1898,118 @@
       "openWarning": "Open registration lets anyone on your network, or anyone on the VPN, create an account. Use it only for a short time or on a network you fully trust.",
       "saved": "Saved. This applies now.",
       "failed": "Could not save the change. Try again."
+    },
+    "back": "Back to Settings",
+    "saved": "Saved.",
+    "saveFailed": "Could not save. What you see is what was saved before. Try again.",
+    "bar": {
+      "title": "Bottom bar",
+      "linkText": "What the bar at the bottom of the phone shows, and in which order",
+      "intro": "Choose what the bar at the bottom of the phone shows. The menu on a computer does not change.",
+      "hint": "The first item is on the right side of the bar. Five fit on the screen, the rest are a swipe away. A hidden page still opens from the side menu on a computer or by its address.",
+      "drag": "Drag to move {name}",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "show": "Show {name}",
+      "always": "Always",
+      "moved": "{name} moved to place {position} of {total}",
+      "restore": "Restore default"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "linkText": "What to be told about, when, and on which browser",
+      "intro": "Applies to your account everywhere: here and in the Android app.",
+      "master": {
+        "title": "Notifications",
+        "on": "You get the notifications that are switched on below.",
+        "off": "Off: none of the types below, and nothing is sent to any device."
+      },
+      "groups": {
+        "reminders": "Reminders",
+        "server": "Server",
+        "printer": "3D printer"
+      },
+      "types": {
+        "meals": {
+          "title": "Meal logging",
+          "text": "A reminder at a time you choose, unless that meal is already logged that day."
+        },
+        "calendar": {
+          "title": "Calendar events",
+          "text": "Before events in the calendars you show in Nexus. Not for all-day events."
+        },
+        "tasks": {
+          "title": "Tasks",
+          "text": "For open tasks in Google Tasks that have a due date."
+        },
+        "serverContainers": {
+          "title": "Container down",
+          "text": "When a container crashes, keeps restarting or fails its health check."
+        },
+        "serverDisk": {
+          "title": "Disk almost full",
+          "text": "When a disk passes 90%, or was not mounted."
+        },
+        "printerFinished": {
+          "title": "Print finished",
+          "text": "When a print is done."
+        },
+        "printerFailed": {
+          "title": "Print failed",
+          "text": "When a print stops because of a problem, not when you cancel it."
+        }
+      },
+      "reasons": {
+        "admin_only": "Only for admins of this panel.",
+        "google_not_connected": "Not available: Google is not connected.",
+        "printer_not_connected": "Not available: no printer is connected."
+      },
+      "connect": {
+        "google_not_connected": "Connect in Calendar",
+        "printer_not_connected": "Connect on the printer page"
+      },
+      "when": "Remind me",
+      "eventLead": "{minutes, plural, =0 {When it starts} =60 {An hour before} =120 {Two hours before} =1440 {A day before} other {# minutes before}}",
+      "taskLead": "{days, plural, =0 {On the due date} =1 {A day before} =7 {A week before} other {# days before}}",
+      "taskTime": "Time of the task reminder",
+      "taskNote": "Google Tasks keeps only a due date, without a time. That is why you choose the time of day here.",
+      "push": {
+        "title": "On this browser",
+        "turnOn": "Turn on for this browser",
+        "turnOff": "Turn off for this browser",
+        "working": "Working...",
+        "paused": "Paused, because notifications are switched off above.",
+        "failed": "It did not work. The browser or its push service refused. Try again, or try another browser.",
+        "states": {
+          "checking": {
+            "label": "Checking..."
+          },
+          "insecure": {
+            "label": "Needs HTTPS",
+            "text": "Browsers allow this only on a secure address. Open Nexus at its https address and turn it on there."
+          },
+          "unsupported": {
+            "label": "Not supported",
+            "text": "This browser cannot receive notifications. On an iPhone or iPad, first add Nexus to the Home Screen and open it from there."
+          },
+          "noKey": {
+            "label": "Not available",
+            "text": "The server could not prepare its push key. An admin can find the reason in the log of the web container."
+          },
+          "blocked": {
+            "label": "Blocked by the browser",
+            "text": "Notifications from this site are blocked. Allow them in the browser's settings for this site, then reload the page."
+          },
+          "on": {
+            "label": "On",
+            "text": "Notifications arrive here even when Nexus is closed. Signing out turns this off."
+          },
+          "off": {
+            "label": "Off",
+            "text": "Get notifications on this device even when Nexus is closed. The browser will ask for permission."
+          }
+        }
+      }
     }
   },
   "shared": {

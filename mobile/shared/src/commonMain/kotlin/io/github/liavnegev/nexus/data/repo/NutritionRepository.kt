@@ -164,7 +164,7 @@ data class MealItem(
     val fat: Double = 0.0,
 )
 
-/** A saved meal or recipe: several foods logged together, by portions. */
+/** A saved meal or recipe: several foods logged as one, by portions or by weight. */
 @Serializable
 data class SavedMeal(
     val id: String,
@@ -176,15 +176,33 @@ data class SavedMeal(
     val totals: Nutrients = Nutrients(),
     val perPortion: Nutrients = Nutrients(),
     val portionGrams: Double? = null,
-)
+    // Recipes and meals as one food (ADR-029); older servers send none of these, so all have defaults.
+    /** "meal" or "recipe". */
+    val kind: String = "meal",
+    val instructions: String? = null,
+    /** The cooked weight as typed; null = not given. */
+    val finalWeight: Double? = null,
+    val slot: String? = null,
+    /** Weight of everything; null when it is not known. */
+    val totalGrams: Double? = null,
+    /** Per 100 g, not rounded; null when the weight is not known, and then grams cannot be logged. */
+    val per100: Nutrients? = null,
+    /** [totals] before rounding. */
+    val exactTotals: Nutrients? = null,
+    val weightEstimated: Boolean = false,
+    val itemsWithoutWeight: Int = 0,
+) {
+    val isRecipe get() = kind == "recipe"
+}
 
 @Serializable
 data class MealsResponse(val id: String? = null, val meals: List<SavedMeal> = emptyList())
 
-/** A found food: one of the user's own, or one of the shared database. */
+/** A found food: one of the user's own, one of the shared database, or a saved meal or recipe. */
 sealed interface FoodHit {
     data class Mine(val food: NutritionFood) : FoodHit
     data class Base(val food: BaseFood) : FoodHit
+    data class Meal(val meal: SavedMeal) : FoodHit
 }
 
 data class FoodPage(val items: List<FoodHit>, val total: Int, val nextOffset: Int?)
@@ -196,6 +214,7 @@ private data class HitJson(val kind: String = "", val food: JsonObject? = null) 
         when (kind) {
             "mine" -> FoodHit.Mine(NexusJson.decodeFromJsonElement(NutritionFood.serializer(), it))
             "base" -> FoodHit.Base(NexusJson.decodeFromJsonElement(BaseFood.serializer(), it))
+            "meal" -> FoodHit.Meal(NexusJson.decodeFromJsonElement(SavedMeal.serializer(), it))
             else -> null
         }
     }
@@ -305,7 +324,19 @@ data class MealItemDraft(
     val per: Nutrients? = null,
 )
 
-data class MealDraft(val name: String, val emoji: String?, val portions: Double, val favorite: Boolean, val items: List<MealItemDraft>)
+data class MealDraft(
+    val name: String,
+    val emoji: String?,
+    val portions: Double,
+    val favorite: Boolean,
+    val items: List<MealItemDraft>,
+    val kind: String = "meal",
+    /** Null = left as it is on the server. */
+    val slot: String? = null,
+    /** Recipes only: null clears them. */
+    val instructions: String? = null,
+    val finalWeight: Double? = null,
+)
 
 /** Nutrition reads (cached for offline) and writes. Every change answers with the day on screen. */
 class NutritionRepository(private val repo: Repository, private val instanceId: String?) {
@@ -328,14 +359,18 @@ class NutritionRepository(private val repo: Repository, private val instanceId: 
             }.wrap()
         }
 
-    /** One page of foods matching every word of [query], in Hebrew or English. Never cached: the database stays on the server. */
-    suspend fun search(query: String, offset: Int = 0, limit: Int = SEARCH_PAGE): FoodPage {
+    /**
+     * One page of foods matching every word of [query], in Hebrew or English; [withMeals] also finds
+     * saved meals and recipes. Never cached: the database stays on the server.
+     */
+    suspend fun search(query: String, offset: Int = 0, limit: Int = SEARCH_PAGE, withMeals: Boolean = false): FoodPage {
         val page: SearchJson = repo.call {
             repo.client.get(repo.base + "/nutrition/search") {
                 instanceId?.let { parameter("instance", it) }
                 parameter("q", query.take(100))
                 parameter("offset", offset)
                 parameter("limit", limit)
+                if (withMeals) parameter("include", "meals")
             }.wrap()
         }
         return FoodPage(page.items.mapNotNull { it.toHit() }, page.total, page.nextOffset)
@@ -417,9 +452,9 @@ class NutritionRepository(private val repo: Repository, private val instanceId: 
     suspend fun setBaseFavorite(id: String, on: Boolean, shownDay: String): NutritionDay =
         write(if (on) "PUT" else "DELETE", "/favorites/$id", shownDay, null)
 
-    /** Logs [portions] of a saved meal as one entry; answers with that day. */
-    suspend fun logMeal(id: String, day: String, meal: String, portions: Double): NutritionDay =
-        write("POST", "/meals/$id/log", day, buildJsonObject { put("day", day); put("meal", meal); put("portions", portions) })
+    /** Logs [amount] of a saved meal as one entry, in portions or, when [unit] is "g", in grams; answers with that day. */
+    suspend fun logMeal(id: String, day: String, meal: String, amount: Double, unit: String = "unit"): NutritionDay =
+        write("POST", "/meals/$id/log", day, buildJsonObject { put("day", day); put("meal", meal); put(if (unit == "g") "grams" else "portions", amount) })
 
     /** Creates a saved meal, or replaces [id]. Answers with all of them. */
     suspend fun saveMeal(id: String?, m: MealDraft): List<SavedMeal> =
@@ -435,6 +470,12 @@ class NutritionRepository(private val repo: Repository, private val instanceId: 
         put("emoji", m.emoji)
         put("portions", m.portions)
         put("favorite", m.favorite)
+        put("kind", m.kind)
+        m.slot?.let { put("slot", it) }
+        if (m.kind == "recipe") {
+            put("instructions", m.instructions)
+            put("finalWeight", m.finalWeight)
+        }
         putJsonArray("items") {
             m.items.forEach { i ->
                 addJsonObject {

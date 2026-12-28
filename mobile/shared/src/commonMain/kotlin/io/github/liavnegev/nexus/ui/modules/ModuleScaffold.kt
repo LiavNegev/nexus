@@ -78,13 +78,12 @@ fun ModuleScaffold(
 
 /**
  * A page reached from the tab bar is a top-level page, so it has no back arrow (system back
- * still returns to Home). Pages opened from somewhere else (the bell, the account menu, a link
+ * still returns to Home). A page the user hid from the bar and pages opened from somewhere else (the bell, the account menu, a link
  * inside another page) keep the arrow.
  */
 private fun showBack(ctx: ModuleContext): Boolean {
     val stack = ctx.app.backStack
     if (stack.size <= 1) return false
     val top = stack.last() as? io.github.liavnegev.nexus.Screen.Module ?: return true
-    val isTab = top.destination.moduleId != null || top.destination == Destination.ADMIN
-    return !(isTab && stack.size == 2)
+    return stack.size > 2 || ctx.app.tabs.none { it is io.github.liavnegev.nexus.Screen.Module && it.destination == top.destination }
 }

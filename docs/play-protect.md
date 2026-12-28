@@ -59,9 +59,9 @@ with a proper permission screen in the app.
 |---|---|
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Talk to your server; notice when the network changes |
 | `REQUEST_INSTALL_PACKAGES` | Install updates from your server. Android still asks you to confirm |
-| `POST_NOTIFICATIONS` | The "new version" notification. Android asks you first |
+| `POST_NOTIFICATIONS` | The "new version" notification, reminders and alerts. Android asks you first |
 | `CAMERA` | Barcode scanning in Nutrition. Asked on the first scan |
-| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | From the WorkManager library: finish the 12-hour update check, and keep it after a restart |
+| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | From the WorkManager library: finish the 12-hour update check and the 15-minute notification check, and keep both after a restart. Nexus also uses the second to set its reminder alarms again |
 | `com.google.android.c2dm.permission.RECEIVE` | From the Firebase library: the optional [update push](guides/firebase-push.md). Does nothing until you set up Firebase |
 | `...DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Private to Nexus. It stops other apps from sending it internal messages |
 

@@ -7,6 +7,16 @@
     "./modules": "./src/modules.ts",
     "./crypto": "./src/crypto.ts",
     "./notifications": "./src/notifications.ts",
+    "./message-format": "./src/message-format.ts",
+    "./notification-text": "./src/notification-text.ts",
+    "./preferences": "./src/preferences.ts",
+    "./preferences-store": "./src/preferences-store.ts",
+    "./nav": "./src/nav.ts",
+    "./reminders": "./src/reminders.ts",
+    "./reminders-store": "./src/reminders-store.ts",
+    "./web-push": "./src/web-push.ts",
+    "./push-outbox": "./src/push-outbox.ts",
+    "./server-alerts": "./src/server-alerts.ts",
     "./smart-home": "./src/smart-home.ts",
     "./docker": "./src/docker.ts",
     "./docker-allowlist": "./src/docker-allowlist.ts",
@@ -66,6 +76,7 @@
     "./api/openapi": "./src/api/openapi.gen.ts",
     "./printer/bambu": "./src/printer/bambu.ts",
     "./printer/discover": "./src/printer/discover.ts",
+    "./printer/alerts": "./src/printer/alerts.ts",
     "./printer/store": "./src/printer/store.ts",
     "./two-factor": "./src/two-factor.ts",
     "./password-strength": "./src/password-strength.ts",
@@ -80,11 +91,13 @@
   "dependencies": {
     "@panel/db": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "nodemailer": "^10.6.3"
+    "nodemailer": "^10.6.3",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^24",
     "@types/nodemailer": "^8.0.2",
+    "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.2",
     "typescript": "^5",
     "ws": "^8.23.1"

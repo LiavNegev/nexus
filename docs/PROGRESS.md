@@ -464,3 +464,13 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
 - Signing audit: one key and release builds all along; added the v3 signature, removed FOREGROUND_SERVICE, the publish script checks identity.
   targetSdk stays 36: 37 needs a local-network permission screen first.
 - Decisions: folders over 2 GiB or shared are not backed up and need an explicit tick; "Update all" skips those containers.
+
+## 2026-12-28 — Recipes, meals as one food, quantity picker, bottom bar and notifications (ADR-029)
+- Migration `0019` only adds columns and tables. Checked over existing rows: they are unchanged, and saved meals become `kind = meal`.
+- Nutrition on web and Android: recipes, meals logged by grams or servings, the new quantity picker, view before edit, one-time entries,
+  values per 100 g or per unit with conversion, one coloured component for the values in every list.
+- "+" on a saved meal adds all of it; a recipe always asks how much.
+- Reminders (`reminders.ts`), printer alerts, web push, the order of the bottom bar. Dependency: `web-push` (signing and encryption of browser pushes).
+- Server alerts now go to admins only; before, every user got them although only admins can open the Server page.
+- Known limits: a typed ingredient counted in units with a weight is kept in grams; no Firebase project, so server and printer alerts reach a
+  closed app through a check about every 15 minutes; delivery through the browsers' real push services was not tested before release.

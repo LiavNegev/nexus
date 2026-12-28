@@ -92,3 +92,54 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.mode === "navigate" && !url.pathname.startsWith("/api/")) event.respondWith(page(event));
 });
+
+// --- Push (Settings > Notifications, "on this browser") ---------------------------------------
+// The message is made and encrypted by our own server (packages/core/src/push-outbox.ts). Browsers
+// require every push to show something, so a message that cannot be read still shows a plain line.
+
+/** Only a path inside the panel; anything else opens the notification center. */
+function pathInside(link) {
+  try {
+    const url = new URL(link, self.location.origin);
+    if (typeof link === "string" && link.startsWith("/") && url.origin === self.location.origin) return url.pathname + url.search + url.hash;
+  } catch {
+    // not an address
+  }
+  return "/notifications";
+}
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data.json() || {};
+  } catch {
+    // empty or not ours
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || "Nexus", {
+      body: message.body || "",
+      dir: message.dir || "auto",
+      lang: message.lang || "",
+      icon: "/icons/icon-192.png",
+      // The same thing told again takes the place of the older notice, with sound.
+      ...(message.tag ? { tag: message.tag, renotify: true } : {}),
+      data: { link: pathInside(message.link) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const link = pathInside(event.notification.data && event.notification.data.link);
+  event.waitUntil(
+    (async () => {
+      const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const there = tabs.find((tab) => new URL(tab.url).pathname === new URL(link, self.location.origin).pathname);
+      const tab = there || tabs[0];
+      if (!tab) return self.clients.openWindow(link);
+      await tab.focus().catch(() => {});
+      // A tab this worker does not control yet cannot be moved: open the page beside it.
+      if (!there) await tab.navigate(link).catch(() => self.clients.openWindow(link));
+    })(),
+  );
+});

@@ -92,7 +92,7 @@ class FoodSearch(private val scope: CoroutineScope, private val fetch: suspend (
     }
 
     /** A food saved between two pages shifts them by one, and a list may not show the same row twice. */
-    private fun idOf(hit: FoodHit) = when (hit) { is FoodHit.Mine -> "m" + hit.food.id; is FoodHit.Base -> "s" + hit.food.id }
+    private fun idOf(hit: FoodHit) = when (hit) { is FoodHit.Mine -> "m" + hit.food.id; is FoodHit.Base -> "s" + hit.food.id; is FoodHit.Meal -> "r" + hit.meal.id }
 
     companion object { const val DEBOUNCE_MS = 250L }
 }

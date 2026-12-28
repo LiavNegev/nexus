@@ -1,5 +1,5 @@
 import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { user } from "./auth";
+import { session, user } from "./auth";
 
 export type NotificationSeverity = "info" | "warning" | "critical";
 
@@ -29,6 +29,37 @@ export const notifications = pgTable(
     index("notifications_user_created_idx").on(t.userId, t.createdAt),
     index("notifications_user_dedupe_idx").on(t.userId, t.dedupeKey),
   ],
+);
+
+/** What the user arranged in Settings; shapes and defaults live in packages/core/src/preferences.ts. */
+export const userPreferences = pgTable("user_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Bottom bar: order and hidden items. Null = the default bar. */
+  navigation: jsonb("navigation").$type<Record<string, unknown>>(),
+  /** Notification toggles, meal times and lead times. Null = the defaults. */
+  notifications: jsonb("notifications").$type<Record<string, unknown>>(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One browser that asked for web push. Goes away with its session, so signing out stops it. */
+export const webPushSubscriptions = pgTable(
+  "web_push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => session.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("web_push_subscriptions_endpoint_idx").on(t.endpoint), index("web_push_subscriptions_user_idx").on(t.userId)],
 );
 
 /** Small key/value store for process state such as the worker heartbeat. */

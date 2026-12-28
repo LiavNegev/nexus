@@ -1,5 +1,6 @@
 import { schema, type Database } from "@panel/db";
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+import { listMeals, type SavedMealView } from "./nutrition-meals";
 import { cleanBarcode, foldForSearch, isInStoreBarcode, searchWords } from "./nutrition";
 import { getBaseFoodByBarcode, getBaseFoods, toFood, type BaseFoodView, type FoodView } from "./nutrition-store";
 import { fetchOffProduct, OFF_SOURCE_NAME, offFood, offNames, offProductUrl, type OffFood } from "./openfoodfacts";
@@ -7,8 +8,8 @@ import { guessItemEmoji } from "./shopping-emoji";
 
 const { nutritionBaseFoods, nutritionBaseFoodServings, nutritionFoods } = schema;
 
-/** The user's own foods first, then the shared database. */
-export type FoodHit = { kind: "mine"; food: FoodView } | { kind: "base"; food: BaseFoodView };
+/** The user's own meals, recipes and foods first, then the shared database. */
+export type FoodHit = { kind: "mine"; food: FoodView } | { kind: "base"; food: BaseFoodView } | { kind: "meal"; food: SavedMealView };
 
 export interface FoodSearchPage {
   items: FoodHit[];
@@ -52,17 +53,28 @@ function rank(words: readonly string[]): SQL<number> {
 
 /**
  * Finds foods by any words of their Hebrew or English name, brand or barcode, in any order,
- * whatever language the screen is in. An empty query finds nothing.
+ * whatever language the screen is in. An empty query finds nothing. Saved meals and recipes come
+ * only when asked for: installed apps from before they were hits do not know that kind.
  */
-export async function searchFoods(db: Database, userId: string, query: string, offset = 0, limit = SEARCH_PAGE): Promise<FoodSearchPage> {
+export async function searchFoods(db: Database, userId: string, query: string, offset = 0, limit = SEARCH_PAGE, withMeals = false): Promise<FoodSearchPage> {
   const words = searchWords(query);
   if (words.length === 0) return { items: [], total: 0, offset, nextOffset: null };
 
   // A person has tens of own foods, so folding them here keeps one definition of "the same word".
-  const own = (await db.select().from(nutritionFoods).where(eq(nutritionFoods.userId, userId)))
+  const foods = (await db.select().from(nutritionFoods).where(eq(nutritionFoods.userId, userId)))
     .map((row) => ({ row, name: foldForSearch(row.name), text: foldForSearch(`${row.name} ${row.altName ?? ""} ${row.barcode ?? ""}`) }))
     .filter(({ text }) => words.every((word) => text.includes(word)))
     .sort((a, b) => Number(b.row.favorite) - Number(a.row.favorite) || a.name.length - b.name.length || a.row.id.localeCompare(b.row.id));
+
+  const meals = withMeals
+    ? (await listMeals(db, userId))
+        .filter((meal) => {
+          const text = foldForSearch(meal.name);
+          return words.every((word) => text.includes(word));
+        })
+        .map((food) => ({ kind: "meal" as const, food }))
+    : [];
+  const own: FoodHit[] = [...meals, ...foods.map(({ row }) => ({ kind: "mine" as const, food: toFood(row) }))];
 
   const matches = and(...words.map((word) => sql`${nutritionBaseFoods.searchText} like ${`%${like(word)}%`}`));
   const baseOffset = Math.max(0, offset - own.length);
@@ -85,7 +97,7 @@ export async function searchFoods(db: Database, userId: string, query: string, o
     db,
     ids.map((row) => row.id),
   );
-  const items: FoodHit[] = [...ownPage.map(({ row }) => ({ kind: "mine" as const, food: toFood(row) })), ...base.map((food) => ({ kind: "base" as const, food }))];
+  const items: FoodHit[] = [...ownPage, ...base.map((food) => ({ kind: "base" as const, food }))];
   const total = own.length + (counted[0]?.count ?? 0);
   const next = offset + items.length;
   return { items, total, offset, nextOffset: items.length > 0 && next < total ? next : null };

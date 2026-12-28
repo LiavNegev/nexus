@@ -30,6 +30,11 @@ async function configured(db: Database, ownerId: string) {
   return ha ? { prefix, ha } : null;
 }
 
+/** A printer was chosen and Home Assistant is connected. Asks the database only, never Home Assistant. */
+export async function isPrinterConfigured(db: Database, ownerId: string): Promise<boolean> {
+  return (await configured(db, ownerId)) !== null;
+}
+
 /** Not configured (no prefix saved or Home Assistant not connected) is a normal state, not an error. HaError propagates. */
 export async function getPrinterStatus(db: Database, ownerId: string): Promise<PrinterStatus> {
   const c = await configured(db, ownerId);

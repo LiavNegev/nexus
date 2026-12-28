@@ -3,12 +3,18 @@ import { PgBoss } from "pg-boss";
 import { startFinanceRunner } from "./finance/runner";
 import { startHeartbeat } from "./heartbeat";
 import { scheduledJobs } from "./jobs";
+import { startPushSender } from "./push-sender";
 import { startServerMonitor } from "./server/monitor";
 
 async function main() {
   const { db, pool } = createDatabase();
   // pg-boss keeps its own tables in a separate "pgboss" schema of the same database.
-  const boss = new PgBoss({ connectionString: requireDatabaseUrl() });
+  const boss = new PgBoss({
+    connectionString: requireDatabaseUrl(),
+    // Looks for due jobs every 10 s instead of 30: a reminder should come at its time, not half a minute later.
+    cronMonitorIntervalSeconds: 10,
+    cronWorkerIntervalSeconds: 2,
+  });
   boss.on("error", (error) => console.error("[pg-boss]", error));
   await boss.start();
 
@@ -18,7 +24,7 @@ async function main() {
     await boss.work(job.name, async () => {
       const started = Date.now();
       await job.run({ db });
-      console.log(`[${job.name}] done in ${Date.now() - started}ms`);
+      if (!job.quiet) console.log(`[${job.name}] done in ${Date.now() - started}ms`);
     });
   }
 
@@ -28,6 +34,7 @@ async function main() {
 
   const stopHeartbeat = startHeartbeat(db);
   const stopMonitor = startServerMonitor(db);
+  const stopPush = startPushSender(db);
   const stopFinance = startFinanceRunner(db);
   console.log(`Worker started with ${scheduledJobs.length} scheduled job(s)`);
 
@@ -35,6 +42,7 @@ async function main() {
     console.log(`${signal} received, shutting down`);
     stopHeartbeat();
     stopMonitor();
+    stopPush();
     stopFinance();
     await boss.stop();
     await pool.end();
