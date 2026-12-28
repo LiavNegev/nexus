@@ -390,6 +390,13 @@ class NutritionUnitsTest {
         assertEquals(listOf<Any?>("ml", 330.0, null, null), listOf(drink.unit, drink.unitWeight, drink.sentKind, drink.sentLabel))
         val bar = FoodValuesState(NutritionFood("f2", "Bar", unit = "unit", unitKind = "unit", unitLabel = "bar", calories = 180.0))
         assertEquals(listOf<Any?>("unit", "unit", "bar", null), listOf(bar.unit, bar.sentKind, bar.sentLabel, bar.unitWeight))
+        // The server keeps a name of its own only per unit, so it is not promised for grams.
+        bar.weightInput = AmountInput("40", UnitOption("g"))
+        bar.switchTo("g")
+        assertNull(bar.sentLabel)
+        assertEquals(450.0, bar.per!!.calories)
+        bar.switchTo("unit")
+        assertEquals("bar", bar.sentLabel)
         val slice = FoodValuesState(NutritionFood("f3", "Toast", unit = "unit", unitKind = "slice", unitLabel = "פרוסה", calories = 75.0))
         assertNull(slice.sentLabel)
         // Too much for 100 g: a wrong weight shows at once.

@@ -293,7 +293,8 @@ internal class FoodValuesState(food: NutritionFood? = null) {
     val unitWeight: Double? get() = unitWeightOf(weight)
     val per: Nutrients? get() = values.per(unit)
     val sentKind: String? get() = if (counted) kind ?: "unit" else kind
-    val sentLabel: String? get() = label.trim().takeIf { it.isNotEmpty() && (kind == null || kind == "unit") }
+    /** A name of its own is kept by the server only for a food counted in units. */
+    val sentLabel: String? get() = label.trim().takeIf { counted && it.isNotEmpty() && (kind == null || kind == "unit") }
     val options get() = unitOptions(unit, sentKind, sentLabel, unitWeight)
 
     fun needsWeight(to: String): Boolean = unitWeight == null && values.needWeight(unit, to)

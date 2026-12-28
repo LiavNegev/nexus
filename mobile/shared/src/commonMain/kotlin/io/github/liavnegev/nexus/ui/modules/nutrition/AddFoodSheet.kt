@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.liavnegev.nexus.data.DisplayFormat
 import io.github.liavnegev.nexus.data.repo.BarcodeResult
-import io.github.liavnegev.nexus.data.repo.Nutrients
 import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.data.repo.NutritionFood
 import io.github.liavnegev.nexus.data.repo.SavedMeal
@@ -401,7 +400,7 @@ private fun UnitNameFields(state: FoodValuesState) {
         Text(stringResource(Res.string.nutrition_one_unit_is), style = NexusType.label, color = nexusPalette().muted)
         ChoiceRow(UNIT_KINDS.map { it to optionName(UnitOption(it)) }, state.kind ?: "unit") { state.kind = it }
     }
-    if ((state.kind ?: "unit") == "unit") NxTextField(state.label, { state.label = it.take(30) }, Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_foods_unit_label), placeholder = stringResource(Res.string.nutrition_foods_unit_label_placeholder))
+    if (state.counted && (state.kind ?: "unit") == "unit") NxTextField(state.label, { state.label = it.take(30) }, Modifier.fillMaxWidth(), label = stringResource(Res.string.nutrition_foods_unit_label), placeholder = stringResource(Res.string.nutrition_foods_unit_label_placeholder))
 }
 
 /** Asks what one unit weighs before numbers are converted; without an answer everything stays as it is. */

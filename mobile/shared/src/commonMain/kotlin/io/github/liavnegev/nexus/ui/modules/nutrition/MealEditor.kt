@@ -30,7 +30,6 @@ import io.github.liavnegev.nexus.data.repo.Nutrients
 import io.github.liavnegev.nexus.data.repo.NutritionDay
 import io.github.liavnegev.nexus.data.repo.SavedMeal
 import io.github.liavnegev.nexus.resources.*
-import io.github.liavnegev.nexus.theme.NexusNumbers
 import io.github.liavnegev.nexus.theme.NexusSpace
 import io.github.liavnegev.nexus.theme.NexusType
 import io.github.liavnegev.nexus.theme.nexusPalette

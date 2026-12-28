@@ -168,7 +168,7 @@
     <string name="nutrition_meals_empty">No saved meals yet. Build one from several foods and log it in one tap.</string>
     <string name="nutrition_meal_new">New meal</string>
     <string name="nutrition_meal_edit">Edit meal</string>
-    <string name="nutrition_meal_portions">Portions it makes</string>
+    <string name="nutrition_meal_portions">Servings it makes</string>
     <string name="nutrition_meal_items">Foods in the meal</string>
     <string name="nutrition_meal_items_empty">Add the foods this meal is made of.</string>
     <string name="nutrition_meal_add_item">Add a food</string>
@@ -176,7 +176,7 @@
     <string name="nutrition_meal_add_to">Add to the meal</string>
     <string name="nutrition_meal_count_one">1 food</string>
     <string name="nutrition_meal_count_many">%1$s foods</string>
-    <string name="nutrition_meal_log_now">Log one portion of %1$s</string>
+    <string name="nutrition_meal_log_now">Log one serving of %1$s</string>
     <string name="nutrition_discard_title">Close without saving?</string>
     <string name="nutrition_discard_body">The changes will be lost.</string>
     <string name="nutrition_discard">Close</string>
