@@ -9,6 +9,7 @@ import io.github.liavnegev.nexus.data.LoginOutcome
 import io.github.liavnegev.nexus.data.Repository
 import io.github.liavnegev.nexus.data.ResponseCache
 import io.github.liavnegev.nexus.data.UnauthorizedException
+import io.github.liavnegev.nexus.data.repo.PreferencesRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
@@ -43,6 +44,18 @@ class RepositoryTest {
         assertNull(loaded.offlineSinceMs)
         assertEquals("Liav", loaded.value.user.name)
         assertNotNull(ResponseCache(store, "s") { 0 }.get("me"))
+    }
+
+    @Test fun aRefreshWaitsForTheSettingsPagesReadsToo() = runTest {
+        // The page loader stays while inFlight > 0; these two reads do not go through the cache.
+        val waiting = mutableListOf<Int>()
+        lateinit var r: Repository
+        r = repo(MockEngine { waiting += r.inFlight; respondError(HttpStatusCode.InternalServerError) })
+        val settings = PreferencesRepository(r)
+        assertFailsWith<ApiException> { settings.navigation() }
+        assertFailsWith<ApiException> { settings.notifications() }
+        assertEquals(listOf(1, 1), waiting)
+        assertEquals(0, r.inFlight) // a failed read never keeps the loader
     }
 
     @Test fun fallsBackToCacheWhenNetworkFails() = runTest {

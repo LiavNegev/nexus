@@ -474,3 +474,10 @@ cd ~/home-panel && docker compose up -d        # v1 compose, v1 images
 - Server alerts now go to admins only; before, every user got them although only admins can open the Server page.
 - Known limits: a typed ingredient counted in units with a weight is kept in grams; no Firebase project, so server and printer alerts reach a
   closed app through a check about every 15 minutes; delivery through the browsers' real push services was not tested before release.
+
+## 2026-12-28 — Pull to refresh in the APK: the logo loader is back, the vibration can be felt
+- Loader: `1e73548` (2026-12-24) replaced the N over the page with the standard spinner alone. Now both show, until every read has answered (20 s at most).
+- Vibration: the code never stopped asking for it, but asked for `GESTURE_THRESHOLD_ACTIVATE`, Android's faintest effect (TICK). It now asks for `VIRTUAL_KEY`,
+  the short click of a key (CLICK), which every Android version has. The phone's touch-feedback setting still decides.
+- The Bottom bar and Notifications settings pages did not wait for their data; they do now.
+- Test dependencies: Robolectric and Compose's ui-test, to test the touch, the haptic and the loader on the build machine without an emulator.

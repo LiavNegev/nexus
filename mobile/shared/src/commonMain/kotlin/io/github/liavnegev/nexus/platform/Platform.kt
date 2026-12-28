@@ -47,7 +47,7 @@ expect class NetworkMonitor(context: PlatformContext) {
 }
 
 /**
- * The phone's own light tick for "far enough, let go now" (pull to refresh). It goes through the
+ * The phone's own light tap for "far enough, let go now" (pull to refresh). It goes through the
  * system haptics, so the phone's touch-feedback setting decides whether anything is felt.
  */
 @Composable

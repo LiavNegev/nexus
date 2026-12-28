@@ -247,6 +247,10 @@ kotlin {
             implementation(libs.androidx.camera.view)
             implementation(libs.zxing.core)
         }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.compose.ui.test.junit4)
+        }
     }
 }
 
